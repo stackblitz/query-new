@@ -320,6 +320,8 @@ describe('a version saved by a newer build', () => {
     semanticYaml: 'cubes: []\n',
     knowledgeMd: '',
   };
+  // A spy left in place is what the next vi.spyOn returns, calls and all: each test spies afresh.
+  afterEach(() => vi.mocked(console.warn).mockRestore());
 
   it('is read whole, ignoring what this build does not know', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -358,7 +360,7 @@ describe('a version stored before the OIDC secret rule', () => {
   const OKTA = '    - type: oidc\n      issuer: https://acme.okta.com\n      clientId: o\n      clientSecretRef: env:OKTA_CLIENT_SECRET\n';
   const signIn = 'org:\n  allowedEmailDomains: [acme.com]\nauth:\n  providers:\n' + GOOGLE + OKTA;
 
-  // Other tests' console.warn spies are not restored, so clear the calls here.
+  // Silences the warnings these stored versions log; calls start empty for each test.
   beforeEach(() => {
     vi.spyOn(console, 'warn').mockImplementation(() => {}).mockClear();
   });

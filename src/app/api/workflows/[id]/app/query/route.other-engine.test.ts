@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { QUERY_DEADLINES_MS } from '@/lib/warehouse/deadlines';
 import { APP_QUERY_ROW_LIMIT } from '@/lib/workflow-app/queries';
@@ -60,6 +60,9 @@ beforeEach(() => {
   client.close.mockClear();
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
+
+// A spy left in place is what the next vi.spyOn returns, calls and all: each test spies afresh.
+afterEach(() => vi.restoreAllMocks());
 
 describe('the workflow app query route on another engine', () => {
   it("binds the query in the connection's dialect and runs it on its adapter's client", async () => {

@@ -127,6 +127,8 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.useRealTimers();
+  // A spy left in place is what the next vi.spyOn returns, calls and all: each test spies afresh.
+  vi.restoreAllMocks();
 });
 
 describe('getAuthenticatedUser', () => {

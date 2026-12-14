@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { DOWNLOAD_ROW_LIMIT } from '@/lib/download/csv';
 import { QUERY_DEADLINES_MS } from '@/lib/warehouse/deadlines';
@@ -73,6 +73,9 @@ beforeEach(() => {
   vi.spyOn(console, 'info').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
+
+// A spy left in place is what the next vi.spyOn returns, calls and all: each test spies afresh.
+afterEach(() => vi.restoreAllMocks());
 
 describe('POST /api/download/query on another engine', () => {
   it("downloads the CSV from the connection's adapter, capped and under the download's deadline", async () => {

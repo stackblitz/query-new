@@ -68,7 +68,10 @@ const MARIADB = `  shop:
 const org = (...entries: string[]) => parseOrgConfigFiles({ orgYaml: `connections:\n${entries.join('')}` }).org;
 
 const client = (name: string): WarehouseClient =>
-  Object.assign({ runQuery: vi.fn(), listTables: vi.fn(), describeTable: vi.fn(), close: vi.fn(async () => {}) }, { toString: () => name });
+  Object.assign(
+    { runQuery: vi.fn(), errorCode: vi.fn(), listTables: vi.fn(), listSchemas: vi.fn(), describeTable: vi.fn(), snapshot: vi.fn(), close: vi.fn(async () => {}) },
+    { toString: () => name },
+  );
 
 function deps(overrides: Partial<RunConnectionsDeps> = {}): RunConnectionsDeps {
   return {

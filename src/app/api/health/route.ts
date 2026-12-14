@@ -95,6 +95,13 @@ let warehouseCache: { fingerprint: string | null; result: WarehouseResult; at: n
 // cache is only filled after login), and all but one connection leak.
 let warehouseInFlight: { fingerprint: string; promise: Promise<WarehouseResult> } | null = null;
 
+// One import shared by the warehouse check and the admin's connections, which run at once: Vitest 4's
+// module mocks hand all but the first of concurrent imports of a module the real one (route.test.ts).
+let connectionsImport: Promise<typeof import('@/lib/warehouse/connections')> | null = null;
+function connectionsModule() {
+  return (connectionsImport ??= import('@/lib/warehouse/connections'));
+}
+
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
@@ -202,14 +209,14 @@ async function runWarehouseCheck(fingerprint: string): Promise<WarehouseResult> 
  * hidden behind a cached result.
  */
 async function healthCheckTurnedOff(): Promise<boolean> {
-  const { listConnections } = await import('@/lib/warehouse/connections');
+  const { listConnections } = await connectionsModule();
   // Default first, when there is one.
   const [first] = await listConnections(SINGLE_ORG_ID);
   return first?.default === true && first.healthCheck === false;
 }
 
 async function defaultControlPlane() {
-  const { getDefaultControlPlane } = await import('@/lib/warehouse/connections');
+  const { getDefaultControlPlane } = await connectionsModule();
   return getDefaultControlPlane(SINGLE_ORG_ID);
 }
 
@@ -224,7 +231,7 @@ async function checkControlPlane({ id, controlPlane }: { id: string; controlPlan
   let read: () => Promise<void>;
   try {
     const [{ resolveConnectionSecret }, { hostPolicyForOrg }, { guardedFetch }, { readControlPlane }] = await Promise.all([
-      import('@/lib/warehouse/connections'),
+      connectionsModule(),
       import('@/lib/orgs/platform'),
       import('@/lib/net/guarded-fetch'),
       import('@/lib/warehouse/control-plane'),
@@ -277,7 +284,7 @@ async function checkOtherEngine(): Promise<WarehouseResult> {
   let hostPolicy;
   try {
     // Imported on use: the drivers load only for an engine that needs them.
-    const [{ getDefaultConnection }, { hostPolicyForOrg }] = await Promise.all([import('@/lib/warehouse/connections'), import('@/lib/orgs/platform')]);
+    const [{ getDefaultConnection }, { hostPolicyForOrg }] = await Promise.all([connectionsModule(), import('@/lib/orgs/platform')]);
     resolved = await getDefaultConnection(SINGLE_ORG_ID);
     hostPolicy = hostPolicyForOrg(SINGLE_ORG_ID);
   } catch (error) {
@@ -346,7 +353,7 @@ async function readAdminConnections(): Promise<ConnectionHealth[] | null> {
     return null;
   }
   try {
-    const [{ listPortableConnections }, { getConnectionStates }] = await Promise.all([import('@/lib/warehouse/connections'), import('@/lib/warehouse/connection-state')]);
+    const [{ listPortableConnections }, { getConnectionStates }] = await Promise.all([connectionsModule(), import('@/lib/warehouse/connection-state')]);
     const [connections, states] = await Promise.all([listPortableConnections(orgId), getConnectionStates(orgId)]);
     const stateOf = new Map(states.map((s) => [s.connectionId, s]));
     return connections.map((c): ConnectionHealth => {

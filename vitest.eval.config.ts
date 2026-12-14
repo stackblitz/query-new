@@ -74,7 +74,7 @@ export default defineConfig(async () => {
       // rate limits — override with EVAL_CONCURRENCY. 'forks' keeps each file's
       // module state (e.g. the cached Snowflake connection) isolated per process.
       pool: 'forks',
-      poolOptions: { forks: { maxForks: Number(process.env.EVAL_CONCURRENCY ?? 10) } },
+      maxWorkers: Number(process.env.EVAL_CONCURRENCY ?? 10),
       // table-routing.eval.ts declares its ~130 cases with test.concurrent so
       // they don't run one-at-a-time within their single file. Same knob caps
       // how many of those run at once.

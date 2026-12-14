@@ -90,6 +90,7 @@ beforeEach(() => {
   rewriteSweep.mockResolvedValue({ finished: 0, failed: 0 });
   stopSweep.mockReset();
   stopSweep.mockResolvedValue({ written: 0, failed: 0 });
+  evalSchedules.mockReset();
   executeCheck.mockClear();
   withCheckAdmission.mockReset().mockImplementation(async (_orgId, _ownerId, _checkId, fn, onResult) => {
     onResult?.(true);

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { OrgConfigError, parseOrgConfigFiles } from '@/lib/org-config/loader';
 import type { EmailSection } from '@/lib/org-config/schema';
 import { SINGLE_ORG_ID } from '@/lib/db/schema';
@@ -46,7 +46,7 @@ const ORG_SMTP = emailYaml(`
 `);
 const fetchMock = vi.fn();
 const template = testEmail({ requestedBy: 'admin@acme.com' });
-let errors: ReturnType<typeof vi.spyOn>;
+let errors: MockInstance<typeof console.error>;
 const logged = () => JSON.stringify(errors.mock.calls.map((args) => args.map(String)));
 
 function deploymentResend() {
