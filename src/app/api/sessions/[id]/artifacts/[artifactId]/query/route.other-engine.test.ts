@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { QUERY_DEADLINES_MS } from '@/lib/warehouse/deadlines';
 
@@ -76,6 +76,9 @@ beforeEach(() => {
   vi.spyOn(console, 'info').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
+
+// A spy left in place is what the next vi.spyOn returns, calls and all: each test spies afresh.
+afterEach(() => vi.restoreAllMocks());
 
 describe('the artifact query route on another engine', () => {
   it("re-runs the edited SQL on the artifact's connection through its adapter, as run_sql does", async () => {

@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Role seeding: which seeds apply, and that it writes only while no owner
@@ -63,6 +63,9 @@ beforeEach(() => {
   signIn = { source: 'org-config', allowedEmailDomains: EX, allowedEmails: [] };
   vi.spyOn(console, 'log').mockImplementation(() => {});
 });
+
+// A spy left in place is what the next vi.spyOn returns, calls and all: each test spies afresh.
+afterEach(() => vi.restoreAllMocks());
 
 describe('readRoleSeeds', () => {
   it('judges seeds against the configured sign-in domains, not a built-in one', async () => {

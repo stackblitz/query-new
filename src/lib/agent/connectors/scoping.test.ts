@@ -321,6 +321,9 @@ describe('check_data_availability in a conversation limited to picked connection
   // records that it is finance, records no connection, or there is none. `show` spies on its SHOWs.
   function run(orgYaml: string, picked: string[] | undefined, client: 'finance' | 'unrecorded' | 'none' = 'finance') {
     const snowflakeConnection = client === 'none' ? undefined : new SnowflakeClient({} as never, true, client === 'finance' ? 'finance' : undefined);
+    // Its runQuery is the prototype's showQuery, which vi.spyOn would return as is, shared by every client:
+    // an own method in front of it gets this client a spy of its own.
+    if (snowflakeConnection) snowflakeConnection.runQuery = SnowflakeClient.prototype.runQuery.bind(snowflakeConnection);
     const show = snowflakeConnection ? vi.spyOn(snowflakeConnection, 'runQuery') : vi.fn();
     const org = parseOrgConfigFiles({ orgYaml }).org;
     const connections = loadRunConnections({ purpose: 'agent-run', orgId: ORG, requesterId: 'u', ownerId: 'u' }, org, snowflakeConnection ?? null, { picked });

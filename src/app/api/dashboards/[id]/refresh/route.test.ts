@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { NextRequest } from 'next/server';
 import { QUERY_DEADLINES_MS, type QueryDeadline } from '@/lib/warehouse/deadlines';
 import { slowQueries } from '@/lib/warehouse/__fixtures__/slow-query';
@@ -265,7 +265,7 @@ describe("POST /api/dashboards/[id]/refresh: a widget's failed query", () => {
   // An org member who may view the dashboard but not edit it.
   const VIEWED = { ...DASHBOARD, userId: 'someone-else', viewAccess: 'org', editAccess: 'private' };
   const sqlError = () => new Error("Query execution failed: SQL compilation error: invalid identifier 'ZZ_SECRET_COLUMN'", { cause: { sqlState: '42000', code: '000904' } });
-  let errorSpy: ReturnType<typeof vi.spyOn>;
+  let errorSpy: MockInstance<typeof console.error>;
 
   beforeEach(() => {
     errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
