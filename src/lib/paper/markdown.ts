@@ -326,17 +326,16 @@ const SUMMARY_RE = /<summary\b[^>]*>([\s\S]*?)<\/summary>/i;
 
 const ENTITIES: Record<string, string> = { '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>' };
 
-// Drops tags, then any "<" that would still start one: one pass leaves "<script>" of "<<b>script>". A "<"
-// before a space, "=" or ">" is text ("p < 0.05", "<=", "<>"; escapeText writes "<" as is), so it stays.
-// Entities in one pass: decoding &amp; before &lt; would turn "&amp;lt;" into "<".
+// Drops tags, then any run of "<" that would still start one, in one pass each: tag stripping leaves
+// "<script>" of "<<b>script>", and a whole run goes so "<<scriptx" leaves no "<s" (a loop would be
+// quadratic in nesting). A "<" before a space, "=" or ">" is text ("p < 0.05", "<=", "<>"; escapeText
+// writes "<" as is), so it stays. Entities in one pass: decoding &amp; before &lt; would turn "&amp;lt;" into "<".
 function stripTags(html: string): string {
-  let out = html;
-  let prev: string;
-  do {
-    prev = out;
-    out = out.replace(/<[^<>]+>/g, '').replace(/<(?=[A-Za-z/!?])/g, '');
-  } while (out !== prev);
-  return out.replace(/&(?:nbsp|amp|lt|gt);/g, (entity) => ENTITIES[entity]).trim();
+  return html
+    .replace(/<[^<>]+>/g, '')
+    .replace(/<+(?=[A-Za-z/!?])/g, '')
+    .replace(/&(?:nbsp|amp|lt|gt);/g, (entity) => ENTITIES[entity])
+    .trim();
 }
 
 const LEADING_EMOJI_RE = /^(\p{Extended_Pictographic}\uFE0F?)\s*/u;

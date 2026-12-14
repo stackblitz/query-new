@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
+import { expectLinearTime } from '@/test-utils/timing';
 import { markdownToBlocks, paperToMarkdown } from './markdown';
 import type { PMNode } from './types';
 import { docFromUpdate, docToJSON, fragmentOf, jsonToUpdate, paperSchema, plainText } from './ydoc';
@@ -23,6 +24,15 @@ describe('paper Markdown', () => {
     const summaryOf = (html: string) => markdownToBlocks(`<details><summary>${html}</summary>\n\nBody.\n\n</details>`)[0].content![0].content?.[0].text;
     expect(summaryOf('<<b>script>alert(1)<</b>/script>')).toBe('script>alert(1)/script>');
     expect(summaryOf('Rows &lt; 10 &amp; <i>fast</i>')).toBe('Rows < 10 & fast');
+    expect(summaryOf('<<scriptx')).toBe('scriptx');
+    expect(summaryOf('a < b <c> d > e')).toBe('a < b  d > e');
+  });
+
+  it('strips tags from a deeply nested summary in linear time', () => {
+    expectLinearTime((n) => {
+      const md = `<details><summary>${'<1'.repeat(n)}${'>'.repeat(n)}</summary>\n\nBody.\n\n</details>`;
+      return () => markdownToBlocks(md);
+    }, 200);
   });
 
   // escapeText writes "<" as is, so a summary's comparison comes back through stripTags on every round trip.
