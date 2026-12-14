@@ -82,7 +82,7 @@ function imageMarkdown(node: PMNode, opts: SerializeOptions): string {
 function formatCell(value: unknown): string {
   if (value === null || value === undefined) return '';
   if (typeof value === 'number') return Number.isInteger(value) ? String(value) : value.toFixed(2);
-  return str(value).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+  return str(value).replace(/[\\|]/g, (c) => `\\${c}`).replace(/\n/g, ' ');
 }
 
 function rowsTable(columns: string[], rows: Record<string, unknown>[], cap = 25): string {
@@ -125,6 +125,16 @@ export function dataBlockMarkdown(attrs: Record<string, unknown>): string {
   }
 }
 
+/**
+ * Inline Markdown made fit for a table cell, where a bare `|` ends the cell.
+ * Text has escaped its own (escapeText); escaping those again would leave
+ * `\\|`, an escaped backslash and then a cell break. So escape pairs are
+ * kept as they are, and only bare pipes (in code, a URL, an alt) escaped.
+ */
+function escapeCellPipes(markdown: string): string {
+  return markdown.replace(/\\[\s\S]|\|/g, (match) => (match === '|' ? '\\|' : match));
+}
+
 function blockMarkdown(node: PMNode, opts: SerializeOptions, depth = 0): string {
   const indent = '  '.repeat(depth);
   switch (node.type) {
@@ -154,7 +164,7 @@ function blockMarkdown(node: PMNode, opts: SerializeOptions, depth = 0): string 
         })
         .join('\n');
     case 'table': {
-      const rows = (node.content ?? []).map((row) => (row.content ?? []).map((cell) => (cell.content ?? []).map((c) => inline(c.content, opts)).join(' ').replace(/\|/g, '\\|')));
+      const rows = (node.content ?? []).map((row) => (row.content ?? []).map((cell) => escapeCellPipes((cell.content ?? []).map((c) => inline(c.content, opts)).join(' '))));
       if (rows.length === 0) return '';
       const width = Math.max(...rows.map((r) => r.length));
       const pad = (r: string[]) => [...r, ...Array(width - r.length).fill('')];
@@ -314,8 +324,11 @@ const DETAILS_OPEN_RE = /^\s*<details\b[^>]*>/i;
 const DETAILS_CLOSE_RE = /<\/details>\s*$/i;
 const SUMMARY_RE = /<summary\b[^>]*>([\s\S]*?)<\/summary>/i;
 
+const ENTITIES: Record<string, string> = { '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>' };
+
+// Entities in one pass: decoding &amp; before &lt; would turn the text "&amp;lt;" into "<".
 function stripTags(html: string): string {
-  return html.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+  return html.replace(/<[^>]+>/g, '').replace(/&(?:nbsp|amp|lt|gt);/g, (entity) => ENTITIES[entity]).trim();
 }
 
 const LEADING_EMOJI_RE = /^(\p{Extended_Pictographic}\uFE0F?)\s*/u;

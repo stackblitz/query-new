@@ -161,6 +161,19 @@ describe('POST /api/share-events', () => {
     expect(inserted[0].note).toBe('see <https://evil.example|docs> & <!subteam^S1> <@U_BOSS>');
   });
 
+  // The mention pattern retried from every "<!here" to the end of a note with no ">": this one took seconds of CPU.
+  it('strips channel-wide mentions in time linear in the note', async () => {
+    await share({ ...slackShare, destination: 'clipboard', note: 'Hi <!here|here> and <!EVERYONE>, <@U_BOSS>' });
+    expect(inserted[0].note).toBe('Hi  and , <@U_BOSS>');
+
+    const note = '<!here'.repeat(20_000);
+    const start = process.cpuUsage();
+    await share({ ...slackShare, destination: 'clipboard', note });
+    const { user, system } = process.cpuUsage(start);
+    expect((user + system) / 1000).toBeLessThan(500);
+    expect(inserted[1].note).toBe(note.slice(0, 2500));
+  });
+
   it('posts a share once Slack confirms the sender is in the channel', async () => {
     await share(slackShare);
     expect(isSlackUserInChannel).toHaveBeenCalledWith('U_ANN', 'C1');

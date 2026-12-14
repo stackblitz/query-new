@@ -39,6 +39,7 @@ export const webTools = [
 
 const EMAIL_REGEX = /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g;
 const MAX_TEXT_CHARS = 40_000;
+const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&nbsp;': ' ', '&quot;': '"', '&#39;': "'" };
 
 export async function executeFetchUrl(
   args: z.infer<typeof fetchUrlSchema>,
@@ -121,18 +122,13 @@ export async function executeFetchUrl(
 
   // Default: clean text
   const text = html
-    // Remove script and style blocks entirely
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    // Remove script and style blocks entirely; an end tag may hold spaces or attributes ("</script >").
+    .replace(/<script[\s\S]*?<\/script\b[^>]*>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style\b[^>]*>/gi, ' ')
     // Strip remaining tags
     .replace(/<[^>]+>/g, ' ')
-    // Decode common HTML entities
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+    // Decode common HTML entities, in one pass: &amp; first would turn the text "&amp;lt;" into "<".
+    .replace(/&(?:amp|lt|gt|nbsp|quot|#39);/g, (entity) => ENTITIES[entity])
     // Collapse whitespace
     .replace(/\s+/g, ' ')
     .trim()

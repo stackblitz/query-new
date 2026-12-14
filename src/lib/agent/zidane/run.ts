@@ -1359,7 +1359,7 @@ async function emitQueueUpdate(sessionId: string): Promise<void> {
       client.release();
     }
   } catch (err) {
-    console.error(`[zidane-run] Failed to emit queue update for session ${sessionId}:`, err);
+    console.error('[zidane-run] Failed to emit queue update for session %s:', sessionId, err);
   }
 }
 

@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   updates: [] as Array<{ values: unknown; where: { sql: string; params: unknown[] } }>,
   busy: false,
   lostUpdate: false,
+  poolDown: false,
 }));
 vi.mock('@/lib/db', () => {
   const chain = (rows: () => unknown): object => new Proxy(() => {}, {
@@ -31,7 +32,10 @@ vi.mock('@/lib/db', () => {
         return chain(() => state.lostUpdate ? [] : state.queued.splice(0, 1));
       } }) }),
     },
-    getPool: () => ({ connect: async () => ({ query: async () => {}, release: () => {} }) }),
+    getPool: () => ({ connect: async () => {
+      if (state.poolDown) throw new Error('pool down');
+      return { query: async () => {}, release: () => {} };
+    } }),
   };
 });
 const getSessionAccess = vi.hoisted(() => vi.fn());
@@ -61,6 +65,7 @@ beforeEach(() => {
   state.updates = [];
   state.busy = false;
   state.lostUpdate = false;
+  state.poolDown = false;
   getSessionAccess.mockReset().mockResolvedValue({ role: 'editor' });
   checkRunTargetAccess.mockReset().mockResolvedValue(null);
   getOrgAccess.mockReset().mockResolvedValue({ role: 'member', disabled: false });
@@ -144,6 +149,16 @@ describe('queued run reauthorization', () => {
     expect(executeRun).not.toHaveBeenCalled();
     expect(resolveRunClient).not.toHaveBeenCalled();
     expect(state.updates).toEqual([]);
+  });
+
+  // A "%s" in the session id, as the format string, would print the error in its place.
+  it('logs a failed queue update with the session id as data, not as the format string', async () => {
+    state.poolDown = true;
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await startNextQueuedRun('%s%o', 'org');
+    expect(error).toHaveBeenCalledWith('[zidane-run] Failed to emit queue update for session %s:', '%s%o', expect.objectContaining({ message: 'pool down' }));
+    expect(executeRun).toHaveBeenCalledOnce();
+    error.mockRestore();
   });
 
   it('leaves a busy session alone', async () => {
