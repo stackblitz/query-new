@@ -94,9 +94,51 @@ describe('InputArea autocomplete', () => {
     localStorage.clear();
     const { container } = render(<InputArea onSend={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /autocomplete/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Autocomplete' }));
     await typeInto(screen.getByRole('textbox') as HTMLTextAreaElement, 'write a python fun');
 
     expect(ghostText(container)).toBe('ction to');
+  });
+
+  it('shows no Beta badge when on', () => {
+    render(<InputArea onSend={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Autocomplete' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByText(/beta/i)).toBeNull();
+  });
+
+  describe('the info icon', () => {
+    beforeEach(() => vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('explains, on focus, that it runs in the browser and sends nothing', async () => {
+      render(<InputArea onSend={vi.fn()} />);
+      const info = screen.getByRole('button', { name: 'How autocomplete works' });
+      act(() => info.focus());
+      const hint = await screen.findByRole('tooltip');
+      expect(hint.textContent).toContain('runs in your browser');
+      expect(hint.textContent).toContain("doesn't call a hosted AI model");
+      expect(hint.textContent).toContain('nothing you type is sent anywhere');
+    });
+
+    it('opens on a tap and closes on a second tap', async () => {
+      render(<InputArea onSend={vi.fn()} />);
+      const info = screen.getByRole('button', { name: 'How autocomplete works' });
+      const tap = () => {
+        fireEvent.pointerDown(info, { pointerType: 'touch' });
+        fireEvent.pointerUp(info, { pointerType: 'touch' });
+        act(() => info.focus());
+        fireEvent.click(info);
+      };
+      tap();
+      await screen.findByRole('tooltip');
+      tap();
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    });
+
+    it("doesn't toggle autocomplete", () => {
+      render(<InputArea onSend={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: 'How autocomplete works' }));
+      expect(screen.getByRole('button', { name: 'Autocomplete' }).getAttribute('aria-pressed')).toBe('true');
+    });
   });
 });

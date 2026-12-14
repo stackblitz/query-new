@@ -4,6 +4,7 @@ import { X, Maximize2, Minimize2, ArrowLeftRight, ArrowUpDown, GripVertical, Loa
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { TapTooltip } from '@/components/ui/tap-tooltip';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -221,41 +222,6 @@ function DrilldownAction({
   );
 }
 
-/**
- * A header flag's text (the refresh flags, the Unbound badge), the only explanation of stale data. Radix Tooltip
- * opens on hover or focus and closes on press, so a tap never showed it: a tap toggles it, as in
- * PresenceIndicator. Hover and keyboard focus still open it.
- */
-function HeaderHint({ hint, children }: { hint: React.ReactNode; children: React.ReactElement }) {
-  const [open, setOpen] = useState(false);
-  // Whether it was open when the press began: the focus a tap can give the flag opens it, and on a second press an
-  // outside-pointer dismiss closes it, both before the click, so toggling the state at click time would undo the tap.
-  const openAtPress = useRef<boolean | null>(null);
-  return (
-    <Tooltip open={open} onOpenChange={setOpen}>
-      <TooltipTrigger
-        asChild
-        onPointerDown={(e) => {
-          openAtPress.current = open;
-          // Keeps Radix from closing on press.
-          e.preventDefault();
-        }}
-        onClick={(e) => {
-          e.preventDefault();
-          const wasOpen = openAtPress.current ?? open;
-          openAtPress.current = null;
-          setOpen(!wasOpen);
-        }}
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent sideOffset={4} className="max-w-64">
-        {hint}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
 export function DashboardWidgetCard({ widget, rowHeight, readOnly = false, loading = false, onRemove, onResize, onTimeRangeChange, onRebound }: DashboardWidgetProps) {
   const [expanded, setExpanded] = useState(false);
   const [showSql, setShowSql] = useState(false);
@@ -366,7 +332,7 @@ export function DashboardWidgetCard({ widget, rowHeight, readOnly = false, loadi
           <span className="text-sm font-medium truncate">{widget.title ?? 'Untitled'}</span>
           {cardConnectionId !== undefined && <WidgetConnectionBadge connectionId={cardConnectionId} />}
           {unbound && (
-            <HeaderHint
+            <TapTooltip
               hint={unbound.type === 'snowflake' && unbound.id === UNKNOWN_SNOWFLAKE_DEFAULT ? (
                   // Only an import stores it, already unbound, so no earlier version exists to restore.
                   <>
@@ -394,37 +360,37 @@ export function DashboardWidgetCard({ widget, rowHeight, readOnly = false, loadi
                 <Unlink />
                 <span className="sr-only">Unbound</span>
               </Badge>
-            </HeaderHint>
+            </TapTooltip>
           )}
           {widget.refresh_error && (
-            <HeaderHint hint={<>Showing the dashboard&apos;s saved view, not your filters: {widget.refresh_error}</>}>
+            <TapTooltip hint={<>Showing the dashboard&apos;s saved view, not your filters: {widget.refresh_error}</>}>
               <TriangleAlert
                 className="h-3.5 w-3.5 flex-shrink-0 text-amber-500"
                 tabIndex={0}
                 role="img"
                 aria-label="Not showing your filters"
               />
-            </HeaderHint>
+            </TapTooltip>
           )}
           {widget.partial_error && (
-            <HeaderHint hint={<>Part of this widget wasn&apos;t refreshed and shows its previous data: {widget.partial_error}</>}>
+            <TapTooltip hint={<>Part of this widget wasn&apos;t refreshed and shows its previous data: {widget.partial_error}</>}>
               <TriangleAlert
                 className="h-3.5 w-3.5 flex-shrink-0 text-amber-500"
                 tabIndex={0}
                 role="img"
                 aria-label="Not fully refreshed"
               />
-            </HeaderHint>
+            </TapTooltip>
           )}
           {widget.stale_error && (
-            <HeaderHint hint={<>This widget&apos;s last refresh failed, so it shows its previous data: {widget.stale_error}</>}>
+            <TapTooltip hint={<>This widget&apos;s last refresh failed, so it shows its previous data: {widget.stale_error}</>}>
               <TriangleAlert
                 className="h-3.5 w-3.5 flex-shrink-0 text-amber-500"
                 tabIndex={0}
                 role="img"
                 aria-label="Not refreshed"
               />
-            </HeaderHint>
+            </TapTooltip>
           )}
         </div>
         <div className="flex items-center gap-0.5">

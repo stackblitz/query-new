@@ -2,7 +2,9 @@
 
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import { toast } from 'sonner';
+import { Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { TapTooltip } from '@/components/ui/tap-tooltip';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { ImageAttachment, FileAttachment } from '@/types';
@@ -681,28 +683,27 @@ export function InputArea({
     );
 
   const autocompleteToggle = (
-    <button
-      type="button"
-      onClick={toggleAutocomplete}
-      aria-pressed={autocompleteEnabled}
-      title="Autocomplete"
-      // Padding is the touch target; steps down at `md` like button.tsx.
-      className={`flex shrink-0 items-center gap-1.5 px-3 py-2 md:px-2 md:py-0.5 rounded-full text-xs transition-colors ${
-        autocompleteEnabled
-          ? 'bg-primary text-primary-foreground'
-          : 'bg-muted text-muted-foreground hover:bg-border'
-      }`}
-    >
-      <SparklesIcon className="h-3 w-3" />
-      {/* In a narrow chat composer (the dashboard's chat pane) the pill keeps
-          to its icon, so Send never runs out of room; sr-only keeps its name. */}
-      <span className={variant === 'chat' ? 'sr-only @sm:not-sr-only' : undefined}>Autocomplete</span>
-      {autocompleteEnabled && (
-        <span className="ml-0.5 px-1 py-px rounded text-[9px] font-semibold uppercase tracking-wider bg-amber-400/20 text-amber-600 dark:bg-amber-400/10 dark:text-amber-400 vibe:bg-[oklch(0.8_0.15_80)] vibe:text-[oklch(0.4_0.2_80)]">
-          Beta
-        </span>
-      )}
-    </button>
+    <span className="flex shrink-0 items-center gap-0.5">
+      <button
+        type="button"
+        onClick={toggleAutocomplete}
+        aria-pressed={autocompleteEnabled}
+        title="Autocomplete"
+        // Padding is the touch target; steps down at `md` like button.tsx.
+        className={`flex shrink-0 items-center gap-1.5 px-3 py-2 md:px-2 md:py-0.5 rounded-full text-xs transition-colors ${
+          autocompleteEnabled
+            ? 'bg-primary text-primary-foreground'
+            : 'bg-muted text-muted-foreground hover:bg-border'
+        }`}
+      >
+        <SparklesIcon className="h-3 w-3" />
+        {/* In a narrow chat composer (the dashboard's chat pane) the pill keeps
+            to its icon, so Send never runs out of room; sr-only keeps its name. */}
+        <span className={variant === 'chat' ? 'sr-only @sm:not-sr-only' : undefined}>Autocomplete</span>
+      </button>
+      {/* Hidden with the pill's label in a narrow chat composer, for the same room. */}
+      <AutocompleteInfo className={variant === 'chat' ? 'hidden @sm:flex' : undefined} />
+    </span>
   );
 
   const keyHint =
@@ -1017,6 +1018,29 @@ function XIcon({ className }: { className?: string }) {
       <path d="M18 6 6 18" />
       <path d="m6 6 12 12" />
     </svg>
+  );
+}
+
+/** How autocomplete works, beside its toggle. */
+function AutocompleteInfo({ className }: { className?: string }) {
+  return (
+    <TapTooltip
+      hint={
+        <>
+          Suggests the rest of your prompt as you type, from a small word-prediction model that runs in your browser.
+          It doesn&apos;t call a hosted AI model, and nothing you type is sent anywhere to make a suggestion. Tab
+          accepts one.
+        </>
+      }
+    >
+      <button
+        type="button"
+        aria-label="How autocomplete works"
+        className={cn('flex shrink-0 items-center justify-center rounded-full p-2 md:p-0.5 text-muted-foreground hover:text-foreground transition-colors', className)}
+      >
+        <Info className="h-3.5 w-3.5" />
+      </button>
+    </TapTooltip>
   );
 }
 
