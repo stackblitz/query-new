@@ -1,6 +1,11 @@
-# Tripwire: fails loudly if any pushed ref or PR carries history that doesn't
-# start at this repository's single public root commit (vars.PUBLIC_ROOT).
-# Detection only: a pushed commit is already public. Prevention is the rulesets.
+# Fails when any ref here carries history that doesn't start at this
+# repository's one root commit, e.g. a private repository's branch pushed by
+# mistake. Detection only: a pushed commit is already public. Prevention is the
+# rulesets and who can push.
+#
+# A pushed branch from elsewhere doesn't contain this workflow, so its own push
+# never runs it; the scheduled run checks every branch, tag and pull request
+# ref from main instead.
 name: history-guard
 
 on:
@@ -8,25 +13,50 @@ on:
     branches: ['**']
     tags: ['**']
   pull_request:
+  schedule:
+    - cron: '17 * * * *' # hourly
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+env:
+  # The root commit is public; repository variables aren't available in forks.
+  PUBLIC_ROOT: 3be370f33070e425e40214a6153fcde3291f8cf6
+
 jobs:
   roots:
+    # Not in forks: their pushes have nothing to compare against.
+    if: github.repository == 'stackblitz/query-new'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Every commit descends from the public root only
-        env:
-          PUBLIC_ROOT: ${{ vars.PUBLIC_ROOT }}
+      - name: This push or pull request descends from the public root only
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
         run: |
-          test -n "$PUBLIC_ROOT" || { echo "::error::vars.PUBLIC_ROOT is not set"; exit 1; }
           roots=$(git rev-list --max-parents=0 HEAD)
           if [ "$roots" != "$PUBLIC_ROOT" ]; then
-            echo "::error::Unexpected root commit(s): $roots. Delete this ref now and follow the leak runbook."
+            echo "::error::Unexpected root commit(s): $roots. Delete this ref and notify the maintainers."
             exit 1
           fi
+      - name: Every branch, tag and pull request ref descends from the public root only
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          # Only for this fetch (credentials aren't persisted): the repository may be private.
+          TOKEN: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch --quiet --no-tags origin \
+            '+refs/heads/*:refs/remotes/origin/*' '+refs/tags/*:refs/tags/*' '+refs/pull/*/head:refs/remotes/pull/*'
+          bad=0
+          for ref in $(git for-each-ref --format='%(refname)' refs/remotes/origin refs/remotes/pull refs/tags); do
+            roots=$(git rev-list --max-parents=0 "$ref" | tr '\n' ' ')
+            if [ "$roots" != "$PUBLIC_ROOT " ]; then
+              echo "::error::$ref has unexpected root commit(s): $roots. Delete this ref and notify the maintainers."
+              bad=1
+            fi
+          done
+          exit $bad

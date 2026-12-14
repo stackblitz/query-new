@@ -9,9 +9,10 @@ This repository depends on third-party software, installed from npm under its
 own license (see each package's license file in node_modules). Most is MIT,
 Apache-2.0, ISC or BSD. The ones with other terms worth knowing:
 
-- libvips (LGPL-3.0-or-later), through sharp's prebuilt @img/sharp-libvips-*
-  packages. It is dynamically linked and unmodified; its source is at
-  https://github.com/libvips/libvips.
+- libvips (LGPL-3.0-or-later), unmodified, through sharp's prebuilt packages:
+  dynamically linked from @img/sharp-libvips-*, bundled in
+  @img/sharp-win32-*, and compiled into the WebAssembly build
+  @img/sharp-wasm32. Its source is at https://github.com/libvips/libvips.
 - Pyodide (MPL-2.0), the Python runtime for analysis scripts. Used unmodified;
   source at https://github.com/pyodide/pyodide.
 - DOMPurify (MPL-2.0 OR Apache-2.0), used under Apache-2.0.
