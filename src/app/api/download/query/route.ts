@@ -9,6 +9,7 @@ import { isSnowflakeInputError, pooledSnowflakeClient } from '@/lib/warehouse/ad
 import { queryErrorCode } from '@/lib/warehouse/query-errors';
 import { csvStream, DOWNLOAD_ROW_LIMIT } from '@/lib/download/csv';
 import { startQueryDeadline } from '@/lib/warehouse/deadlines';
+import { LARGE_RESULT_MAX_BYTES } from '@/lib/warehouse/result-size';
 import { queryFailure } from '@/lib/warehouse/query-failure';
 import { connectOtherEngine, runOnOtherEngine, type OtherEngineClient } from '@/lib/warehouse/saved-sql';
 import { legacyUnsetSqlTargetNow } from '@/lib/org-config/store';
@@ -82,9 +83,10 @@ export async function GET(request: NextRequest) {
  * public one, may download. The adapter's runQuery refuses SQL that is not one
  * read-only statement and fetches at most DOWNLOAD_ROW_LIMIT + 1 rows however
  * large the SQL's own LIMIT; the extra row only tells a cut result
- * (`X-Truncated: true`) from a complete one. A failure is answered by
- * queryFailure: one caused by the
- * SQL (refused, doesn't compile, bad data) is a 400 with the warehouse's message,
+ * (`X-Truncated: true`) from a complete one. It reads at most
+ * LARGE_RESULT_MAX_BYTES of them, and fails past that (ResultTooLargeError).
+ * A failure is answered by queryFailure: one caused by the
+ * SQL (refused, doesn't compile, bad data, too large) is a 400 with the warehouse's message,
  * without the accounts, hosts and paths it names; one refused by the org's
  * warehouse limits a 429 with the limit's; one past its deadline (startQueryDeadline, the login included)
  * a 504, cancelled on the warehouse as it is when the request is dropped; a
@@ -175,7 +177,7 @@ export async function POST(request: NextRequest) {
   let result: QueryResult;
   try {
     // Snowflake through its adapter too: rows by position under unique names, NUMBER exact, dates as the session's text.
-    result = await runOnOtherEngine(other ?? { client: snowflakeConn! }, sql, { maxRows: DOWNLOAD_ROW_LIMIT, log, deadline: deadline.left() });
+    result = await runOnOtherEngine(other ?? { client: snowflakeConn! }, sql, { maxRows: DOWNLOAD_ROW_LIMIT, maxBytes: LARGE_RESULT_MAX_BYTES, log, deadline: deadline.left() });
   } catch (error) {
     console.error(`[download/query] Query failed (${who}): ${queryErrorCode(error)}`);
     // The caller wrote this SQL, viewers too, so its own error is theirs to read.

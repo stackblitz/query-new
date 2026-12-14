@@ -1,11 +1,12 @@
 import pg from 'pg';
 import { QueryRefusedError } from '@/lib/warehouse/query-errors';
 import { beforeDeadline, CheckList, DeadlineError, filterTables, redactSecrets } from '../checks';
-import { ObjectNameError } from '../errors';
+import { ObjectNameError, ResultTooLargeError } from '../errors';
 import { DIALECTS } from '../dialects';
 import { dedupeColumnNames, toJsonSafe } from '../normalize';
 import { assertReadOnlySql } from '../read-only';
 import { applyRowLimit } from '../row-limit';
+import { ResultBudget } from '../result-size';
 import type {
   CatalogSnapshot,
   CatalogSnapshotOptions,
@@ -40,6 +41,7 @@ import {
   pgErrorCode,
   pgHostAccess,
   QueryTimeoutError,
+  readPgWithinBudget,
   type PgClientFactory,
   type PgHostAccess,
 } from './postgres';
@@ -150,7 +152,7 @@ export function isMotherDuckInputError(error: unknown): boolean {
 
 /** A driver error as ours: redacted message (plus the server's hint), the original as `cause`. */
 function wrapQueryError(error: unknown, secrets: readonly string[], timeoutMs: number): Error {
-  if (error instanceof QueryRefusedError || error instanceof QueryTimeoutError) return error;
+  if (error instanceof QueryRefusedError || error instanceof QueryTimeoutError || error instanceof ResultTooLargeError) return error;
   if (pgDriverCode(error) === '57014') return new QueryTimeoutError('timeout', timeoutMs, { cause: error });
   const e = error as { message?: unknown; hint?: unknown };
   const hint = typeof e.hint === 'string' && e.hint ? ` (hint: ${e.hint})` : '';
@@ -479,16 +481,17 @@ class MotherDuckClient implements WarehouseClient {
     return pgErrorCode(error);
   }
 
-  async runQuery(sql: string, { maxRows, timeoutMs, params, signal }: RunQueryOptions): Promise<QueryResult> {
+  async runQuery(sql: string, { maxRows, maxBytes, timeoutMs, params, signal }: RunQueryOptions): Promise<QueryResult> {
     // First: refused SQL must never reach the server.
     const scan = assertReadOnlySql(sql, DIALECTS.duckdb);
     if (!Number.isInteger(maxRows) || maxRows < 1) throw new Error(`Invalid maxRows: ${maxRows}`);
+    const budget = new ResultBudget(maxBytes);
     const values = positionalParams(params);
     // One row past the cap tells us whether there were more; the rest never leave MotherDuck.
     const limited = applyRowLimit(sql, scan, DIALECTS.duckdb, maxRows + 1);
     const started = Date.now();
     try {
-      const result = await this.session.run(timeoutMs, signal, (turn) => turn.queryRows(limited.sql, values));
+      const result = await this.session.run(timeoutMs, signal, (turn) => readPgWithinBudget(this.session.client, budget, () => turn.queryRows(limited.sql, values)));
       const rows = result.rows.slice(0, maxRows);
       const columns = dedupeColumnNames(result.fields.map((f) => f.name));
       return {

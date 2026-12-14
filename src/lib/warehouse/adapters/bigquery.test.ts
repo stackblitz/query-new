@@ -1,6 +1,6 @@
 import { BigQuery, type BigQueryOptions, type Query, type QueryResultsOptions } from '@google-cloud/bigquery';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ObjectNameError } from '../errors';
+import { ObjectNameError, ResultTooLargeError } from '../errors';
 import { SqlRefusedError } from '../read-only';
 import {
   bigQueryParams,
@@ -372,6 +372,42 @@ describe('runQuery', () => {
     const all = await client.runQuery('SELECT id FROM marts.t', { ...RUN, maxRows: 30 });
     expect(all.truncated).toBe(false);
     expect(all.rows).toHaveLength(30);
+  });
+
+  describe('the byte budget (maxBytes)', () => {
+    it('stops at a page whose one cell is past the budget', async () => {
+      const { adapter, jobs } = adapterWith({ query: () => ({ rows: [{ big: 'x'.repeat(5_000) }, { big: 'y' }], pageSize: 1 }) });
+      const client = await adapter.connect(settings(), SECRETS);
+      const error = await client.runQuery('SELECT big FROM marts.blobs', { ...RUN, maxBytes: 1_000 }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ResultTooLargeError);
+      expect(adapter.errorCode(error)).toBe('result-too-large');
+      expect(client.errorCode(error)).toBe('result-too-large');
+      expect(adapter.isInputError(error)).toBe(true);
+      expect(jobs[0].getQueryResults).toHaveBeenCalledTimes(1);
+    });
+
+    it('requests no page after the one that passes the budget', async () => {
+      const rows = Array.from({ length: 1_000 }, (_, i) => ({ id: i, pad: 'z'.repeat(40) }));
+      const { adapter, jobs } = adapterWith({ query: () => ({ rows, pageSize: 10 }) });
+      const client = await adapter.connect(settings(), SECRETS);
+      await expect(client.runQuery('SELECT id, pad FROM marts.t', { ...RUN, maxRows: 10_000, maxBytes: 2_000 })).rejects.toBeInstanceOf(ResultTooLargeError);
+      expect(jobs[0].getQueryResults.mock.calls.length).toBeLessThan(10);
+    });
+
+    it('returns a paged result under the budget unchanged', async () => {
+      const rows = Array.from({ length: 30 }, (_, i) => ({ id: i }));
+      const { adapter } = adapterWith({ query: () => ({ rows, pageSize: 7 }) });
+      const client = await adapter.connect(settings(), SECRETS);
+      const result = await client.runQuery('SELECT id FROM marts.t', { ...RUN, maxBytes: 10_000 });
+      expect(result).toMatchObject({ columns: ['id'], rows, truncated: false });
+    });
+
+    it('refuses an invalid budget before anything reaches Google', async () => {
+      const { adapter, createQueryJob } = adapterWith();
+      const client = await adapter.connect(settings(), SECRETS);
+      await expect(client.runQuery('SELECT 1', { ...RUN, maxBytes: 0 })).rejects.toThrow('Invalid maxBytes: 0');
+      expect(createQueryJob).not.toHaveBeenCalled();
+    });
   });
 
   it('returns the columns of an empty result and the job usage', async () => {

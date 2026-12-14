@@ -23,7 +23,7 @@ Identity and access. Optional.
 |---|---|---|---|---|
 | `org.id` | string |  | `"default"` | Stable org slug. |
 | `org.displayName` | string |  |  | Company name shown in the UI ("Enter your <displayName> email"). |
-| `org.allowedEmailDomains` | list of string |  | `[]` | Email domains whose users may sign in, e.g. ["acme.com"]. Required by any auth.providers entry. Empty = nobody may sign in: the deployment's default domain applies only while no org config is saved, and saving a config that would lock out the saving admin is refused unless the import sets "allowSelfLockout": true. An admin save of a consumer email domain (gmail.com, ...) is likewise refused unless confirmed ("allowConsumerDomain": true on the import or restore); the import and a restore don't ask again for one the stored config already allows. |
+| `org.allowedEmailDomains` | list of string |  | `[]` | Email domains whose users may sign in, e.g. ["acme.com"]. Required by any auth.providers entry. Only an owner of the org can change it. Empty = nobody may sign in: the deployment's default domain applies only while no org config is saved, and saving a config that would lock out the saving admin is refused unless the import sets "allowSelfLockout": true. An admin save of a consumer email domain (gmail.com, ...) is likewise refused unless confirmed ("allowConsumerDomain": true on the import or restore); the import and a restore don't ask again for one the stored config already allows. |
 | `org.appUrl` | url |  |  | Absolute base URL of this install, used for links in Slack and MCP results. |
 | `org.starterQuestions` | list of string |  | `[]` | Suggested questions on the landing page; clicking one asks it. At most 8, each up to 200 characters. Empty = none shown. |
 | `org.settings` | object |  |  |  |
@@ -37,7 +37,7 @@ Sign-in. Optional.
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `auth.providers` | list |  | `[]` | Sign-in methods, discriminated by "type". |
+| `auth.providers` | list |  | `[]` | Sign-in methods, discriminated by "type". Only an owner of the org can change them. |
 | `auth.providers[type=google]` | object | yes |  |  |
 | `auth.providers[type=google].clientId` | string | yes |  |  |
 | `auth.providers[type=google].clientSecretRef` | secret ref | yes |  | Secret reference: "env:NAME" or "secret:NAME". |
@@ -678,7 +678,7 @@ Third-party connectors. A connector that is absent or disabled exposes no tools 
 
 ### `email`
 
-Sender for transactional email, overriding the deployment's (EMAIL_PROVIDER, EMAIL_FROM). Unset = the deployment's, in the deployment's own org only. With no sender, features that send email are off. Optional.
+Sender for transactional email, overriding the deployment's (EMAIL_PROVIDER, EMAIL_FROM). Unset = the deployment's, in the deployment's own org only. With no sender, features that send email are off. Only an owner of the org can change it, or the org secrets it names: it delivers sign-in links. Optional.
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|

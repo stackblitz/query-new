@@ -78,6 +78,15 @@ describe('acting-as dashboard publication', () => {
     expect((await GET(request({}), params)).status).toBe(404);
   });
 
+  it.each(actors)('refuses org-wide editing for %j without leaving a grant', async (actor) => {
+    h.user = actor;
+    const res = await PATCH(request({ org_can_edit: true }), params);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: 'Dashboards cannot be shared while acting as another user' });
+    expect(h.writes).toEqual([]);
+    expect(h.dashboard.editAccess).toBe('private');
+  });
+
   it.each(actors)('refuses certification for %j even with a passing current review', async (actor) => {
     h.user = actor;
     const res = await POST(request({ reviewId: 'review-1' }, 'POST'), params);
@@ -96,6 +105,18 @@ describe('acting-as dashboard publication', () => {
     h.user = { id: 'target-1', email: 'member@acme.test' };
     expect((await POST(request({ reviewId: 'review-1' }, 'POST'), params)).status).toBe(200);
     expect(h.dashboard.viewAccess).toBe('public');
+  });
+
+  it('still lets the real owner share editing with the org', async () => {
+    h.user = { id: 'target-1', email: 'member@acme.test' };
+    expect((await PATCH(request({ org_can_edit: true }), params)).status).toBe(200);
+    expect(h.dashboard.editAccess).toBe('org');
+  });
+
+  it('still allows acting-as unsharing org-wide editing', async () => {
+    h.dashboard.editAccess = 'org';
+    expect((await PATCH(request({ org_can_edit: false }), params)).status).toBe(200);
+    expect(h.dashboard.editAccess).toBe('private');
   });
 
   it('still allows acting-as unpublishing and ordinary metadata edits', async () => {

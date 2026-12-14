@@ -4,7 +4,7 @@ import { invalidateAuthSettingsCache } from '@/lib/auth/config';
 import { requireAdmin } from '@/lib/auth/require-admin';
 import { CONFIG_FILE_KEYS, CONFIG_FILE_REQUEST_MAX_CHARS, isConfigFileName } from '@/lib/org-config/config-files';
 import { saveCompanyFirst } from '@/lib/org-config/first-version';
-import { orgYamlSaveRefusal, PAGE_CONFIRM_WORDING } from '@/lib/org-config/org-yaml-checks';
+import { orgYamlSaveRefusal, PAGE_CONFIRM_WORDING, type OrgYamlSaveRefusal } from '@/lib/org-config/org-yaml-checks';
 import { saveOrgConfigFile } from '@/lib/org-config/save-file';
 
 // PUT /api/admin/org-config/files/{org.yaml|semantic.yaml|knowledge.md|evals.yaml}:
@@ -107,8 +107,11 @@ export async function PUT(request: Request, { params }: { params: Promise<{ file
       return NextResponse.json({ error: `Nothing to save: ${file} is already this in version ${result.version}.`, reason: 'unchanged', version: result.version }, { status: 400 });
     case 'invalid':
       return NextResponse.json({ error: 'Invalid org config', issues: result.issues }, { status: 400 });
-    case 'refused':
-      return NextResponse.json(result.refusal, { status: 400 });
+    case 'refused': {
+      // Only org.yaml has a check: orgYamlSaveRefusal's.
+      const { status = 400, ...refusal } = result.refusal as OrgYamlSaveRefusal;
+      return NextResponse.json(refusal, { status });
+    }
     case 'busy':
       return NextResponse.json(
         { error: 'Other saves kept landing while this one was checked. Try again.', reason: 'busy', version: result.version },

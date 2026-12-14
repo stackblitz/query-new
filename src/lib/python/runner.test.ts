@@ -553,6 +553,68 @@ describe('python runner timeouts', () => {
   });
 });
 
+describe('python runner memory', () => {
+  const tooMuch = 'Python script used too much memory (limit 128 MB) and was terminated.';
+  let own: ReturnType<typeof createPythonRunner>;
+  beforeEach(() => {
+    own = createPythonRunner({ packages: [], memoryLimitMb: 128 });
+  });
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await own.dispose();
+  });
+
+  // Uncapped, Pyodide's heap grows to 4 GiB, taken from the server process.
+  it.each([
+    ['one allocation', 'x = bytearray(2 * 10**9)'],
+    ['gradual growth', 'chunks = []\nwhile True:\n    chunks.append(bytearray(10**7))'],
+  ])('stops %s past the cap with a memory error, and the next run works', async (_kind, code) => {
+    const res = await own.run(code);
+    expect(res.error?.split('\n')[0]).toBe(tooMuch);
+    expect(res.error).toMatch(/\nMemoryError\n?$/);
+    expect(res.result).toBeNull();
+    const next = await own.run('result = 1 + 1');
+    expect(next.error).toBeNull();
+    expect(next.result).toBe(2);
+  }, 60_000);
+
+  it('runs scripts within the cap, including one that handles its own MemoryError', async () => {
+    const res = await own.run([
+      'x = bytearray(64 * 2**20)',
+      'try:',
+      '    y = bytearray(2 * 10**9)',
+      'except MemoryError:',
+      '    y = None',
+      'result = {"x": len(x), "y": y}',
+    ].join('\n'));
+    expect(res.error).toBeNull();
+    expect(res.result).toEqual({ x: 64 * 2 ** 20, y: null });
+  }, 60_000);
+
+  // What Python makes JavaScript allocate (to_js copies) is outside the wasm
+  // heap; the process watchdog stops it. The first reading is the run's baseline.
+  it('terminates a run once the process grows past the cap and its headroom', async () => {
+    const rss = vi.spyOn(process.memoryUsage, 'rss').mockReturnValueOnce(0).mockReturnValue(64 * 2 ** 30);
+    const res = await own.run('while True:\n    pass');
+    expect(res.error).toBe(tooMuch);
+    expect(rss).toHaveBeenCalledTimes(2);
+    rss.mockRestore();
+    const next = await own.run('result = 1 + 1');
+    expect(next.error).toBeNull();
+    expect(next.result).toBe(2);
+  }, 60_000);
+
+  it('ignores an invalid PYTHON_MEMORY_LIMIT_MB', async () => {
+    const { resolveMemoryLimitMb } = await import('./runner');
+    expect(resolveMemoryLimitMb(undefined)).toBe(1024);
+    expect(resolveMemoryLimitMb('')).toBe(1024);
+    expect(resolveMemoryLimitMb('1g')).toBe(1024);
+    expect(resolveMemoryLimitMb('0')).toBe(1024);
+    expect(resolveMemoryLimitMb('8192')).toBe(1024);
+    expect(resolveMemoryLimitMb('512')).toBe(512);
+  });
+});
+
 describe('python runner host loader stubs', () => {
   // The worker's hardening runs on a real Pyodide API object here, since
   // Python can no longer reach these to show they are stubbed.

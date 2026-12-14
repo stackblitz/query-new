@@ -22,6 +22,25 @@ export class ListingTooLargeError extends Error {
   }
 }
 
+/**
+ * A result past its byte budget (RunQueryOptions.maxBytes, result-size.ts):
+ * refused rather than returned cut, and the SQL's to fix. Our words, with what to do instead.
+ */
+export class ResultTooLargeError extends Error {
+  constructor(
+    readonly maxBytes: number,
+    options?: { cause?: unknown },
+  ) {
+    super(`The result is too large to read (over ${formatBytes(maxBytes)}). Narrow the query: select fewer columns or rows, or aggregate.`, options);
+    this.name = 'ResultTooLargeError';
+  }
+}
+
+function formatBytes(bytes: number): string {
+  const mib = bytes / (1024 * 1024);
+  return mib >= 1 ? `${Math.round(mib * 10) / 10} MiB` : `${bytes} bytes`;
+}
+
 /** A query stopped by its time limit or by the caller's signal. */
 export class QueryTimeoutError extends Error {
   /** Whether the message is an engine's own wording, which carries its own advice (or none). */

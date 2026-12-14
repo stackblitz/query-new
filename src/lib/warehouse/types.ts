@@ -82,6 +82,12 @@ export type QueryParams = QueryParamValue[] | Record<string, QueryParamValue>;
 export interface RunQueryOptions {
   /** At most this many rows come back; `truncated` says whether the query had more. */
   maxRows: number;
+  /**
+   * At most about this many bytes of result are read (result-size.ts): past
+   * them the adapter stops reading and the call rejects with
+   * ResultTooLargeError. Default DEFAULT_RESULT_MAX_BYTES.
+   */
+  maxBytes?: number;
   /** The query is cancelled (and the call rejects) after this long. */
   timeoutMs: number;
   params?: QueryParams;

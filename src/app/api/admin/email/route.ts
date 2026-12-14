@@ -6,13 +6,15 @@ import { PACK_ACTOR } from '@/lib/org-config/bootstrap';
 import { EmailFormSchema, emailSaveIssue, EmailYamlEditError, setEmailInOrgYaml } from '@/lib/org-config/email-form';
 import { saveCompanyFirst } from '@/lib/org-config/first-version';
 import { OrgConfigError, parseOrgConfigFiles, readStoredOrgConfig } from '@/lib/org-config/loader';
+import { signInOwnerRefusal } from '@/lib/org-config/org-yaml-checks';
 import { ORG_CONFIG_SCHEMA_VERSION, type EmailSection } from '@/lib/org-config/schema';
 import { getLatestOrgConfigVersion, saveOrgConfigIfLatest, seedOrgConfigIfEmpty } from '@/lib/org-config/store';
 import { usesDeploymentSettings } from '@/lib/orgs/platform';
 
 // Settings → Admin → Email: read and save org.yaml's `email` section alone.
-// Admin-only, checked on the real session email (impersonation doesn't apply).
-// No credential passes through here: the Resend key and SMTP password are
+// Admin-only, checked on the real session email (impersonation doesn't apply);
+// a save that changes the section is an owner's (signInOwnerRefusal), as the
+// sender delivers sign-in links. No credential passes through here: the Resend key and SMTP password are
 // "secret:NAME" references, and the values are stored with
 // PUT /api/admin/org-secrets/[name]. A save applies to the next email without a
 // restart: it NOTIFYs every process, which drops the cached org config.
@@ -120,7 +122,9 @@ export async function PUT(request: Request) {
 
   try {
     // Strict, as on import: the whole config must validate, not just this section.
-    parseOrgConfigFiles(files);
+    const config = parseOrgConfigFiles(files);
+    const ownerOnly = await signInOwnerRefusal(orgId, admin.email, row, config);
+    if (ownerOnly) return NextResponse.json({ error: ownerOnly }, { status: 403 });
     const input = { ...files, actor: admin.email, note: 'email settings' };
     const saved = row ? await saveOrgConfigIfLatest(orgId, input, row.version) : await seedOrgConfigIfEmpty(orgId, input);
     if (!saved) return NextResponse.json({ error: STALE }, { status: 409 });

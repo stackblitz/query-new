@@ -1,6 +1,7 @@
 import { withQueryLog, type QueryLogContext } from '@/lib/warehouse/query-log';
 import type { QueryDeadline } from './deadlines';
 import { connectionDialect } from './dialect-hints';
+import { LARGE_RESULT_MAX_BYTES } from './result-size';
 import type { RunConnection } from './run-connections';
 import type { ConnectionType, QueryParams, QueryResult, SqlDialect, WarehouseAdapter, WarehouseClient } from './types';
 
@@ -122,6 +123,8 @@ export async function savedSqlDialects(orgId: string, list?: readonly RunConnect
 
 export interface RunSavedSqlOptions {
   maxRows: number;
+  /** As RunQueryOptions.maxBytes: the adapter's default without one. */
+  maxBytes?: number;
   /** Binds in the dialect's style (parameterizeQuery with the connection's dialect). */
   params?: QueryParams;
   log: QueryLogContext | undefined;
@@ -133,11 +136,18 @@ export interface RunSavedSqlOptions {
  * runQuery under the org's query log and limits, cancelled at the deadline or
  * when its signal aborts.
  */
-export function runOnOtherEngine(target: Pick<OtherEngineClient, 'client'>, sql: string, { maxRows, params, log, deadline }: RunSavedSqlOptions): Promise<QueryResult> {
+export function runOnOtherEngine(target: Pick<OtherEngineClient, 'client'>, sql: string, { maxRows, maxBytes, params, log, deadline }: RunSavedSqlOptions): Promise<QueryResult> {
   return withQueryLog(
     log,
     sql,
-    () => target.client.runQuery(sql, { maxRows, timeoutMs: deadline.timeoutMs, ...(params !== undefined && { params }), ...(deadline.signal && { signal: deadline.signal }) }),
+    () =>
+      target.client.runQuery(sql, {
+        maxRows,
+        ...(maxBytes !== undefined && { maxBytes }),
+        timeoutMs: deadline.timeoutMs,
+        ...(params !== undefined && { params }),
+        ...(deadline.signal && { signal: deadline.signal }),
+      }),
     // As run_sql's history counts them: one past the cap when truncated.
     (r) => r.rows.length + (r.truncated ? 1 : 0),
     (error) => target.client.errorCode(error),
@@ -145,9 +155,12 @@ export function runOnOtherEngine(target: Pick<OtherEngineClient, 'client'>, sql:
   );
 }
 
-/** runOnOtherEngine capped at SAVED_SQL_MAX_ROWS, refusing a larger result (SavedSqlRowLimitError). */
-export async function runWholeOnOtherEngine(target: Pick<OtherEngineClient, 'client'>, sql: string, options: Omit<RunSavedSqlOptions, 'maxRows'>): Promise<QueryResult> {
-  const result = await runOnOtherEngine(target, sql, { ...options, maxRows: SAVED_SQL_MAX_ROWS });
+/**
+ * runOnOtherEngine capped at SAVED_SQL_MAX_ROWS, refusing a larger result (SavedSqlRowLimitError), and at
+ * LARGE_RESULT_MAX_BYTES (ResultTooLargeError).
+ */
+export async function runWholeOnOtherEngine(target: Pick<OtherEngineClient, 'client'>, sql: string, options: Omit<RunSavedSqlOptions, 'maxRows' | 'maxBytes'>): Promise<QueryResult> {
+  const result = await runOnOtherEngine(target, sql, { ...options, maxRows: SAVED_SQL_MAX_ROWS, maxBytes: LARGE_RESULT_MAX_BYTES });
   if (result.truncated) throw new SavedSqlRowLimitError();
   return result;
 }

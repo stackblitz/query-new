@@ -19,7 +19,11 @@ vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   sessionSignedOut: vi.fn(async (_sid: string) => false),
 }));
 vi.mock('@/auth', () => ({ auth: vi.fn(async () => ({ user: { email: 'admin@acme.com' }, authSessionId: 'sid-1' })) }));
-vi.mock('@/lib/admin', () => ({ isAdmin: async (email: string) => email.startsWith('admin@') }));
+// The org's creator, so its owner: sign-in changes are an owner's.
+vi.mock('@/lib/admin', () => ({
+  isAdmin: async (email: string) => email.startsWith('admin@'),
+  getOrgAccess: async () => ({ role: 'owner', disabled: false, profileId: 'p-1' }),
+}));
 const NEW_ORG = '00000000-0000-0000-0000-0000000000c3';
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: vi.fn(async () => NEW_ORG) }));
 vi.mock('@/lib/audit', () => ({ recordAuditEventBestEffort: vi.fn(async () => {}) }));

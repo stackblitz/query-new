@@ -82,7 +82,7 @@ describe('POST', () => {
     sendEmail.mockRejectedValueOnce(new EmailNotConfiguredError());
     let res = await POST();
     expect(res.status).toBe(409);
-    expect((await res.json()).error).toMatch(/Email is not set up for this organization: an admin can set it up in Settings → Admin → Email/);
+    expect((await res.json()).error).toMatch(/Email is not set up for this organization: an owner can set it up in Settings → Admin → Email/);
 
     sendEmail.mockRejectedValueOnce(new EmailSendError('Sending through resend failed: Resend returned 403'));
     res = await POST();

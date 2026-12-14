@@ -46,6 +46,10 @@ services:
       # callback and redirect URLs follow APP_URL rather than a client-sent Host.
       AUTH_URL: ${APP_URL}
       AUTH_TRUST_HOST: "true"
+      # The client IP (per-IP sign-in limits, MCP audit rows) comes from
+      # X-Real-IP, which Caddy overwrites; APP_BIND below keeps anything else
+      # from reaching the app. false: no client IP is read (docs/SELF_HOST.md).
+      TRUST_CLIENT_IP_HEADERS: ${TRUST_CLIENT_IP_HEADERS:-true}
       DATABASE_HOST: db
       DATABASE_PORT: "5432"
       DATABASE_USER: querynew

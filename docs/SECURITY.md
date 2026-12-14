@@ -11,7 +11,9 @@ To report a vulnerability, see [SECURITY.md](../SECURITY.md).
   store key), the app database credentials (`DATABASE_*`). Fully trusted.
 - **Org-config admins** (the owner and admin roles, managed in Settings →
   Users) import and edit the org config and store org secrets. **Treat admin
-  as a trusted role**; see the next section.
+  as a trusted role**; see the next section. Who may sign in, and how, and
+  the email sender that delivers sign-in links, are the owner's alone (see
+  [Sign-in settings are the owner's](#sign-in-settings-are-the-owners)).
 - **Members** ask questions and see the sessions and dashboards shared with
   them. Every run queries Snowflake as the one service user
   (`warehouse.runAs: service`), so every member can reach whatever that role
@@ -43,14 +45,17 @@ and quoted selections cannot inject record fields or close the data fence.
 These controls do not restrict the run's existing warehouse/connector reads
 or prevent an editor from requesting disclosure into the current paper.
 
-## Public sharing while acting as another user
+## Sharing while acting as another user
 
 Support sessions and org-admin impersonation cannot make dashboards or papers
-public, or confirm dashboard certification (which also publishes). These
-operations return 403: a public link would remain usable after the session
-ends. Restoring a dashboard version while acting as another user does not
-re-certify or republish it. Ordinary edits and making content non-public remain
-allowed. Existing public links are unchanged.
+public, or confirm dashboard certification (which also publishes). Nor can they
+grant access: inviting members to a chat or paper, making a member an editor,
+sharing a deck or app with someone, or opening a dashboard, paper, deck or app
+to the org. These operations return 403: the grant would remain usable after
+the session ends, so the admin could invite themselves into the member's
+private work. Restoring a dashboard version while acting as another user does
+not re-certify or republish it. Ordinary edits, removing members and making
+content private remain allowed. Existing grants and public links are unchanged.
 
 ## The org-config admin trust boundary
 
@@ -63,9 +68,11 @@ references:
 - `warehouse.account`: the warehouse key, token or password signs in to that
   Snowflake account.
 - Integration API URLs where the config has them (`apiUrl`).
-- `email.smtp.host` (and `port`): the SMTP password
-  (`email.smtp.passwordRef`) logs in to that server, which also receives
-  every email the app sends. A Resend key only goes to `api.resend.com`.
+- `email.smtp.host` (and `port`), an owner's choice only (see
+  [Sign-in settings are the owner's](#sign-in-settings-are-the-owners)): the
+  SMTP password (`email.smtp.passwordRef`) logs in to that server, which also
+  receives every email the app sends. A Resend key only goes to
+  `api.resend.com`.
 
 A secret field holds a reference, `env:NAME` or `secret:NAME`, never the
 value; the schema rejects inline secrets. What a reference may name:
@@ -97,14 +104,47 @@ value; the schema rejects inline secrets. What a reference may name:
   must be `secret:NAME` refs, never `env:`. The deployment's own sender
   (`AUTH_RESEND_KEY`, `SMTP_PASSWORD`, `SMTP_URL`) is used only while the
   org config has no `email` section, and is never combined with one, so its
-  credentials never reach an SMTP host the admin picks. Any stored org secret
-  can still be named as the SMTP password, and so reach that host. With a
+  credentials never reach an SMTP host the org config picks. Any stored org
+  secret can still be named as the SMTP password, by an owner, and so reach
+  that host. With a
   username set, the password is sent only over TLS (`secure: true`, or
   STARTTLS required).
 
 So an admin can send any allowed secret to a host of their choosing, and send
 the data the agent reads to an LLM endpoint of their choosing. Grant admin
 only to people you would trust with those secrets and that data.
+
+### Sign-in settings are the owner's
+
+A save that changes `org.allowedEmailDomains`, anything under `auth` or
+anything under `email` (provider, sender, SMTP host, port, username, the
+secrets it names) is refused (403) unless the saving admin is an owner of the
+org (`signInOwnerRefusal`, `src/lib/org-config/org-yaml-checks.ts`): the
+import, the Config files editor, a version restore, Company & sign-in, Email
+and applying an onboarding draft all check it; an admin may still save the
+rest of `org.yaml`, and the `email` section as stored. Every save over a
+stored version is checked again where it is written (`src/lib/org-config/store.ts`,
+against the version it replaces, under the save lock; a refusal is an
+`org.yaml` issue there), whatever page made it: a page that edits only its
+own section, such as Branding, edits it in place, and an `auth`, `org` or
+`email` value aliased to a node there (a YAML anchor) would change with it.
+The pack (`bootstrap:pack`) is the deployment's own config and isn't checked. The sign-in methods
+decide whose word an email is taken on: an admin who could add an OIDC issuer
+of their own, asserting any verified email, could sign in as the owner. The
+`email` sender delivers email-link sign-in links: an admin who could point
+it at a mail server or Resend account of their own could read the links it
+sends, the owner's included. Multi-tenant, the deployment org's methods and
+sender sign in every account, and its domains decide who is in that org, so
+whom its admins may disable deployment-wide.
+
+For the same reason, setting or deleting an org secret that the stored
+`email` section names (`email.resend.apiKeyRef`, `email.smtp.passwordRef`)
+is an owner's (`emailSecretOwnerRefusal`, `PUT`/`DELETE
+/api/admin/org-secrets/<name>`): a Resend key of the admin's own account,
+stored under the name the section uses, would send through that account,
+which logs each message. Sending a test email (Settings → Admin → Email,
+`POST /api/admin/test-email`) changes nothing and stays an admin's; it goes
+to the admin asking.
 
 ## Warehouse access
 
@@ -325,6 +365,16 @@ job whose deadline passes during boot keeps its slot until boot finishes,
 since the runner is still busy. This bounds admission and queue wait, not total
 latency or cross-pod usage; an active script is not preempted for another org.
 The normal and plotting runners have independent limits.
+
+The interpreter's wasm heap is capped at `PYTHON_MEMORY_LIMIT_MB` (1024 by
+default; Pyodide would grow it to 4 GiB): an allocation past it raises
+`MemoryError`, and the run fails with a "used too much memory" error. What
+Python makes JavaScript allocate outside that heap (`pyodide.ffi.to_js`
+copies, typed arrays) has no cap; a watchdog polls the process's RSS every
+100 ms and terminates the worker once it has grown more than the cap plus
+1 GiB since the run started. RSS is process-wide, so the watchdog bounds
+gradual growth only: one large JavaScript allocation can still exceed it
+before the next poll.
 
 ## Queued runs
 
@@ -606,8 +656,19 @@ is ignored; do not force-add reports.
   them needs an email their sign-in method verifies. Signing in this way joins
   no org; the domains still decide who is in the deployment's org.
 - OAuth and OIDC sign-ins need a verified email when the identity provider
-  reports `email_verified`. Entra ID must be single-tenant: the
-  `/common/` and `/organizations/` issuers are refused.
+  reports `email_verified`. Entra ID always needs proof, as sign-up does:
+  `email_verified`, or the `xms_edov` optional claim (add it to the app
+  registration), since a tenant admin can set any `email`. Entra ID must be
+  single-tenant: the `/common/` and `/organizations/` issuers are refused.
+- No method admits a `+tag` address (`bob+x@`): most mail systems deliver
+  it to `bob@`, but it is another profile, so a disabled or removed person
+  could come back through it with a fresh one.
+- An address in `PLATFORM_ADMIN_EMAILS` signs in only with a method the
+  deployment vouches for (`refusesPlatformAdmin`,
+  `src/lib/auth/providers.ts`): Google, an OIDC or Entra ID issuer that is
+  the deployment's `AUTH_OIDC_ISSUER` or `AUTH_MICROSOFT_ENTRA_ID_ISSUER`,
+  the trusted header or dev login. Never an issuer the org config picks, nor
+  an email link, whose sender the org config names.
 - **Trusted header:** sign-in as the email in a request header. Only behind a
   proxy that overwrites that header on every request, and only with
   `AUTH_TRUSTED_HEADER` set to the same header. Direct access to the app must
@@ -720,7 +781,10 @@ The deployment org's access managers may disable an account across every org
 (`src/lib/roles/manage.ts`). An owner can disable any other deployment member;
 an admin cannot disable an owner. Nobody may disable themselves or remove
 the deployment's last active owner. A tenant admin's membership changes are
-org-local, not this deployment-wide authority.
+org-local, not this deployment-wide authority. Multi-tenant, the deployment
+org's `org.allowedEmailDomains` decide who is a deployment member, and only
+an owner can change them, so an admin can't add another tenant's domain to
+reach its people.
 
 Disabling deliberately proceeds even if the account is another tenant's sole
 active owner: emergency containment takes priority over tenant availability.
@@ -804,9 +868,11 @@ written.
 ## Scheduled check capacity
 
 Scheduled ticks and Run now share PostgreSQL advisory admission slots: at
-most 3 executing checks per org and 12 across the deployment, including
-threshold-enabled checks. Each pod also bounds pending admission attempts
-to 3 per org and 12 total before checking out a connection. Slots cover warehouse execution and
+most 3 executing checks per org, 4 per schedule owner across all their orgs,
+and 12 across the deployment, including threshold-enabled checks. The owner
+cap keeps one user, who may create several orgs, from holding more than a
+third of the deployment's slots. Each pod also bounds pending admission
+attempts to 3 per org, 4 per owner and 12 total before checking out a connection. Slots cover warehouse execution and
 Slack delivery; session exit releases them after a crash. As with other
 advisory locks, a lost database connection can release a slot before its
 warehouse operation finishes.

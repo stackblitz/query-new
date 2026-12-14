@@ -5,7 +5,7 @@ import { SIGN_IN_ORG_ID } from "@/lib/auth/sign-in-org"
 import { takeEmailLinkRequest } from "@/lib/auth/email-link"
 import { emailLinkAdapter } from "@/lib/auth/email-link-adapter"
 import { EMAIL_LINK_RATE_LIMITED } from "@/lib/auth/email-link-constants"
-import { buildProviders, isSignInAllowed, nextToken, SETUP_ID } from "@/lib/auth/providers"
+import { buildProviders, isSignInAllowed, nextToken, refusesPlatformAdmin, SETUP_ID } from "@/lib/auth/providers"
 import { recordSignOut, SESSION_MAX_AGE_SECONDS, sessionSignedOut, SignOutTimeoutError, withSessionId } from "@/lib/auth/revoked-tokens"
 import { allowSignIn, allowSignUp, nextSessionToken } from "@/lib/auth/session-access"
 import { admission } from "@/lib/auth/sign-up"
@@ -104,9 +104,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async (req) => {
         }
         try {
           const { allowedEmailDomains: domains, allowedEmails } = admitted(account, user)
-          const result = multiTenant && account?.provider !== SETUP_ID && !isSignInAllowed({ user, profile }, domains, allowedEmails)
-            ? await allowSignUp({ user, profile, provider: account?.provider }, clientIp(), admits === "anyone")
-            : await allowSignIn({ user, profile }, domains, allowedEmails)
+          const provider = account?.provider
+          // Imported here: it loads signedInSession, which imports this module.
+          const { platformAdminEmails } = await import("@/lib/platform/admins")
+          const result = refusesPlatformAdmin(providers, provider, user.email, platformAdminEmails())
+            ? false
+            : multiTenant && provider !== SETUP_ID && !isSignInAllowed({ user, profile, provider }, domains, allowedEmails)
+              ? await allowSignUp({ user, profile, provider }, clientIp(), admits === "anyone")
+              : await allowSignIn({ user, profile, provider }, domains, allowedEmails)
           if (result !== true) await failed(account?.provider)
           return result
         } catch (error) {

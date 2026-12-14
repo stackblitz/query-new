@@ -3,7 +3,7 @@ import pg from 'pg';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ANY_HOST } from '@/lib/net/__fixtures__/host-guard';
 import { AMBIENT_IDENTITY, passwordsSent, startupSent } from '@/lib/net/__fixtures__/pg-password-server';
-import { ObjectNameError } from '../errors';
+import { ObjectNameError, ResultTooLargeError } from '../errors';
 import { SqlRefusedError } from '../read-only';
 import {
   createMotherDuckAdapter,
@@ -43,7 +43,7 @@ class FakeClient extends EventEmitter {
   readonly sent: Sent[] = [];
   ended = false;
   readonly destroyed = vi.fn();
-  readonly connection = { stream: { destroy: this.destroyed } };
+  readonly connection = { stream: Object.assign(new EventEmitter(), { destroy: this.destroyed }) };
 
   constructor(
     readonly config: pg.ClientConfig,
@@ -416,6 +416,55 @@ describe('runQuery', () => {
     const error = await client.runQuery('SELECT 1', RUN).catch((e: unknown) => e);
     expect(client.errorCode(error)).toBe('SQLSTATE XX000');
     expect(client.errorCode(error)).toBe(adapter.errorCode(error));
+  });
+});
+
+// One cell can be a gigabyte (DuckDB's repeat() makes one): the rows are capped by size too.
+describe('the byte budget (maxBytes)', () => {
+  /** A responder that sends each row as the server would, one chunk a row, until the socket is dropped; `sent` counts them. */
+  function onTheWire(rows: Record<string, unknown>[]) {
+    const wire = { sent: 0, clients: [] as FakeClient[] };
+    const respond: Responder = () => {
+      const stream = wire.clients[0].connection.stream;
+      for (const row of rows) {
+        if (wire.clients[0].destroyed.mock.calls.length > 0) break;
+        stream.emit('data', Buffer.from(JSON.stringify(row)));
+        wire.sent++;
+      }
+      return { rows };
+    };
+    return { wire, respond };
+  }
+
+  it('drops the connection at a cell past the budget, and fails with ResultTooLargeError', async () => {
+    const { wire, respond } = onTheWire([{ big: 'x'.repeat(5_000) }]);
+    const { adapter, clients } = fake(respond);
+    wire.clients = clients;
+    const client = await adapter.connect(settings(), SECRETS);
+    const error = await client.runQuery("SELECT repeat('x', 5000) AS big", { ...RUN, maxBytes: 1_000 }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ResultTooLargeError);
+    expect(adapter.errorCode(error)).toBe('result-too-large');
+    expect(adapter.isInputError(error)).toBe(true);
+    expect(clients[0].destroyed).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops reading many small rows once they pass the budget', async () => {
+    const { wire, respond } = onTheWire(rowsOf(1_000));
+    const { adapter, clients } = fake(respond);
+    wire.clients = clients;
+    const client = await adapter.connect(settings(), SECRETS);
+    await expect(client.runQuery('SELECT x FROM t', { maxRows: 10_000, timeoutMs: 5_000, maxBytes: 1_000 })).rejects.toBeInstanceOf(ResultTooLargeError);
+    expect(wire.sent).toBeLessThan(200);
+  });
+
+  it('returns a result under the budget unchanged', async () => {
+    const { wire, respond } = onTheWire(rowsOf(3));
+    const { adapter, clients } = fake(respond);
+    wire.clients = clients;
+    const client = await adapter.connect(settings(), SECRETS);
+    const result = await client.runQuery('SELECT x FROM t', { ...RUN, maxBytes: 1_000 });
+    expect(result).toMatchObject({ columns: ['x'], rows: rowsOf(3), truncated: false });
+    expect(clients[0].destroyed).not.toHaveBeenCalled();
   });
 });
 

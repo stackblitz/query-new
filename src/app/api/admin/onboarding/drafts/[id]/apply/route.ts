@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { recordAuditEventBestEffort } from '@/lib/audit';
 import { invalidateAuthSettingsCache } from '@/lib/auth/config';
 import { requireAdmin } from '@/lib/auth/require-admin';
-import { OrgConfigError } from '@/lib/org-config/loader';
+import { OrgConfigError, parseOrgConfigFiles } from '@/lib/org-config/loader';
+import { signInOwnerRefusal } from '@/lib/org-config/org-yaml-checks';
 import { getLatestOrgConfigVersion, saveOrgConfigIfLatest, seedOrgConfigIfEmpty } from '@/lib/org-config/store';
 import { parseReviewBody, reviewDraft, reviewRefresh } from '@/lib/onboarding/apply';
 import { getDraft, markDraftApplied } from '@/lib/onboarding/store';
@@ -54,6 +55,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   try {
+    // A draft's company details and sections can set the sign-in settings too.
+    const ownerOnly = await signInOwnerRefusal(orgId, email, row, parseOrgConfigFiles(outcome.files));
+    if (ownerOnly) return NextResponse.json({ error: ownerOnly }, { status: 403 });
     const input = { ...outcome.files, actor: email, note: review.kind === 'refresh' ? 'refresh draft applied' : 'onboarding draft applied' };
     // Under the save lock: refused (null) once anyone has saved since the review was loaded.
     const saved = row ? await saveOrgConfigIfLatest(orgId, input, row.version) : await seedOrgConfigIfEmpty(orgId, input);

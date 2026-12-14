@@ -98,6 +98,22 @@ describe("allowSignIn", () => {
     expect(acceptPendingMember).not.toHaveBeenCalled()
   })
 
+  it("refuses a disabled user's \"+tag\" alias, which would be a fresh profile", async () => {
+    disabled.add("bob@example.com")
+    const profile = { email_verified: true }
+    expect(await allowSignIn({ user: { email: "bob+back@example.com" }, profile, provider: "google" }, DOMAINS)).toBe(false)
+    expect(await allowSignIn({ user: { email: "bob+back@example.com" }, provider: "credentials" }, DOMAINS)).toBe(false)
+    expect(ensureProfile).not.toHaveBeenCalled()
+    expect(bootstrapRoles).not.toHaveBeenCalled()
+  })
+
+  it("lets Microsoft sign someone in only with the proof sign-up asks for", async () => {
+    const user = { email: "a@example.com" }
+    expect(await allowSignIn({ user, profile: { email: "a@example.com" }, provider: "microsoft-entra-id" }, DOMAINS)).toBe(false)
+    expect(isDisabled).not.toHaveBeenCalled()
+    expect(await allowSignIn({ user, profile: { xms_edov: true }, provider: "microsoft-entra-id" }, DOMAINS)).toBe(true)
+  })
+
   it("applies a pending add before the disabled check, so a removed and re-added person gets in", async () => {
     disabled.add("a@example.com")
     pendingAdds.add("a@example.com")
@@ -142,6 +158,15 @@ describe("allowSignUp (open sign-up)", () => {
     expect(await allowSignUp({ user: { email: "new@gmail.com" }, provider: "trusted-header" }, null, true)).toBe("/signup?error=SignUpUnverified")
     expect(ensureProfile).not.toHaveBeenCalled()
     expect(isDisabled).not.toHaveBeenCalled()
+  })
+
+  it("refuses a \"+tag\" address with every method, creating nothing", async () => {
+    for (const params of [google("bob+x@gmail.com"), { user: { email: "bob+x@gmail.com" }, provider: "email-link" }]) {
+      expect(await allowSignUp(params, null, true)).toBe(false)
+      expect(await allowSignUp(params, null, false)).toBe(false)
+    }
+    expect(ensureProfile).not.toHaveBeenCalled()
+    expect(await allowSignUp(google("bob@gmail.com"), null, true)).toBe(true)
   })
 
   it("lands a second method with the same email in the same account", async () => {

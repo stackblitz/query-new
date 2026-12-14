@@ -18,8 +18,18 @@ vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   sessionSignedOut: vi.fn(async (_sid: string) => false),
 }));
 vi.mock('@/auth', () => ({ auth: vi.fn() }));
-vi.mock('@/lib/admin', () => ({ isAdmin: async (email: string) => email === 'admin@example.com' }));
+// The admin's role in the org: owner unless a test says otherwise. The email sender's secrets are an owner's.
+const access = vi.hoisted(() => ({ role: 'owner' }));
+vi.mock('@/lib/admin', () => ({
+  isAdmin: async (email: string) => email === 'admin@example.com',
+  getOrgAccess: async () => ({ role: access.role, disabled: false, profileId: 'p-1' }),
+}));
 vi.mock('@/lib/org-config/current', () => ({ getOrgConfig: () => getOrgConfig() }));
+// The latest stored org.yaml, whose email section names the sender's secrets.
+const latestOrgYaml = vi.hoisted(() => ({ value: null as string | null }));
+vi.mock('@/lib/org-config/store', () => ({
+  getLatestOrgConfigVersion: async () => (latestOrgYaml.value === null ? null : { version: 3, orgYaml: latestOrgYaml.value }),
+}));
 vi.mock('@/lib/auth/config', () => ({ invalidateAuthSettingsCache: vi.fn() }));
 vi.mock('@/lib/slack/credentials', () => ({ invalidateSlackCredentialsCache: vi.fn() }));
 const audits: Record<string, unknown>[] = [];
@@ -70,6 +80,7 @@ const { auth } = await import('@/auth');
 const { OrgSecretError, setInternalOrgSecret } = await import('@/lib/org-config/secrets');
 const { invalidateAuthSettingsCache } = await import('@/lib/auth/config');
 const { invalidateSlackCredentialsCache } = await import('@/lib/slack/credentials');
+const { EMAIL_SENDER_OWNER_ONLY } = await import('@/lib/org-config/org-yaml-checks');
 
 function signIn(email: string | null) {
   vi.mocked(auth as unknown as () => Promise<unknown>).mockResolvedValue(email ? { user: { email }, authSessionId: 'sid-1' } : null);
@@ -85,6 +96,8 @@ beforeEach(() => {
   vi.mocked(invalidateAuthSettingsCache).mockClear();
   vi.mocked(invalidateSlackCredentialsCache).mockClear();
   signIn('admin@example.com');
+  access.role = 'owner';
+  latestOrgYaml.value = null;
   getOrgConfig.mockResolvedValue({ org: {} });
   vi.stubEnv('ENCRYPTION_SECRET', 'test-encryption-secret----------');
 });
@@ -226,6 +239,30 @@ describe('admin org-secrets routes', () => {
 
     expect((await DELETE(new Request('http://localhost/api/admin/org-secrets/SF_TOKEN?force=1'), params('SF_TOKEN'))).status).toBe(200);
     expect(stored).toHaveLength(0);
+  });
+
+  it("refuses an admin who is not an owner setting or deleting a secret the email sender uses with a 403", async () => {
+    latestOrgYaml.value = 'email:\n  provider: resend\n  from: mail@example.com\n  resend:\n    apiKeyRef: secret:RESEND\n';
+    await PUT(put({ value: 'owner-key' }), params('RESEND'));
+    access.role = 'admin';
+    // The admin's own Resend account would log every sign-in link it sends, the owner's included.
+    for (const res of [
+      await PUT(put({ value: SECRET }), params('RESEND')),
+      await DELETE(new Request('http://localhost/api/admin/org-secrets/RESEND?force=1'), params('RESEND')),
+    ]) {
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ error: EMAIL_SENDER_OWNER_ONLY });
+    }
+    expect(stored).toHaveLength(1);
+    expect(JSON.stringify(stored)).not.toContain(SECRET);
+    // Any other secret is still an admin's.
+    expect((await PUT(put({ value: SECRET }), params('SF_TOKEN'))).status).toBe(200);
+  });
+
+  it('lets an owner set and delete a secret the email sender uses', async () => {
+    latestOrgYaml.value = 'email:\n  provider: smtp\n  from: mail@example.com\n  smtp:\n    host: smtp.example.com\n    username: mailer\n    passwordRef: secret:SMTP_PW\n';
+    expect((await PUT(put({ value: SECRET }), params('SMTP_PW'))).status).toBe(200);
+    expect((await DELETE(new Request('http://localhost/api/admin/org-secrets/SMTP_PW?force=1'), params('SMTP_PW'))).status).toBe(200);
   });
 
   it('audits saves and deletes by the signed-in admin, names only', async () => {

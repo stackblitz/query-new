@@ -45,6 +45,8 @@ vi.mock('@/lib/db/pg-notify', () => ({ subscribeToProfileAccessChanges: vi.fn() 
 // Sign-out ends an impersonation the cookie carries.
 const stopImpersonation = vi.hoisted(() => vi.fn(async (_email: string, _cookie: unknown) => {}));
 vi.mock('@/lib/impersonation-exit', () => ({ stopImpersonation }));
+// A configured OAuth method's client secret, for the platform admin test.
+vi.mock('@/lib/org-config/secrets', () => ({ resolveSecretRef: async () => 'client-secret' }));
 
 const ORG_YAML = 'org:\n  allowedEmailDomains: [acme.com]\nauth:\n  providers: [{ type: dev }]\n';
 getOrgAuthSections.mockImplementation(async () => parseOrgConfigFiles({ orgYaml: ORG_YAML }).org);
@@ -123,6 +125,26 @@ describe('src/auth.ts', () => {
       expect(recordAuditEvent).not.toHaveBeenCalled();
       expect(JSON.stringify(log.mock.calls)).not.toContain('secret');
     } finally { log.mockRestore(); }
+  });
+
+  it("signIn never admits a platform admin through an issuer the org config picks, only through the deployment's", async () => {
+    vi.stubEnv('PLATFORM_ADMIN_EMAILS', 'ops@acme.com');
+    vi.stubEnv('AUTH_OIDC_ISSUER', 'https://sso.acme.com');
+    const oidc = (issuer: string) =>
+      `org:\n  allowedEmailDomains: [acme.com]\nauth:\n  providers: [{ type: oidc, issuer: "${issuer}", clientId: c, clientSecretRef: "secret:IDP" }]\n`;
+    const signInWith = async (issuer: string, email: string) => {
+      getOrgAuthSections.mockImplementation(async () => parseOrgConfigFiles({ orgYaml: oidc(issuer) }).org);
+      const fresh = await nextAuth.mock.calls[0][0]();
+      return fresh.callbacks!.signIn!({ user: { email }, account: { provider: 'oidc' } as never, profile: { email, email_verified: true } });
+    };
+    try {
+      expect(await signInWith('https://idp.attacker.example', 'ops@acme.com')).toBe(false);
+      expect(await signInWith('https://idp.attacker.example', 'alice@acme.com')).toBe(true);
+      expect(await signInWith('https://sso.acme.com', 'ops@acme.com')).toBe(true);
+    } finally {
+      getOrgAuthSections.mockImplementation(async () => parseOrgConfigFiles({ orgYaml: ORG_YAML }).org);
+      vi.unstubAllEnvs();
+    }
   });
 
   it('signIn admits only the configured domains', async () => {

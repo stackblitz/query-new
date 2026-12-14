@@ -123,7 +123,7 @@ export async function claimCheck(tx: ExecTx, args: { checkId: string; orgId: str
 export function dueChecksQuery() {
   // org-scope: the scheduler finds due checks in every org; each runs in its job's org.
   return db
-    .select({ checkId: scheduledQueryChecks.id, orgId: scheduledQueries.orgId })
+    .select({ checkId: scheduledQueryChecks.id, orgId: scheduledQueries.orgId, ownerId: scheduledQueries.userId })
     .from(scheduledQueryChecks)
     .innerJoin(scheduledQueries, eq(scheduledQueries.id, scheduledQueryChecks.scheduledQueryId))
     .where(

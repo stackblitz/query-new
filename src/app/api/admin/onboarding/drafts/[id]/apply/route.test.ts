@@ -20,7 +20,12 @@ vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
 vi.mock('@/auth', () => ({ auth: vi.fn() }));
 const recordAuditEventBestEffort = vi.hoisted(() => vi.fn(async (_event: unknown) => {}));
 vi.mock('@/lib/audit', () => ({ recordAuditEventBestEffort }));
-vi.mock('@/lib/admin', () => ({ isAdmin: async (email: string) => email === 'admin@acme.com' || email === 'boss@gmail.com' }));
+// The admin's role in the org: owner unless a test says otherwise. Sign-in changes are an owner's.
+const access = vi.hoisted(() => ({ role: 'owner' }));
+vi.mock('@/lib/admin', () => ({
+  isAdmin: async (email: string) => email === 'admin@acme.com' || email === 'boss@gmail.com',
+  getOrgAccess: async () => ({ role: access.role, disabled: false, profileId: 'p-1' }),
+}));
 vi.mock('@/lib/onboarding/store', () => ({ getDraft: vi.fn(), markDraftApplied: vi.fn() }));
 vi.mock('@/lib/org-config/store', () => ({
   getLatestOrgConfigVersion: vi.fn(),
@@ -48,6 +53,7 @@ const { auth } = await import('@/auth');
 const drafts = await import('@/lib/onboarding/store');
 const store = await import('@/lib/org-config/store');
 const { invalidateAuthSettingsCache } = await import('@/lib/auth/config');
+const { SIGN_IN_OWNER_ONLY } = await import('@/lib/org-config/org-yaml-checks');
 
 const ID = '0b6f7c1e-3f5a-4c1e-9a7d-2b1c3d4e5f60';
 const CATALOG = 'catalog:\n  answerSurface:\n    database: ANALYTICS\n    schemas: [MARTS]\n';
@@ -92,6 +98,7 @@ beforeEach(() => {
   vi.stubEnv('NODE_ENV', 'development');
   recordAuditEventBestEffort.mockClear();
   vi.clearAllMocks();
+  access.role = 'owner';
   signIn('admin@acme.com');
   vi.mocked(drafts.getDraft).mockResolvedValue(DRAFT as never);
   vi.mocked(drafts.markDraftApplied).mockResolvedValue(true);
@@ -130,6 +137,17 @@ describe('POST /api/admin/onboarding/drafts/[id]/apply', () => {
     expect(drafts.markDraftApplied).toHaveBeenCalledWith(ORG_ID, ID);
     expect(invalidateAuthSettingsCache).toHaveBeenCalled();
     expect(recordAuditEventBestEffort).toHaveBeenCalledWith(expect.objectContaining({ orgId: ORG_ID, action: 'org_config.draft_apply', target: ID, metadata: { kind: 'onboarding', version: 5 } }));
+  });
+
+  it('refuses an admin who is not an owner a draft that changes who may sign in with a 403, saving nothing', async () => {
+    access.role = 'admin';
+    const response = await apply({ expectedVersion: 4, decisions: ACCEPT_ALL, details: { ...DETAILS, allowedEmailDomains: ['acme.com', 'other-tenant.com'] } });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: SIGN_IN_OWNER_ONLY });
+    expect(store.saveOrgConfigIfLatest).not.toHaveBeenCalled();
+    expect(drafts.markDraftApplied).not.toHaveBeenCalled();
+    // The same draft with the sign-in settings as stored is still an admin's to apply.
+    expect((await apply({ expectedVersion: 4, decisions: ACCEPT_ALL, details: DETAILS })).status).toBe(200);
   });
 
   it('writes version 1 from the company details when nothing is stored', async () => {

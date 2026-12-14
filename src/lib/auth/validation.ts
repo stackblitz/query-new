@@ -38,6 +38,16 @@ export function isAllowedSignInEmail(email: string, allowedDomains: readonly str
 }
 
 /**
+ * Whether the local part has a "+tag" (bob+x@acme.com). Most mail systems
+ * deliver it to bob@'s inbox, but it is another profile, so a disabled or
+ * removed bob could sign back in through it with a fresh one: no sign-in
+ * method admits it.
+ */
+export function isPlusAddressed(email: string): boolean {
+  return email.split('@')[0].includes('+');
+}
+
+/**
  * Canonical form of an email. profiles.email is unique case-sensitively, so
  * every path that writes it (sign-in providers, ensureProfile for invites and
  * support sessions) must agree on one spelling or one person gets two profiles.

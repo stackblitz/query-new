@@ -1,8 +1,9 @@
 import https from 'node:https';
-import { ClickHouseError, ClickHouseLogLevel, type CommandParams, type PingParams, type PingResult } from '@clickhouse/client';
+import { Readable } from 'node:stream';
+import { ClickHouseError, ClickHouseLogLevel, ResultSet, type CommandParams, type PingParams, type PingResult, type ResponseHeaders } from '@clickhouse/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ANY_HOST } from '@/lib/net/__fixtures__/host-guard';
-import { ObjectNameError } from '../errors';
+import { ObjectNameError, ResultTooLargeError } from '../errors';
 import { MAX_EXECUTION_TIME_S } from '../guides/clickhouse';
 import { SqlRefusedError } from '../read-only';
 import {
@@ -53,11 +54,21 @@ function settings(overrides: Record<string, unknown> = {}): ClickHouseSettings {
 
 type Reply = ClickHouseResultSetLike | Error | Promise<ClickHouseResultSetLike>;
 
+/** A response body as the driver's own ResultSet reads it: `chunks` as they arrive, failing as they do. Read once, like a real one. */
+function body(chunks: Iterable<string> | AsyncIterable<string>, headers: ResponseHeaders = {}): ClickHouseResultSetLike {
+  return ResultSet.instance({
+    stream: Readable.from(chunks, { objectMode: false }),
+    format: 'JSONCompactEachRowWithNamesAndTypes',
+    query_id: 'fake',
+    log_error: () => {},
+    response_headers: headers,
+  });
+}
+
+const line = (values: unknown[]) => `${JSON.stringify(values)}\n`;
+
 function rs(names: string[], types: string[], rows: unknown[][] = [], summary?: Record<string, string>): ClickHouseResultSetLike {
-  return {
-    response_headers: summary ? { 'x-clickhouse-summary': JSON.stringify(summary) } : {},
-    json: async () => [names, types, ...rows],
-  };
+  return body([names, types, ...rows].map(line), summary ? { 'x-clickhouse-summary': JSON.stringify(summary) } : {});
 }
 
 /** The readonly probe's answer: the profile's readonly level and its overflow modes, all 'throw' unless overridden. */
@@ -282,6 +293,7 @@ describe('runQuery', () => {
       max_execution_time: 3,
       max_bytes_to_read: '5000000000',
       max_rows_to_read: '1000000',
+      max_result_bytes: '16777216',
       // A profile's 'break' (or 'any' for GROUP BY) would return a partial result for a capped query.
       read_overflow_mode: 'throw',
       read_overflow_mode_leaf: 'throw',
@@ -874,12 +886,14 @@ describe('runQuery', () => {
   });
 
   it('surfaces an error sent after the HTTP 200 as an engine error, redacted', async () => {
-    const fake = new FakeClient(() => ({
-      response_headers: {},
-      json: async () => {
-        throw chError('60', 'UNKNOWN_TABLE', `Unknown table expression identifier 'nope' ${PASSWORD}`);
-      },
-    }));
+    const fake = new FakeClient(() =>
+      body(
+        (async function* () {
+          yield line(['x']);
+          throw chError('60', 'UNKNOWN_TABLE', `Unknown table expression identifier 'nope' ${PASSWORD}`);
+        })(),
+      ),
+    );
     const client = await connected(fake);
     const error = await client.runQuery('SELECT * FROM nope', RUN).catch((e: unknown) => e);
     expect((error as Error).message).toMatch(/^Query execution failed: .*Unknown table/);
@@ -889,6 +903,82 @@ describe('runQuery', () => {
     // What query history records for it: the client's own code.
     expect(client.errorCode(error)).toBe('code 60');
     expect(clickhouseAdapter.isInputError(error)).toBe(true);
+  });
+
+  describe('the byte budget (maxBytes)', () => {
+    /** A body of `count` chunks at most, each pulled only as the reader takes it; `pulled` says how many were. */
+    function endless(chunk: (i: number) => string, count = 100_000) {
+      const source = { pulled: 0, result: undefined as ClickHouseResultSetLike | undefined };
+      const reply = () => {
+        source.result = body(
+          (function* () {
+            for (; source.pulled < count; source.pulled++) yield chunk(source.pulled);
+          })(),
+        );
+        vi.spyOn(source.result, 'close');
+        return source.result;
+      };
+      return { source, reply };
+    }
+
+    it('drops a body past the budget that never ends a line: closes it, aborts the request, kills the query', async () => {
+      const { source, reply } = endless((i) => (i === 0 ? '["' : 'x'.repeat(100)));
+      const fake = new FakeClient(reply);
+      const client = await connected(fake);
+      const error = await client.runQuery("SELECT repeat('x', 100000000) FROM generate_series(1, 100)", { ...RUN, maxBytes: 1_000 }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ResultTooLargeError);
+      expect((error as Error).message).toBe('The result is too large to read (over 1000 bytes). Narrow the query: select fewer columns or rows, or aggregate.');
+      expect(source.pulled).toBeLessThan(20);
+      expect(source.result!.close).toHaveBeenCalledTimes(1);
+      expect(fake.queries[0].abort_signal?.aborted).toBe(true);
+      expect(fake.commands).toEqual([expect.objectContaining({ query: 'KILL QUERY WHERE query_id = {id:String} ASYNC', query_params: { id: fake.queries[0].query_id } })]);
+    });
+
+    it('stops reading many small rows once they pass the budget', async () => {
+      const { source, reply } = endless((i) => (i === 0 ? line(['s']) : i === 1 ? line(['String']) : line(['y'.repeat(40)])), 10_000);
+      const fake = new FakeClient(reply);
+      const client = await connected(fake);
+      const error = await client.runQuery('SELECT s FROM t', { maxRows: 100_000, timeoutMs: 10_000, maxBytes: 1_000 }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ResultTooLargeError);
+      expect(source.pulled).toBeLessThan(100);
+      expect(fake.queries[0].abort_signal?.aborted).toBe(true);
+      expect(fake.commands).toHaveLength(1);
+      expect(clickhouseAdapter.errorCode(error)).toBe('result-too-large');
+      expect(client.errorCode(error)).toBe('result-too-large');
+      expect(clickhouseAdapter.isInputError(error)).toBe(true);
+    });
+
+    it('returns a result under the budget unchanged, and sends the budget as max_result_bytes', async () => {
+      const fake = new FakeClient(() => rs(['n', 's'], ['UInt64', 'String'], [['1', 'a'], ['2', 'b']]));
+      const client = await connected(fake);
+      const plain = await client.runQuery('SELECT n, s FROM t', RUN);
+      const budgeted = await client.runQuery('SELECT n, s FROM t', { ...RUN, maxBytes: 1_000 });
+      expect(budgeted).toEqual({ ...plain, usage: { ...plain.usage, durationMs: budgeted.usage.durationMs } });
+      expect(budgeted.rows).toEqual([{ n: 1, s: 'a' }, { n: 2, s: 'b' }]);
+      expect(fake.queries.map((q) => q.clickhouse_settings?.max_result_bytes)).toEqual(['16777216', '1000']);
+      expect(fake.commands).toEqual([]);
+    });
+
+    it('refuses an invalid budget before anything reaches the server', async () => {
+      const fake = new FakeClient();
+      const client = await connected(fake);
+      await expect(client.runQuery('SELECT 1', { ...RUN, maxBytes: 0 })).rejects.toThrow('Invalid maxBytes: 0');
+      expect(fake.queries).toHaveLength(0);
+    });
+
+    it('still holds under a readonly=1 profile, which takes no max_result_bytes', async () => {
+      const { source, reply } = endless((i) => (i === 0 ? '["' : 'x'.repeat(100)));
+      const fake = new FakeClient((args) => {
+        if (args.query.includes("getSetting('readonly')")) return probeAnswer('1');
+        if (args.clickhouse_settings) return chError('164', 'READONLY', "Cannot modify 'readonly' setting in readonly mode");
+        return reply();
+      });
+      const client = await connected(fake);
+      const error = await client.runQuery('SELECT s FROM t', { ...RUN, maxBytes: 1_000 }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ResultTooLargeError);
+      expect(fake.queries.at(-1)?.clickhouse_settings).toBeUndefined();
+      expect(source.pulled).toBeLessThan(20);
+    });
   });
 
   it('runs concurrent calls as independent requests', async () => {
@@ -1063,7 +1153,7 @@ describe('SETTINGS and FORMAT clauses', () => {
 });
 
 describe('introspection', () => {
-  const tables = rs(
+  const tables = () => rs(
     ['database', 'name', 'engine', 'total_rows', 'comment'],
     ['String', 'String', 'String', 'Nullable(UInt64)', 'String'],
     [
@@ -1076,7 +1166,7 @@ describe('introspection', () => {
   );
 
   it('lists tables inside the configured databases, with kinds, estimates and comments', async () => {
-    const fake = new FakeClient(() => tables);
+    const fake = new FakeClient(tables);
     const client = await connected(fake);
     const listed = await client.listTables();
     expect(fake.queries[0].query_params).toEqual({ dbs: ['analytics', 'marts'] });
@@ -1094,7 +1184,7 @@ describe('introspection', () => {
   });
 
   it('lists nothing, without a query, outside the scope', async () => {
-    const fake = new FakeClient(() => tables);
+    const fake = new FakeClient(tables);
     const client = await connected(fake);
     expect(await client.listTables({ schemas: ['secret_db'] })).toEqual([]);
     expect(fake.queries).toHaveLength(0);

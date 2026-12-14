@@ -1,11 +1,12 @@
 import pg from 'pg';
 import { QueryRefusedError } from '@/lib/warehouse/query-errors';
 import { beforeDeadline, CheckList, DeadlineError, filterTables, redactSecrets } from '../checks';
-import { ObjectNameError } from '../errors';
+import { ObjectNameError, ResultTooLargeError } from '../errors';
 import { DIALECTS } from '../dialects';
 import { dedupeColumnNames, toJsonSafe } from '../normalize';
 import { assertReadOnlySql } from '../read-only';
 import { applyRowLimit } from '../row-limit';
+import { ResultBudget } from '../result-size';
 import type {
   CatalogSnapshot,
   CatalogSnapshotOptions,
@@ -41,6 +42,8 @@ import {
   pgErrorCode,
   pgHostAccess,
   QueryTimeoutError,
+  readPgWithinBudget,
+  readPgWithinDefaultBudget,
   readStatementTimeout,
   statementTimeoutFor,
   type PgClientFactory,
@@ -81,7 +84,7 @@ function formatSeconds(ms: number): string {
 
 /** A driver error as ours: redacted message (plus the server's hint), the original as `cause`; 57014 as a timeout. */
 function wrapQueryError(error: unknown, secrets: readonly string[], timeoutMs: number): Error {
-  if (error instanceof QueryRefusedError || error instanceof QueryTimeoutError) return error;
+  if (error instanceof QueryRefusedError || error instanceof QueryTimeoutError || error instanceof ResultTooLargeError) return error;
   if (pgDriverCode(error) === '57014') return new QueryTimeoutError('timeout', timeoutMs, { cause: error });
   const e = error as { message?: unknown; hint?: unknown };
   const hint = typeof e.hint === 'string' && e.hint ? ` (hint: ${e.hint})` : '';
@@ -193,8 +196,8 @@ export class RedshiftSession {
       if (this.sessionTimeoutMs === undefined) this.sessionTimeoutMs = await readStatementTimeout(client);
       const timeout = statementTimeoutFor(remaining, this.sessionTimeoutMs);
       // Our own fixed SQL, so the simple protocol's multiple statements are fine here.
-      const opened = (await client.query(
-        `${timeout === undefined ? '' : `SET statement_timeout TO ${timeout}; `}SET datestyle TO 'ISO, MDY'; SELECT pg_backend_pid() AS pid`,
+      const opened = (await readPgWithinDefaultBudget(client, () =>
+        client.query(`${timeout === undefined ? '' : `SET statement_timeout TO ${timeout}; `}SET datestyle TO 'ISO, MDY'; SELECT pg_backend_pid() AS pid`),
       )) as unknown as pg.QueryResult[];
       pid = Number(opened.at(-1)?.rows[0]?.pid);
       return body(client);
@@ -417,16 +420,17 @@ class RedshiftClient implements WarehouseClient {
     return pgErrorCode(error);
   }
 
-  async runQuery(sql: string, { maxRows, timeoutMs, params, signal }: RunQueryOptions): Promise<QueryResult> {
+  async runQuery(sql: string, { maxRows, maxBytes, timeoutMs, params, signal }: RunQueryOptions): Promise<QueryResult> {
     // First: refused SQL must never reach the server.
     const scan = assertReadOnlySql(sql, DIALECTS.redshift);
     if (!Number.isInteger(maxRows) || maxRows < 1) throw new Error(`Invalid maxRows: ${maxRows}`);
+    const budget = new ResultBudget(maxBytes);
     const values = positionalParams(params);
     // One row past the cap says whether there were more. Appended after the query, or around it when its own cap is larger.
     const capped = applyRowLimit(sql, scan, DIALECTS.redshift, maxRows + 1);
     const started = Date.now();
     try {
-      const result = await this.session.run(timeoutMs, signal, (client) => client.query(extendedQuery(capped.sql, values)));
+      const result = await this.session.run(timeoutMs, signal, (client) => readPgWithinBudget(client, budget, () => client.query(extendedQuery(capped.sql, values))));
       const rows = result.rows as unknown[][];
       const columns = dedupeColumnNames((result.fields ?? []).map((f) => f.name));
       return {
@@ -515,7 +519,7 @@ class RedshiftClient implements WarehouseClient {
 
   private async introspect<T>(body: (client: pg.Client) => Promise<T>, { timeoutMs, signal }: IntrospectionDeadline = { timeoutMs: INTROSPECTION_TIMEOUT_MS }): Promise<T> {
     try {
-      return await this.session.run(timeoutMs, signal, body);
+      return await this.session.run(timeoutMs, signal, (client) => readPgWithinDefaultBudget(client, () => body(client)));
     } catch (error) {
       throw wrapQueryError(error, this.session.secrets, this.session.serverLimitMs(Math.ceil(timeoutMs)));
     }
@@ -623,7 +627,8 @@ async function testConnection(
   }
   // Signed in once the connection is open: a full WLM queue can hold even SELECT 1, and that is the query's failure, not sign-in's.
   checks.set('connect', 'pass', `Signed in to ${settings.host}:${settings.port}/${settings.database} as ${settings.user}.`);
-  const run = <T>(body: (client: pg.Client) => Promise<T>) => beforeDeadline(session.run(Math.max(1, deadline - Date.now()), undefined, body), deadline);
+  const run = <T>(body: (client: pg.Client) => Promise<T>) =>
+    beforeDeadline(session.run(Math.max(1, deadline - Date.now()), undefined, (client) => readPgWithinDefaultBudget(client, () => body(client))), deadline);
   const schemas = settings.schemas;
   const n = schemas.length;
 

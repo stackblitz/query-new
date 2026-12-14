@@ -3,11 +3,12 @@ import { createConnection, type ConnectionOptions, type FieldPacket } from 'mysq
 import { hostGuard as defaultHostGuard, HostRefusedError, TENANT_HOST_POLICY, type HostGuard, type HostPolicy } from '@/lib/net/host-policy';
 import { QueryRefusedError } from '@/lib/warehouse/query-errors';
 import { beforeDeadline, CheckList, DeadlineError, filterTables, redactSecrets } from '../checks';
-import { ObjectNameError, QueryTimeoutError } from '../errors';
+import { ObjectNameError, QueryTimeoutError, ResultTooLargeError } from '../errors';
 import { DIALECTS, type Dialect } from '../dialects';
 import { decimalToJson, dedupeColumnNames, int64ToJson, toJsonSafe } from '../normalize';
 import { assertReadOnlySql } from '../read-only';
 import { applyRowLimit } from '../row-limit';
+import { readWithinBudget, ResultBudget, type ByteSource } from '../result-size';
 import type {
   CatalogSnapshot,
   CatalogSnapshotOptions,
@@ -296,6 +297,7 @@ const NETWORK_CODES = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ETIMED
 export function mysqlErrorCode(error: unknown): string {
   if (error instanceof QueryRefusedError) return 'refused';
   if (error instanceof QueryTimeoutError) return 'timeout';
+  if (error instanceof ResultTooLargeError) return 'result-too-large';
   const { errno, sqlState, code } = mysqlDriverInfo(error);
   if (errno !== undefined && TIMEOUT_ERRNOS.has(errno)) return 'timeout';
   if (sqlState && sqlState !== 'HY000') return `SQLSTATE ${sqlState}`;
@@ -305,13 +307,14 @@ export function mysqlErrorCode(error: unknown): string {
 }
 
 /**
- * Whether the SQL is at fault: refused by the guard, an unknown or forbidden
+ * Whether the SQL is at fault: refused by the guard, a result past its byte
+ * budget (ResultTooLargeError), an unknown or forbidden
  * table or column, a write in the read-only transaction (1792), or SQLSTATE
  * class 42 (syntax, access) or 22 (bad data) from the server. Timeouts, sign-in,
  * the account's limits, the network and server trouble are not.
  */
 export function isMysqlInputError(error: unknown): boolean {
-  if (error instanceof QueryRefusedError) return true;
+  if (error instanceof QueryRefusedError || error instanceof ResultTooLargeError) return true;
   if (error instanceof QueryTimeoutError) return false;
   const { errno, sqlState, code } = mysqlDriverInfo(error);
   if (errno !== undefined) {
@@ -325,7 +328,7 @@ export function isMysqlInputError(error: unknown): boolean {
 
 /** A driver error as ours: redacted message, the original as `cause`; the server's own time limit as a timeout. */
 function wrapQueryError(error: unknown, secrets: readonly string[], timeoutMs: number): Error {
-  if (error instanceof QueryRefusedError || error instanceof QueryTimeoutError) return error;
+  if (error instanceof QueryRefusedError || error instanceof QueryTimeoutError || error instanceof ResultTooLargeError) return error;
   const { errno } = mysqlDriverInfo(error);
   if (errno !== undefined && TIMEOUT_ERRNOS.has(errno)) return new QueryTimeoutError('timeout', timeoutMs, { cause: error });
   const message = error instanceof Error ? error.message : String(error);
@@ -477,6 +480,10 @@ export class MysqlSession {
     connection.on('end', () => {
       this.closed = true;
     });
+    // A socket destroyed under the driver (readMysqlWithinBudget) emits neither.
+    mysqlSocket(connection)?.once('close', () => {
+      this.closed = true;
+    });
   }
 
   get secrets(): readonly string[] {
@@ -506,18 +513,18 @@ export class MysqlSession {
       let result: T;
       try {
         if (this.sessionLimitMs === undefined) {
-          const [rows] = await connection.query(sessionTimeLimitSql(this.options.flavor));
+          const [rows] = await readMysqlWithinDefaultBudget(connection, () => connection.query(sessionTimeLimitSql(this.options.flavor)));
           this.sessionLimitMs = sessionTimeLimitMs(this.options.flavor, (rows as { limit?: unknown }[] | undefined)?.[0]?.limit);
         }
         const limit = this.sessionLimitMs;
-        await connection.query('START TRANSACTION READ ONLY');
-        await connection.query(timeLimitSql(this.options.flavor, limit === null ? undefined : limit > 0 ? Math.min(ms, limit) : ms));
+        await readMysqlWithinDefaultBudget(connection, () => connection.query('START TRANSACTION READ ONLY'));
+        await readMysqlWithinDefaultBudget(connection, () => connection.query(timeLimitSql(this.options.flavor, limit === null ? undefined : limit > 0 ? Math.min(ms, limit) : ms)));
         result = await body(connection);
       } catch (error) {
-        await connection.query('ROLLBACK').catch(() => {});
+        await readMysqlWithinDefaultBudget(connection, () => connection.query('ROLLBACK')).catch(() => {});
         throw error;
       }
-      await connection.query('ROLLBACK');
+      await readMysqlWithinDefaultBudget(connection, () => connection.query('ROLLBACK'));
       return result;
     })();
 
@@ -573,6 +580,41 @@ export class MysqlSession {
     // end() waits for the server's reply to QUIT, which a wedged server never sends.
     await beforeDeadline(this.connection.end(), Date.now() + CLOSE_TIMEOUT_MS).catch(() => this.connection.destroy());
   }
+}
+
+type MysqlSocket = ByteSource & { destroy(): void; once(event: 'close', listener: () => void): unknown };
+
+/** The socket under mysql2's promise connection, on its core connection; a test's stand-in may have none. */
+function mysqlSocket(connection: MysqlConnection): MysqlSocket | undefined {
+  return (connection as unknown as { connection?: { stream?: MysqlSocket } }).connection?.stream;
+}
+
+/**
+ * `read()`, with what the server sends on `connection`'s socket meanwhile
+ * counted against `budget` (readWithinBudget): mysql2 reads a whole packet,
+ * and a row of several packets, before it parses the row, so the count is on
+ * the wire. Past the budget the socket itself is destroyed, as destroyPgClient
+ * does for pg: mysql2's destroy() only half-closes it (stream.end()), and the
+ * driver goes on reading and buffering whatever the server still sends. The
+ * session ends, and the caller's next call opens a new one. A test's stand-in
+ * may have no socket, and reads uncounted.
+ */
+function readMysqlWithinBudget<T>(connection: MysqlConnection, budget: ResultBudget, read: () => Promise<T>): Promise<T> {
+  const socket = mysqlSocket(connection);
+  const stop = () => {
+    connection.destroy();
+    socket?.destroy();
+  };
+  return socket ? readWithinBudget(socket, budget, stop, read) : read();
+}
+
+/**
+ * readMysqlWithinBudget with the default budget (DEFAULT_RESULT_MAX_BYTES), for
+ * what the adapter sends itself: the session's setup, introspection, the
+ * connection test. A server of the tenant's answers those as it likes too.
+ */
+function readMysqlWithinDefaultBudget<T>(connection: MysqlConnection, read: () => Promise<T>): Promise<T> {
+  return readMysqlWithinBudget(connection, new ResultBudget(), read);
 }
 
 /**
@@ -688,10 +730,11 @@ class MysqlClient implements WarehouseClient {
     return mysqlErrorCode(error);
   }
 
-  async runQuery(sql: string, { maxRows, timeoutMs, params, signal }: RunQueryOptions): Promise<QueryResult> {
+  async runQuery(sql: string, { maxRows, maxBytes, timeoutMs, params, signal }: RunQueryOptions): Promise<QueryResult> {
     // First: refused SQL must never reach the server.
     const scan = assertReadOnlySql(sql, this.dialect);
     if (!Number.isInteger(maxRows) || maxRows < 1) throw new Error(`Invalid maxRows: ${maxRows}`);
+    const budget = new ResultBudget(maxBytes);
     const values = positionalParams(params);
     // A LIMIT rather than reading a stream and stopping: mysql2 can only stop a result set early by dropping the connection.
     const capped = applyRowLimit(sql, scan, this.dialect, maxRows + 1).sql;
@@ -699,7 +742,7 @@ class MysqlClient implements WarehouseClient {
     try {
       const { columns, rows, truncated } = await this.session.transaction(timeoutMs, signal, async (connection) => {
         const statement = { sql: capped, rowsAsArray: true };
-        const result = values ? await connection.execute(statement, values) : await connection.query(statement);
+        const result = await readMysqlWithinBudget(connection, budget, () => (values ? connection.execute(statement, values) : connection.query(statement)));
         const fields = result[1] ?? [];
         const all = Array.isArray(result[0]) ? (result[0] as unknown[][]) : [];
         const columns = dedupeColumnNames(fields.map((f) => f.name));
@@ -770,7 +813,7 @@ class MysqlClient implements WarehouseClient {
 
   private async introspect<T>(body: (connection: MysqlConnection) => Promise<T>, { timeoutMs, signal }: IntrospectionDeadline = { timeoutMs: INTROSPECTION_TIMEOUT_MS }): Promise<T> {
     try {
-      return await this.session.transaction(timeoutMs, signal, body);
+      return await this.session.transaction(timeoutMs, signal, (connection) => readMysqlWithinDefaultBudget(connection, () => body(connection)));
     } catch (error) {
       throw wrapQueryError(error, this.session.secrets, this.session.serverLimitMs(Math.min(Math.ceil(timeoutMs), MAX_TIMEOUT_MS)));
     }
@@ -998,7 +1041,7 @@ async function testConnection(
   }
   const where = `${settings.host}:${settings.port}/${settings.databases[0]}`;
   const run = <T>(body: (connection: MysqlConnection) => Promise<T>) =>
-    beforeDeadline(session.transaction(Math.max(1, deadline - Date.now()), undefined, body), deadline);
+    beforeDeadline(session.transaction(Math.max(1, deadline - Date.now()), undefined, (connection) => readMysqlWithinDefaultBudget(connection, () => body(connection))), deadline);
 
   try {
     checks.set('connect', 'pass', `Signed in to ${where} as ${settings.user}.`);

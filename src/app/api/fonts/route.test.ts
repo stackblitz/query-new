@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { PgDialect } from 'drizzle-orm/pg-core';
+import type { SQL } from 'drizzle-orm';
+import { MAX_FONTS_PER_ORG } from '@/lib/fonts/types';
 
 /**
  * Request-shape tests for `POST /api/fonts`: validation, sniffing, and what
@@ -8,9 +11,12 @@ import { NextRequest } from 'next/server';
  */
 
 const insertedValues: unknown[] = [];
+/** The org's font count, and the condition the count was taken with. */
+const catalog = vi.hoisted(() => ({ count: 0, where: null as unknown }));
 
 vi.mock('@/lib/db', () => ({
   db: {
+    select: () => ({ from: () => ({ where: async (where: unknown) => ((catalog.where = where), [{ count: catalog.count }]) }) }),
     insert: () => ({
       values: (values: Record<string, unknown>) => {
         insertedValues.push(values);
@@ -64,6 +70,8 @@ function upload(
 
 beforeEach(() => {
   insertedValues.length = 0;
+  catalog.count = 0;
+  catalog.where = null;
   vi.mocked(getAuthenticatedUser).mockResolvedValue({
     id: 'user-1',
     email: 'test@example.com',
@@ -145,5 +153,23 @@ describe('POST /api/fonts', () => {
 
     const badFamily = await POST(upload({ name: 'x.ttf', bytes: fakeTtf() }, { family: 'a"; }' }));
     expect(badFamily.status).toBe(400);
+  });
+
+  it('refuses an upload once the org has MAX_FONTS_PER_ORG fonts, before reading it', async () => {
+    catalog.count = MAX_FONTS_PER_ORG;
+    // Not even multipart: the cap answers first.
+    const res = await POST(new NextRequest('http://localhost/api/fonts', { method: 'POST', body: 'x' }));
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: `This workspace already has ${MAX_FONTS_PER_ORG} fonts. Delete one before uploading another.` });
+    expect(insertedValues).toHaveLength(0);
+    const counted = new PgDialect().sqlToQuery(catalog.where as SQL);
+    expect(counted.sql).toBe('"app"."custom_fonts"."org_id" = $1');
+  });
+
+  it('still stores an upload one under the cap, in the org it counted', async () => {
+    catalog.count = MAX_FONTS_PER_ORG - 1;
+    expect((await POST(upload({ name: 'x.ttf', bytes: fakeTtf() }))).status).toBe(201);
+    const counted = new PgDialect().sqlToQuery(catalog.where as SQL);
+    expect(counted.params).toEqual([(insertedValues[0] as { orgId: string }).orgId]);
   });
 });

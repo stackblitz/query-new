@@ -19,7 +19,12 @@ vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   sessionSignedOut: vi.fn(async (_sid: string) => false),
 }));
 vi.mock('@/auth', () => ({ auth: vi.fn() }));
-vi.mock('@/lib/admin', () => ({ isAdmin: async (email: string) => email.startsWith('admin@') }));
+// The admin's role in the org: owner unless a test says otherwise. Sign-in changes are an owner's.
+const access = vi.hoisted(() => ({ role: 'owner' }));
+vi.mock('@/lib/admin', () => ({
+  isAdmin: async (email: string) => email.startsWith('admin@'),
+  getOrgAccess: async () => ({ role: access.role, disabled: false, profileId: 'p-1' }),
+}));
 let orgId = SINGLE_ORG_ID;
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: vi.fn(async () => orgId) }));
 vi.mock('@/lib/org-config/store', () => ({
@@ -39,6 +44,7 @@ const { GET, PUT } = await import('./route');
 const { auth } = await import('@/auth');
 const store = await import('@/lib/org-config/store');
 const { PACK_ACTOR } = await import('@/lib/org-config/bootstrap');
+const { SIGN_IN_OWNER_ONLY } = await import('@/lib/org-config/org-yaml-checks');
 
 const PACK_ORG_YAML = readFileSync(join(process.cwd(), 'src/lib/org-config/__fixtures__/packs/example/org.yaml'), 'utf8');
 const ACME_ORG_YAML = '# Acme\norg:\n  id: acme\n  displayName: Acme\n  allowedEmailDomains: [acme.com] # who signs in\nbranding:\n  productName: Acme Q\n';
@@ -84,6 +90,7 @@ beforeEach(() => {
   vi.mocked(store.seedOrgConfigIfEmpty).mockReset().mockResolvedValue({ id: 'v1', version: 1, createdAt: new Date(), createdBy: 'admin@acme.com', note: null });
   signIn('admin@acme.com');
   orgId = SINGLE_ORG_ID;
+  access.role = 'owner';
   vi.stubEnv('ORG_CONFIG_PACK', '');
 });
 
@@ -216,6 +223,30 @@ describe('company & sign-in routes', () => {
     expect(saved.org.displayName).toBe('Acme Corp');
     expect(saved.auth.providers).toEqual([GOOGLE]);
     expect(saved.branding.productName).toBe('Acme Q');
+  });
+
+  it("PUT refuses an admin who is not an owner a change to the domains or sign-in methods with a 403, saving nothing", async () => {
+    access.role = 'admin';
+    for (const settings of [
+      // Another tenant's domain would make its people this org's, for this org's admins to disable.
+      form({ allowedEmailDomains: ['acme.com', 'other-tenant.com'], providers: [] }),
+      form({ providers: [{ type: 'oidc', issuer: 'https://idp.attacker.example', clientId: 'c', clientSecretRef: 'secret:IDP' }] }),
+    ]) {
+      const res = await PUT(put({ expectedVersion: 4, signIn: settings }));
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ error: SIGN_IN_OWNER_ONLY });
+    }
+    vi.mocked(store.getLatestOrgConfigVersion).mockResolvedValue(null);
+    expect((await PUT(put({ expectedVersion: null, signIn: form() }))).status).toBe(403);
+    expect(store.saveOrgConfigIfLatest).not.toHaveBeenCalled();
+    expect(store.seedOrgConfigIfEmpty).not.toHaveBeenCalled();
+  });
+
+  it('PUT lets an admin who is not an owner rename the company, the domains and methods as stored', async () => {
+    access.role = 'admin';
+    const res = await PUT(put({ expectedVersion: 4, signIn: form({ displayName: 'Acme Corp', providers: [] }) }));
+    expect(res.status).toBe(200);
+    expect(parseOrgConfigFiles({ orgYaml: vi.mocked(store.saveOrgConfigIfLatest).mock.calls[0][1].orgYaml! }).org.org.displayName).toBe('Acme Corp');
   });
 
   it('PUT returns 409 when the form is stale, before or under the save lock', async () => {

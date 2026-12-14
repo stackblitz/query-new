@@ -74,7 +74,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ ver
       confirmed: { allowSelfLockout, allowConsumerDomain, allowOffHostKey },
       howToConfirm: PAGE_CONFIRM_WORDING,
     });
-    if (refusal) return NextResponse.json(refusal, { status: 400 });
+    if (refusal) {
+      const { status = 400, ...shown } = refusal;
+      return NextResponse.json(shown, { status });
+    }
   }
 
   let saved: Awaited<ReturnType<typeof saveOrgConfigIfLatest>>;

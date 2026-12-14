@@ -274,7 +274,7 @@ const OrgSectionSchema = z.strictObject({
         .regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/, 'A bare domain like "acme.com" (no "@")'),
     )
     .default([])
-    .describe('Email domains whose users may sign in, e.g. ["acme.com"]. Required by any auth.providers entry. Empty = nobody may sign in: the deployment\'s default domain applies only while no org config is saved, and saving a config that would lock out the saving admin is refused unless the import sets "allowSelfLockout": true. An admin save of a consumer email domain (gmail.com, ...) is likewise refused unless confirmed ("allowConsumerDomain": true on the import or restore); the import and a restore don\'t ask again for one the stored config already allows.'),
+    .describe('Email domains whose users may sign in, e.g. ["acme.com"]. Required by any auth.providers entry. Only an owner of the org can change it. Empty = nobody may sign in: the deployment\'s default domain applies only while no org config is saved, and saving a config that would lock out the saving admin is refused unless the import sets "allowSelfLockout": true. An admin save of a consumer email domain (gmail.com, ...) is likewise refused unless confirmed ("allowConsumerDomain": true on the import or restore); the import and a restore don\'t ask again for one the stored config already allows.'),
   appUrl: refuseUrlCredentials(z.url({ protocol: /^https?$/ })).optional().describe('Absolute base URL of this install, used for links in Slack and MCP results.'),
   starterQuestions: z
     .array(nonEmpty.max(STARTER_QUESTION_MAX_CHARS))
@@ -375,7 +375,7 @@ export const AuthProviderSchema = z.discriminatedUnion('type', authProviderOptio
 });
 
 const AuthSectionSchema = z.strictObject({
-  providers: z.array(AuthProviderSchema).default([]).describe('Sign-in methods, discriminated by "type".'),
+  providers: z.array(AuthProviderSchema).default([]).describe('Sign-in methods, discriminated by "type". Only an owner of the org can change them.'),
 });
 
 // Credentials here must be "secret:NAME" refs: the config chooses the SMTP host
@@ -1070,7 +1070,7 @@ export const OrgYamlSchema = z.strictObject({
   llm: LlmSectionSchema.optional().describe("LLM provider and models. Unset = the deployment's defaults, in the deployment's own org only; any other org has no LLM until it sets this section with an apiKeyRef."),
   integrations: IntegrationsSectionSchema.prefault({}).describe('Third-party connectors. A connector that is absent or disabled exposes no tools and no prompt text.'),
   email: EmailSectionSchema.optional().describe(
-    "Sender for transactional email, overriding the deployment's (EMAIL_PROVIDER, EMAIL_FROM). Unset = the deployment's, in the deployment's own org only. With no sender, features that send email are off.",
+    "Sender for transactional email, overriding the deployment's (EMAIL_PROVIDER, EMAIL_FROM). Unset = the deployment's, in the deployment's own org only. With no sender, features that send email are off. Only an owner of the org can change it, or the org secrets it names: it delivers sign-in links.",
   ),
   // No ORG_CONFIG_SCHEMA_VERSION bump: nothing stored changes meaning. A build from before it reads past the
   // key but its saves, strict, reject it; a bump wouldn't help, as those builds refuse to save over a newer

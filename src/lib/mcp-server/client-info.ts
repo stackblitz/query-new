@@ -7,6 +7,17 @@ import { positiveIntEnv } from './env';
  * `user_id` and `token_id`, so if a token leaks, the caller's address is the
  * only field that separates the owner's traffic from an attacker's.
  *
+ * ## Whether to trust either
+ *
+ * Only when the deployment says a proxy overwrites them on every request:
+ * `TRUST_CLIENT_IP_HEADERS=true` (the self-host compose file and our
+ * Kubernetes env set it). Otherwise both are whatever the caller sent, and
+ * there is nothing better to fall back on: Next gives route handlers no socket
+ * address, and fills `X-Forwarded-For` from the socket only when the request
+ * has none, so a forged one survives. The answer is then null, as in dev, not
+ * one shared key: a per-IP limit on a single bucket would let any caller use
+ * up sign-in links and sign-ups for everyone.
+ *
  * ## Which header to trust
  *
  * `X-Real-IP` first. ingress-nginx *sets* it, overwriting anything the client
@@ -44,9 +55,20 @@ export function clientInfoFrom(request: Request): ClientInfo {
   };
 }
 
+let warnedUntrusted = false;
+
 /** Exported for tests: the header-reading half, with no Request to build. */
 export function clientIpFrom(get: (key: string) => string | null): string | null {
   const real = get('x-real-ip')?.trim();
+  if (process.env.TRUST_CLIENT_IP_HEADERS !== 'true') {
+    // Next never sets X-Real-IP itself, so seeing one usually means a proxy the
+    // deployment forgot to declare; per-IP limits are off until it does.
+    if (real && !warnedUntrusted) {
+      warnedUntrusted = true;
+      console.warn('[client-ip] Ignoring X-Real-IP and X-Forwarded-For: TRUST_CLIENT_IP_HEADERS is not "true", so per-IP limits are off and audit rows carry no address. Set it only behind a proxy that overwrites both (docs/SELF_HOST.md#reverse-proxy).');
+    }
+    return null;
+  }
   if (real) return real;
 
   const chain = get('x-forwarded-for')

@@ -4,8 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ANY_HOST } from '@/lib/net/__fixtures__/host-guard';
 import { AMBIENT_IDENTITY, passwordsSent, startupSent } from '@/lib/net/__fixtures__/pg-password-server';
 import { QUERY_DEADLINES_MS, queryDeadline } from '../deadlines';
-import { ObjectNameError } from '../errors';
+import { ObjectNameError, ResultTooLargeError } from '../errors';
 import { SqlRefusedError } from '../read-only';
+import { DEFAULT_RESULT_MAX_BYTES } from '../result-size';
 import { pgClientConfig, QueryTimeoutError } from './postgres';
 import {
   columnType,
@@ -198,7 +199,7 @@ class FakeClient extends EventEmitter {
   shown = 0;
   ended = false;
   destroyed = false;
-  readonly connection = { stream: { destroy: () => void (this.destroyed = true) } };
+  readonly connection = { stream: Object.assign(new EventEmitter(), { destroy: () => void (this.destroyed = true) }) };
 
   constructor(
     readonly config: pg.ClientConfig,
@@ -331,6 +332,78 @@ describe('settings', () => {
       expect(clients[0].config.types).toBeDefined();
       await client.close();
     });
+  });
+});
+
+// One cell can be a gigabyte, and the cluster's host is the org's to set: the rows are capped by size too.
+describe('the byte budget (maxBytes)', () => {
+  /** Sends each row of `result` as the server would, one chunk a row, until the socket is dropped; how many went out. */
+  const onTheWire = (client: FakeClient, result: FakeResult) => {
+    let sent = 0;
+    for (const row of result.rows) {
+      if (client.destroyed) break;
+      client.connection.stream.emit('data', Buffer.from(JSON.stringify(row)));
+      sent++;
+    }
+    return sent;
+  };
+
+  it('drops the connection at a cell past the budget, and fails with ResultTooLargeError', async () => {
+    const big: FakeResult = { fields: [{ name: 'big', dataTypeID: 25 }], rows: [{ big: 'x'.repeat(5_000) }] };
+    const { adapter, clients } = fake({ userQuery: (_, c) => (onTheWire(c, big), big) });
+    const client = await adapter.connect(settings(), SECRETS);
+    const error = await client.runQuery('SELECT big FROM analytics.blobs', { ...RUN, maxBytes: 1_000 }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ResultTooLargeError);
+    expect(adapter.errorCode(error)).toBe('result-too-large');
+    expect(adapter.isInputError(error)).toBe(true);
+    expect(clients[0].destroyed).toBe(true);
+  });
+
+  it('stops reading many small rows once they pass the budget', async () => {
+    const many = rowsOf(1_000);
+    let sent = 0;
+    const { adapter, clients } = fake({ userQuery: (_, c) => ((sent = onTheWire(c, many)), many) });
+    const client = await adapter.connect(settings(), SECRETS);
+    await expect(client.runQuery('SELECT id FROM analytics.fct_orders', { maxRows: 10_000, timeoutMs: 10_000, maxBytes: 1_000 })).rejects.toBeInstanceOf(ResultTooLargeError);
+    expect(clients[0].destroyed).toBe(true);
+    expect(sent).toBeLessThan(200);
+  });
+
+  /** `client` answers a statement `match` picks with more than the default budget, in a message that never completes. */
+  const flood = (client: FakeClient, match: (text: string) => boolean) => {
+    const answer = client.query.bind(client);
+    client.query = (query, values) => {
+      if (!match(typeof query === 'string' ? query : query.text)) return answer(query, values);
+      client.connection.stream.emit('data', Buffer.alloc(DEFAULT_RESULT_MAX_BYTES + 1));
+      return new Promise(() => {});
+    };
+  };
+
+  it("reads the session's own statements within the default budget: a huge answer to SHOW statement_timeout drops the connection", async () => {
+    const userQuery = vi.fn();
+    const { adapter, clients } = fake({ userQuery });
+    const client = await adapter.connect(settings(), SECRETS);
+    flood(clients[0], (text) => text === 'SHOW statement_timeout');
+    await expect(client.runQuery('SELECT id FROM analytics.fct_orders', RUN)).rejects.toBeInstanceOf(ResultTooLargeError);
+    expect(clients[0].destroyed).toBe(true);
+    expect(userQuery).not.toHaveBeenCalled();
+  });
+
+  it('reads introspection within the default budget: a huge catalog answer drops the connection', async () => {
+    const { adapter, clients } = fake();
+    const client = await adapter.connect(settings(), SECRETS);
+    flood(clients[0], (text) => text.includes('FROM svv_all_tables'));
+    await expect(client.listTables()).rejects.toBeInstanceOf(ResultTooLargeError);
+    expect(clients[0].destroyed).toBe(true);
+  });
+
+  it('returns a result under the budget unchanged', async () => {
+    const few = rowsOf(3);
+    const { adapter, clients } = fake({ userQuery: (_, c) => (onTheWire(c, few), few) });
+    const client = await adapter.connect(settings(), SECRETS);
+    const result = await client.runQuery('SELECT id FROM analytics.fct_orders', { ...RUN, maxBytes: 1_000 });
+    expect(result).toMatchObject({ columns: ['id'], rows: [{ id: 1 }, { id: 2 }, { id: 3 }], truncated: false });
+    expect(clients[0].destroyed).toBe(false);
   });
 });
 

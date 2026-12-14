@@ -301,6 +301,7 @@ describe('email-link sign-in', () => {
   });
 
   it('rate-limits requests per address, allowed or not, and per client IP', async () => {
+    vi.stubEnv('TRUST_CLIENT_IP_HEADERS', 'true');
     const limited = `${ORIGIN}/login?error=EmailLinkRateLimited`;
     for (const email of ['bob@acme.com', 'mallory@evil.com']) {
       for (let i = 0; i < EMAIL_LINK_REQUESTS_PER_EMAIL; i++) expect(await requestLink(email, `198.51.100.${i}`)).toBe(VERIFY_REQUEST);
@@ -311,6 +312,15 @@ describe('email-link sign-in', () => {
     for (let i = 0; i < 40 && !ipRefused; i++) ipRefused = (await requestLink(`user${i}@acme.com`, '192.0.2.1')) === limited;
     expect(ipRefused).toBe(true);
     expect(await requestLink('fresh@acme.com', '192.0.2.2')).toBe(VERIFY_REQUEST);
+  });
+
+  // Undeclared, X-Real-IP is the caller's to pick, so it keys nothing: no
+  // per-IP limit, rather than one bucket any caller could use up for everyone.
+  it('ignores X-Real-IP without TRUST_CLIENT_IP_HEADERS, keeping the per-address limit', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    for (let i = 0; i < 40; i++) expect(await requestLink(`user${i}@acme.com`, '192.0.2.1')).toBe(VERIFY_REQUEST);
+    for (let i = 0; i < EMAIL_LINK_REQUESTS_PER_EMAIL; i++) expect(await requestLink('bob@acme.com', `198.51.100.${i}`)).toBe(VERIFY_REQUEST);
+    expect(await requestLink('bob@acme.com', '198.51.100.99')).toBe(`${ORIGIN}/login?error=EmailLinkRateLimited`);
   });
 });
 
@@ -334,6 +344,15 @@ describe('email-link sign-up (multi-tenant, SIGN_UP=open)', () => {
     await requestLink('new@gmail.com');
     expect(await openLink(await lastLink())).toEqual({ location: `${ORIGIN}/`, sessionCookie: true });
     expect(accounts).toEqual(new Set(['new@gmail.com']));
+  });
+
+  it('multi-tenant, sends to a Gmail address as typed, but limits its dotted spellings as one inbox', async () => {
+    openSignUp();
+    const spellings = ['b.ob@gmail.com', 'bo.b@gmail.com', 'b.o.b@gmail.com', 'bob@googlemail.com', 'bob@gmail.com'];
+    for (let i = 0; i < EMAIL_LINK_REQUESTS_PER_EMAIL; i++) expect(await requestLink(spellings[i], `198.51.100.${i}`)).toBe(VERIFY_REQUEST);
+    expect(await requestLink('b.o.b+again@gmail.com', '198.51.100.99')).toBe(`${ORIGIN}/login?error=EmailLinkRateLimited`);
+    await emailLinkForTests.deliveriesSettled();
+    expect(sendEmail.mock.calls.map(([, to]) => to).sort()).toEqual([...spellings].sort());
   });
 
   it('multi-tenant, still sends nothing to a "+tag" address or a disabled account', async () => {

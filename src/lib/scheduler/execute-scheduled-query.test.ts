@@ -6,6 +6,8 @@ import { notifications, scheduledQueryRuns, SINGLE_ORG_ID } from '@/lib/db/schem
 import { QUERY_DEADLINES_MS } from '@/lib/warehouse/deadlines';
 import { slowQueries } from '@/lib/warehouse/__fixtures__/slow-query';
 import { QUERY_FAILED_MESSAGE } from '@/lib/warehouse/query-failure';
+import { ResultTooLargeError } from '@/lib/warehouse/errors';
+import { LARGE_RESULT_MAX_BYTES } from '@/lib/warehouse/result-size';
 import type { QueryResult, RunQueryOptions } from '@/lib/warehouse/types';
 import { RESULT_TRUNCATED_NOTE } from './truncated-run';
 
@@ -323,7 +325,7 @@ describe('executeCheck owner check', () => {
     // The run checked the org's warehouse limits once, itself; its queries don't again.
     expect(checkWarehouseLimits).toHaveBeenCalledWith(ORG);
     // The whole result up to SAVED_SQL_MAX_ROWS, under the schedule's deadline.
-    expect(runQuery).toHaveBeenCalledWith({ id: 'conn' }, 'select 1', { maxRows: 100_000, timeoutMs: QUERY_DEADLINES_MS['scheduled-query'] });
+    expect(runQuery).toHaveBeenCalledWith({ id: 'conn' }, 'select 1', { maxRows: 100_000, maxBytes: LARGE_RESULT_MAX_BYTES, timeoutMs: QUERY_DEADLINES_MS['scheduled-query'] });
     expect(queryLogs).toEqual([{ orgId: ORG, userId: 'bob', actingUserId: null, purpose: 'scheduled-query', scheduledQueryId: 'sq1', skipLimitCheck: true, connectionId: 'warehouse' }]);
   });
 });
@@ -589,7 +591,7 @@ describe("executeCheck over the org's warehouse limits", () => {
         release: vi.fn(),
       }),
     }) as never);
-    const outcome = await admission.run(SINGLE_ORG_ID, 'chk-1', () => executeCheck('chk-1', SINGLE_ORG_ID));
+    const outcome = await admission.run(SINGLE_ORG_ID, 'u-1', 'chk-1', () => executeCheck('chk-1', SINGLE_ORG_ID));
     expect(outcome).toEqual({ acquired: false });
     expect(runQuery).not.toHaveBeenCalled();
     expect(connectWarehouse).not.toHaveBeenCalled();
@@ -777,8 +779,8 @@ describe('executeCheck on another engine', () => {
     expect(otherEngine.connect).toHaveBeenCalledTimes(1);
     expect(otherEngine.connect.mock.calls[0][2]).toEqual({ hostPolicy: { allowPrivate: expect.any(Boolean) } });
     expect(otherEngine.runQuery.mock.calls).toEqual([
-      ['SELECT deal FROM changes', { maxRows: 100_000, timeoutMs: QUERY_DEADLINES_MS['scheduled-query'] }],
-      ['SELECT deal, arr FROM waterfall', { maxRows: 100_000, timeoutMs: QUERY_DEADLINES_MS['scheduled-query'] }],
+      ['SELECT deal FROM changes', { maxRows: 100_000, maxBytes: LARGE_RESULT_MAX_BYTES, timeoutMs: QUERY_DEADLINES_MS['scheduled-query'] }],
+      ['SELECT deal, arr FROM waterfall', { maxRows: 100_000, maxBytes: LARGE_RESULT_MAX_BYTES, timeoutMs: QUERY_DEADLINES_MS['scheduled-query'] }],
     ]);
     expect(queryLogs.map((l) => l.connectionId)).toEqual(['app_db', 'app_db']);
     expect(sets.at(-1)).toMatchObject({ status: 'completed', resultRowCount: 1, resultColumns: ['deal', 'arr'] });
@@ -832,6 +834,19 @@ describe('executeCheck on another engine', () => {
     expect(sets.at(-1)).toMatchObject({ status: 'completed', resultRowCount: 1, error: RESULT_TRUNCATED_NOTE });
     expect(payload?.run).toMatchObject({ resultTruncated: true, checkResultTruncated: false });
     expect(inserted).not.toContain(notifications);
+    expect(otherEngine.close).toHaveBeenCalledTimes(1);
+  });
+
+  // A byte budget leaves no prefix to go on with: the adapter stops reading mid-result.
+  it('fails a run with no threshold whose result is past the byte budget, with the advice to narrow it', async () => {
+    item({ ...REPORT_ITEM, connectionId: 'app_db', thresholdEnabled: false, reportSqlQuery: null });
+    otherEngine.isInputError.mockReturnValue(true);
+    otherEngine.runQuery.mockRejectedValueOnce(new ResultTooLargeError(LARGE_RESULT_MAX_BYTES));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await executeCheck('chk-1', SINGLE_ORG_ID, true);
+    error.mockRestore();
+
+    expect(sets.at(-1)).toMatchObject({ status: 'failed', error: 'The result is too large to read (over 64 MiB). Narrow the query: select fewer columns or rows, or aggregate.' });
     expect(otherEngine.close).toHaveBeenCalledTimes(1);
   });
 

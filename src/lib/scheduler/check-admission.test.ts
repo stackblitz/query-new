@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CheckAdmission, MAX_CHECK_RUNS_IN_FLIGHT, MAX_ORG_CHECK_RUNS } from './check-admission';
+import { CheckAdmission, MAX_CHECK_RUNS_IN_FLIGHT, MAX_ORG_CHECK_RUNS, MAX_OWNER_CHECK_RUNS } from './check-admission';
 import { advisoryLockKey } from './advisory-lock';
 import { getCheckLockPool, getLockPool } from '@/lib/db';
 
@@ -36,13 +36,14 @@ function postgres() {
   return { pool: { connect } as never, connect, locks, active: () => active, peak: () => peak };
 }
 
-function pendingRun(pod: CheckAdmission, org: string, check: string) {
+// Each org's schedules have their own owner unless a test says otherwise.
+function pendingRun(pod: CheckAdmission, org: string, check: string, owner = `owner-${org}`) {
   let finish!: () => void;
   let settled!: (acquired: boolean) => void;
   const ready = new Promise<boolean>((r) => { settled = r; });
   const work = new Promise<void>((r) => { finish = r; });
   const called = vi.fn(() => work);
-  const done = pod.run(org, check, called, settled);
+  const done = pod.run(org, owner, check, called, settled);
   return { ready, finish, done, called };
 }
 
@@ -126,7 +127,7 @@ describe('check admission', () => {
       expect(await run.ready).toBe(true);
       runs.push(run);
     }
-    const attempts = Array.from({ length: 100 }, (_, i) => pod.run(`flood${i}`, `f${i}`, async () => { throw new Error('must not run'); }));
+    const attempts = Array.from({ length: 100 }, (_, i) => pod.run(`flood${i}`, `u${i}`, `f${i}`, async () => { throw new Error('must not run'); }));
     expect(await Promise.all(attempts)).toEqual(Array(100).fill({ acquired: false }));
     expect(pg.connect).toHaveBeenCalledTimes(12);
     expect(pg.peak()).toBe(12);
@@ -151,7 +152,7 @@ describe('check admission', () => {
         return { query: (sql: string, args: string[]) => { if (sql.includes('pg_try_advisory_lock')) attempts.push(args[0]); return c.query(sql, args); }, release: c.release };
       },
     }) as never);
-    expect(await spy.run('A', 'same', async () => undefined)).toEqual({ acquired: false });
+    expect(await spy.run('A', 'owner-A', 'same', async () => undefined)).toEqual({ acquired: false });
     expect(attempts).toEqual([advisoryLockKey('scheduler:check:same')]);
     first.finish();
     await first.done;
@@ -165,12 +166,59 @@ describe('check admission', () => {
     const second = pendingRun(pod, 'A', 'same');
     expect(await second.ready).toBe(false);
     await second.done;
-    expect(pg.locks.size).toBe(3);
+    expect(pg.locks.size).toBe(4);
     first.finish();
     await first.done;
-    await expect(pod.run('A', 'same', async () => { throw new Error('failed'); })).rejects.toThrow('failed');
+    await expect(pod.run('A', 'owner-A', 'same', async () => { throw new Error('failed'); })).rejects.toThrow('failed');
     expect(pg.locks.size).toBe(0);
     expect(pg.active()).toBe(0);
-    expect(await pod.run('A', 'same', async () => 42)).toEqual({ acquired: true, result: 42 });
+    expect(await pod.run('A', 'owner-A', 'same', async () => 42)).toEqual({ acquired: true, result: 42 });
+  });
+
+  it('caps one owner across their orgs and replicas so other tenants still get slots', async () => {
+    const pg = postgres();
+    const pods = [new CheckAdmission(() => pg.pool), new CheckAdmission(() => pg.pool)];
+    // Five orgs of one owner, each with more slow checks due than its org share.
+    const flood = [];
+    for (let org = 0; org < 5; org++) {
+      for (let c = 0; c < MAX_ORG_CHECK_RUNS + 1; c++) {
+        const run = pendingRun(pods[(org + c) % 2], `mallory${org}`, `m${org}-${c}`, 'mallory');
+        await run.ready;
+        flood.push(run);
+      }
+    }
+    expect(flood.filter((r) => r.called.mock.calls.length)).toHaveLength(MAX_OWNER_CHECK_RUNS);
+    const others = [];
+    for (let i = 0; i < MAX_CHECK_RUNS_IN_FLIGHT - MAX_OWNER_CHECK_RUNS; i++) {
+      const run = pendingRun(pods[i % 2], `tenant${i}`, `t${i}`);
+      expect(await run.ready).toBe(true);
+      others.push(run);
+    }
+    [...flood, ...others].forEach((r) => r.finish());
+    await Promise.all([...flood, ...others].map((r) => r.done));
+    expect(pg.locks.size).toBe(0);
+    // The owner's slots come back once their checks finish.
+    const again = pendingRun(pods[0], 'mallory0', 'm0-0', 'mallory');
+    expect(await again.ready).toBe(true);
+    again.finish();
+    await again.done;
+  });
+
+  it('bounds an owner before checkout, and leaves one owner\'s single org at its org share', async () => {
+    const pg = postgres();
+    const pod = new CheckAdmission(() => pg.pool);
+    const own = Array.from({ length: MAX_ORG_CHECK_RUNS }, (_, i) => pendingRun(pod, 'A', `a${i}`, 'alice'));
+    expect(await Promise.all(own.map((r) => r.ready))).toEqual(Array(MAX_ORG_CHECK_RUNS).fill(true));
+    const rest = Array.from({ length: MAX_OWNER_CHECK_RUNS - MAX_ORG_CHECK_RUNS }, (_, i) => pendingRun(pod, `B${i}`, `b${i}`, 'alice'));
+    expect(await Promise.all(rest.map((r) => r.ready))).toEqual(Array(rest.length).fill(true));
+    const connects = pg.connect.mock.calls.length;
+    const refused = pendingRun(pod, 'C', 'c', 'alice');
+    expect(await refused.ready).toBe(false);
+    await refused.done;
+    expect(refused.called).not.toHaveBeenCalled();
+    expect(pg.connect).toHaveBeenCalledTimes(connects);
+    [...own, ...rest].forEach((r) => r.finish());
+    await Promise.all([...own, ...rest].map((r) => r.done));
+    expect(pg.active()).toBe(0);
   });
 });

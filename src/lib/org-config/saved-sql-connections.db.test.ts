@@ -5,10 +5,16 @@ import type { AppQueries } from '@/lib/workflow-app/types';
 vi.mock('@/lib/db/pg-notify', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/db/pg-notify')>()),
   subscribeToOrgConfigChanges: () => {},
+  subscribeToProfileAccessChanges: () => () => {},
 }));
 const scope = vi.hoisted(() => ({ orgId: '', deploymentOrgs: new Set<string>() }));
 const ACTOR = 'saved-sql-guard-db-test@example.test';
 vi.mock('@/lib/auth/require-admin', () => ({ requireAdmin: async () => ({ orgId: scope.orgId, email: 'saved-sql-guard-db-test@example.test' }) }));
+// The saving admin owns every test org: an org's first version sets who may sign in, which only an owner may (signInOwnerRefusal).
+vi.mock('@/lib/admin', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/admin')>()),
+  getOrgAccess: async (email: string) => (email === 'saved-sql-guard-db-test@example.test' ? { role: 'owner', disabled: false, profileId: 'saved-sql-guard-owner' } : null),
+}));
 // Only the deployment's own org falls back to the SNOWFLAKE_* env; a test org stands in for it without touching the real one.
 vi.mock('@/lib/orgs/platform', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/orgs/platform')>();

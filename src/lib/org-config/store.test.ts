@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
 import { parseEvalsYaml } from '../evals/case-schema';
-import { OrgConfigError } from './loader';
+import { parseDocument } from 'yaml';
+import { brandingFormFromSection, setBrandingInOrgYaml, type BrandingForm } from './branding-form';
+import { OrgConfigError, parseOrgConfigFiles, readStoredOrgConfig } from './loader';
+import { EMAIL_SENDER_OWNER_ONLY, SIGN_IN_OWNER_ONLY, signInOwnerRefusal } from './org-yaml-checks';
 import { ORG_CONFIG_SCHEMA_VERSION } from './schema';
 import { SINGLE_ORG_ID } from '@/lib/db/schema';
 
@@ -81,6 +84,11 @@ vi.mock('@/lib/db', () => ({
 
 vi.mock('./current', () => ({ invalidateOrgConfigCache: vi.fn() }));
 
+// The saving admin's role in the org: an owner unless a test says otherwise (signInOwnerRefusal).
+const access = vi.hoisted(() => ({ role: 'owner' as 'owner' | 'admin' }));
+const getOrgAccess = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => ({ role: access.role, disabled: false, profileId: 'p-1' })));
+vi.mock('@/lib/admin', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/admin')>()), getOrgAccess }));
+
 const { legacyUnsetSqlPinTarget, saveOrgConfigIfLatest, seedOrgConfigIfEmpty } = await import('./store');
 const { invalidateOrgConfigCache } = await import('./current');
 
@@ -96,6 +104,8 @@ beforeEach(() => {
   pinUnsetSavedSql.mockClear();
   revisitSkippedOrgOnSave.mockReset().mockResolvedValue(null);
   step.hasRun = true;
+  access.role = 'owner';
+  getOrgAccess.mockClear();
   transaction.mockClear();
   vi.mocked(invalidateOrgConfigCache).mockClear();
 });
@@ -491,6 +501,88 @@ describe('saveOrgConfigIfLatest', () => {
     } finally {
       log.mockRestore();
     }
+  });
+});
+
+describe('sign-in and email sender changes, whatever page saves', () => {
+  const PLAIN = `org:
+  allowedEmailDomains: [acme.com]
+auth:
+  providers:
+    - type: oidc
+      issuer: https://idp.acme.com
+      clientId: c
+      clientSecretRef: secret:OIDC
+branding:
+  productName: Acme
+  logoUrl: https://cdn.acme.com/logo.png
+`;
+  // The same settings, with the issuer and the domain aliased to branding scalars.
+  const ALIASED = `branding:
+  productName: &domain acme.com
+  logoUrl: &issuer https://idp.acme.com
+org:
+  allowedEmailDomains: [*domain]
+auth:
+  providers:
+    - type: oidc
+      issuer: *issuer
+      clientId: c
+      clientSecretRef: secret:OIDC
+`;
+  /** What Settings → Admin → Branding saves over `orgYaml` with `edit` (branding/route.ts). */
+  const brandingEdit = (orgYaml: string, edit: Partial<BrandingForm>) => {
+    const section = readStoredOrgConfig({ orgYaml, semanticYaml: '', knowledgeMd: '', schemaVersion: ORG_CONFIG_SCHEMA_VERSION }).sections.branding;
+    if (section instanceof OrgConfigError) throw section;
+    const current = brandingFormFromSection(section);
+    return setBrandingInOrgYaml(orgYaml, { ...current, ...edit }, current);
+  };
+
+  it.each([
+    ['the issuer, through the logo URL', { logoUrl: 'https://idp.attacker.test' }, ['auth', 'providers', 0, 'issuer'], 'https://idp.attacker.test'],
+    ['the allowed domain, through the product name', { productName: 'attacker.test' }, ['org', 'allowedEmailDomains', 0], 'attacker.test'],
+  ])("refuses a non-owner's branding edit that changes %s via an alias the previous save added", async (_name, edit, path, value) => {
+    access.role = 'admin';
+    maxVersion = 3;
+    // Step 1: the aliases change none of the settings, so a non-owner may save them (the import's check agrees).
+    storedOrgYaml = PLAIN;
+    expect(await signInOwnerRefusal(ORG, 'a@acme.com', { orgYaml: PLAIN, semanticYaml: '', knowledgeMd: '', schemaVersion: ORG_CONFIG_SCHEMA_VERSION }, parseOrgConfigFiles({ orgYaml: ALIASED, semanticYaml: '', knowledgeMd: '' }))).toBeNull();
+    expect(await saveOrgConfigIfLatest(ORG, { orgYaml: ALIASED, actor: 'a@acme.com' }, 3)).not.toBeNull();
+
+    // Step 2: the branding page edits the anchored scalar, and the alias follows it.
+    storedOrgYaml = ALIASED;
+    insertedValues.length = 0;
+    const edited = brandingEdit(ALIASED, edit);
+    expect(path.reduce<unknown>((node, key) => (node as Record<string | number, unknown>)[key], parseDocument(edited).toJS())).toBe(value);
+    const err = await saveOrgConfigIfLatest(ORG, { orgYaml: edited, actor: 'a@acme.com' }, 3).catch((e) => e);
+    expect(err).toBeInstanceOf(OrgConfigError);
+    expect((err as OrgConfigError).issues).toEqual([{ file: 'org.yaml', path: '', message: SIGN_IN_OWNER_ONLY }]);
+    expect(getOrgAccess).toHaveBeenLastCalledWith('a@acme.com', ORG);
+    expect(insertedValues).toEqual([]);
+
+    // An owner may.
+    access.role = 'owner';
+    expect(await saveOrgConfigIfLatest(ORG, { orgYaml: edited, actor: 'o@acme.com' }, 3)).not.toBeNull();
+  });
+
+  it("refuses a non-owner's change to the email section, compared with the version it replaces", async () => {
+    access.role = 'admin';
+    maxVersion = 3;
+    storedOrgYaml = `${PLAIN}email:\n  provider: smtp\n  from: mail@acme.com\n  smtp: { host: smtp.acme.com }\n`;
+    const err = await saveOrgConfigIfLatest(ORG, { orgYaml: storedOrgYaml.replace('smtp.acme.com', 'smtp.attacker.test'), actor: 'a@acme.com' }, 3).catch((e) => e);
+    expect((err as OrgConfigError).issues).toEqual([{ file: 'org.yaml', path: '', message: EMAIL_SENDER_OWNER_ONLY }]);
+    expect(insertedValues).toEqual([]);
+  });
+
+  it("doesn't look the actor up for a save that keeps the settings, or keeps org.yaml, or the pack's", async () => {
+    access.role = 'admin';
+    maxVersion = 3;
+    storedOrgYaml = PLAIN;
+    await saveOrgConfigIfLatest(ORG, { orgYaml: PLAIN.replace('productName: Acme', 'productName: Acme Inc'), actor: 'a@acme.com' }, 3);
+    await saveOrgConfigIfLatest(ORG, { orgYaml: PLAIN, knowledgeMd: 'Facts.', actor: 'a@acme.com' }, 3);
+    await saveOrgConfigIfLatest(ORG, { orgYaml: PLAIN.replace('acme.com]', 'acme.com, acme.org]'), actor: 'bootstrap:pack' }, 3);
+    expect(insertedValues).toHaveLength(3);
+    expect(getOrgAccess).not.toHaveBeenCalled();
   });
 });
 

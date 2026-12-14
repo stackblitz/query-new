@@ -39,6 +39,7 @@ const ensureProfile = vi.hoisted(() => vi.fn(async (_: { email: string }) => ({ 
 vi.mock('@/lib/db/ensure-profile', () => ({ ensureProfile }));
 
 const { POST } = await import('./route');
+const { getAuthenticatedUser } = await import('@/lib/db/helpers');
 
 const post = (email: string) =>
   POST(new NextRequest(`http://localhost/api/workflows/${WORKFLOW_ID}/members`, { method: 'POST', body: JSON.stringify({ email }) }), {
@@ -92,5 +93,21 @@ describe('POST /api/workflows/[id]/members', () => {
     state.orgId = OTHER_ORG;
     resolveInvitee.mockResolvedValue({ id: OWNER_ID });
     expect((await post('owner@acme.com')).status).toBe(400);
+  });
+});
+
+// A grant made while acting as someone would outlive the impersonation: the admin could invite themselves.
+describe('POST /api/workflows/[id]/members acting as another user', () => {
+  it.each([
+    { isImpersonating: true, supportSessionId: 'sess-1' },
+    { isImpersonating: true },
+    { supportSessionId: 'sess-1' },
+  ])('refuses the invite for %j before any lookup', async (actingAs) => {
+    state.orgId = SINGLE_ORG_ID;
+    vi.mocked(getAuthenticatedUser).mockResolvedValueOnce({ id: OWNER_ID, email: 'owner@acme.com', ...actingAs } as Awaited<ReturnType<typeof getAuthenticatedUser>>);
+    const res = await post('teammate@acme.com');
+    expect([res.status, await res.json()]).toEqual([403, { error: 'Apps cannot be shared while acting as another user' }]);
+    expect(getWorkflowRole).not.toHaveBeenCalled();
+    expect(resolveInvitee).not.toHaveBeenCalled();
   });
 });

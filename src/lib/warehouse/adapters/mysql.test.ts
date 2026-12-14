@@ -1,11 +1,11 @@
 import { EventEmitter } from 'node:events';
-import net, { createServer as createNetServer, type AddressInfo } from 'node:net';
+import net, { createServer as createNetServer, type AddressInfo, type Socket } from 'node:net';
 import { createServer as createMysqlServer, type FieldPacket } from 'mysql2';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ANY_HOST } from '@/lib/net/__fixtures__/host-guard';
 import { DeadlineError } from '../checks';
 import { QUERY_DEADLINES_MS, queryDeadline } from '../deadlines';
-import { ObjectNameError } from '../errors';
+import { ObjectNameError, ResultTooLargeError } from '../errors';
 import { SqlRefusedError } from '../read-only';
 import {
   createMysqlAdapter,
@@ -1094,6 +1094,10 @@ describe('through the real mysql2 driver (in-process protocol server)', () => {
 
   const received: { connection: number; sql: string }[] = [];
   const clientFlags: number[] = [];
+  /** What the last SELECT flood sent, and whether its socket has closed. */
+  const flood = { written: 0, closed: false };
+  /** While set, the session's first statement is answered with about 20 MB. */
+  const sessionFlood = { on: false };
   let connectionCount = 0;
   let port: number;
   const server = createMysqlServer((raw) => {
@@ -1115,9 +1119,45 @@ describe('through the real mysql2 driver (in-process protocol server)', () => {
       if (conn.clientHelloReply) clientFlags.push(conn.clientHelloReply.clientFlags);
       if (!sql.startsWith('SELECT')) return conn.writeOk();
       if (sql.startsWith('SELECT SLEEP')) return; // never answers
+      // Rows of 64 KB until the socket is gone or 64 MiB are out, the client's FIN or not.
+      if (sql.startsWith('SELECT flood ')) {
+        const socket = (conn as unknown as { stream: Socket }).stream;
+        // net ends this side when the client's FIN arrives; a server of the tenant's needn't.
+        socket.allowHalfOpen = true;
+        Object.assign(flood, { written: 0, closed: false });
+        socket.once('close', () => (flood.closed = true));
+        conn.writeColumns([{ catalog: 'def', schema: 'app', table: 't', orgTable: 't', name: 'flood', orgName: 'flood', columnType: 253, characterSet: 224, columnLength: 255, flags: 0, decimals: 0 }]);
+        const row = 'z'.repeat(64 * 1024);
+        void (async () => {
+          while (!socket.destroyed && flood.written < 64 * 1024 * 1024) {
+            conn.writeTextRow([row]);
+            flood.written += row.length;
+            if (socket.writableNeedDrain) {
+              await new Promise<void>((resolve) => {
+                const go = () => {
+                  socket.off('drain', go).off('close', go);
+                  resolve();
+                };
+                socket.on('drain', go).on('close', go);
+              });
+            }
+          }
+        })();
+        return;
+      }
+      // One cell of 200 KB, or 5,000 rows of 100 bytes.
+      const sized = /^SELECT (big|pad) /.exec(sql)?.[1];
+      if (sized) {
+        conn.writeColumns([{ catalog: 'def', schema: 'app', table: 't', orgTable: 't', name: sized, orgName: sized, columnType: 253, characterSet: 224, columnLength: 255, flags: 0, decimals: 0 }]);
+        if (sized === 'big') conn.writeTextRow(['x'.repeat(200_000)]);
+        else for (let i = 0; i < 5_000; i++) conn.writeTextRow(['y'.repeat(100)]);
+        conn.writeEof();
+        return done();
+      }
       if (sql.startsWith('SELECT @@SESSION.max_execution_time')) {
         // An unsigned integer: mysql2 hands it over as text (bigNumberStrings).
         conn.writeColumns([{ catalog: 'def', schema: '', table: '', orgTable: '', name: 'limit', orgName: '', columnType: 8, characterSet: 63, columnLength: 21, flags: 0x20, decimals: 0 }]);
+        if (sessionFlood.on) for (let i = 0; i < 300; i++) conn.writeTextRow(['9'.repeat(64 * 1024)]);
         conn.writeTextRow(['2500']);
         conn.writeEof();
         return done();
@@ -1188,6 +1228,69 @@ describe('through the real mysql2 driver (in-process protocol server)', () => {
       const result = await client.runQuery('SELECT a.id, b.id, a.zip, a.doc FROM a JOIN b ON a.k = b.k', { maxRows: 1, timeoutMs: 5000 });
       expect(result.columns).toEqual(['id', 'id_2', 'zip', 'big_json']);
       expect(result.rows).toEqual([{ id: 1, id_2: 2, zip: '02134', big_json: { n: '9007199254740993' } }]);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('drops the connection at a cell past the byte budget, through the real driver', async () => {
+    const client = await localAdapter.connect(settings({ host: '127.0.0.1', port }), SECRETS);
+    try {
+      const error = await client.runQuery('SELECT big FROM blobs', { maxRows: 10, timeoutMs: 5000, maxBytes: 50_000 }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ResultTooLargeError);
+      expect(mysqlAdapter.errorCode(error)).toBe('result-too-large');
+      expect(mysqlAdapter.isInputError(error)).toBe(true);
+      // The rest was never read: the session ended with the socket, and the caller's next call opens a new one.
+      await vi.waitFor(() => expect(client.isOpen?.()).toBe(false));
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('destroys the socket at the byte budget, so a server that goes on sending after the FIN is cut off', async () => {
+    const client = await localAdapter.connect(settings({ host: '127.0.0.1', port }), SECRETS);
+    try {
+      await expect(client.runQuery('SELECT flood FROM t', { maxRows: 10, timeoutMs: 5000, maxBytes: 50_000 })).rejects.toBeInstanceOf(ResultTooLargeError);
+      // mysql2's destroy() alone only half-closes: this server would send all 64 MiB, and the driver read them.
+      await vi.waitFor(() => expect(flood.closed).toBe(true));
+      expect(flood.written).toBeLessThan(16 * 1024 * 1024);
+      expect(client.isOpen?.()).toBe(false);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it("reads the session's own statements within the default budget: a huge answer to the first is cut off", async () => {
+    sessionFlood.on = true;
+    received.length = 0;
+    const client = await localAdapter.connect(settings({ host: '127.0.0.1', port }), SECRETS);
+    try {
+      await expect(client.runQuery('SELECT * FROM t', { maxRows: 5, timeoutMs: 5000 })).rejects.toBeInstanceOf(ResultTooLargeError);
+      // Nothing more was sent on the connection, and the session ended with it.
+      const own = received.find((r) => r.sql.startsWith('SELECT @@SESSION'))?.connection;
+      expect(received.filter((r) => r.connection === own).map((r) => r.sql)).toEqual(['SELECT @@SESSION.max_execution_time AS `limit`']);
+      await vi.waitFor(() => expect(client.isOpen?.()).toBe(false));
+    } finally {
+      sessionFlood.on = false;
+      await client.close();
+    }
+  });
+
+  it('stops at many small rows past the byte budget, though maxRows allows them all', async () => {
+    const client = await localAdapter.connect(settings({ host: '127.0.0.1', port }), SECRETS);
+    try {
+      await expect(client.runQuery('SELECT pad FROM t', { maxRows: 10_000, timeoutMs: 5000, maxBytes: 100_000 })).rejects.toBeInstanceOf(ResultTooLargeError);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('returns a result under the byte budget unchanged, through the real driver', async () => {
+    const client = await localAdapter.connect(settings({ host: '127.0.0.1', port }), SECRETS);
+    try {
+      const { usage: _, ...unbudgeted } = await client.runQuery('SELECT * FROM t', { maxRows: 5, timeoutMs: 5000 });
+      expect(await client.runQuery('SELECT * FROM t', { maxRows: 5, timeoutMs: 5000, maxBytes: 10_000 })).toEqual({ ...unbudgeted, usage: expect.any(Object) });
+      expect(client.isOpen?.()).toBe(true);
     } finally {
       await client.close();
     }

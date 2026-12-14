@@ -14,6 +14,7 @@ import { orgMemberCondition, orgMembershipRowCondition } from '@/lib/orgs/member
 import { connectWarehouse, type ChosenConnection } from '@/lib/warehouse/adapters/snowflake/resolve';
 import { pooledSnowflakeClient } from '@/lib/warehouse/adapters/snowflake';
 import { queryDeadline } from '@/lib/warehouse/deadlines';
+import { LARGE_RESULT_MAX_BYTES } from '@/lib/warehouse/result-size';
 import { connectOtherEngine, runOnOtherEngine, SAVED_SQL_MAX_ROWS, SavedSqlRowLimitError, type OtherEngineClient } from '@/lib/warehouse/saved-sql';
 import { queryFailure } from '@/lib/warehouse/query-failure';
 import type { WarehouseClient } from '@/lib/warehouse/types';
@@ -302,9 +303,12 @@ export async function executeCheck(checkId: string, orgId: string, manual = fals
     // At most SAVED_SQL_MAX_ROWS rows, on the connection's adapter (Snowflake's too), and whether there
     // were more. A run keeps only a 50-row snapshot and posts a CSV of at most 10,000, so past the cap it goes on
     // with the first rows and says so, unless a threshold reads every row (below): that fails with
-    // SavedSqlRowLimitError rather than alert on part of a result read as all of it.
+    // SavedSqlRowLimitError rather than alert on part of a result read as all of it. Past LARGE_RESULT_MAX_BYTES
+    // the run fails whatever the rows (ResultTooLargeError): the adapter stops mid-result, with no whole rows to go
+    // on with. Not fewer rows for a run without a threshold: its row count and truncation notes (truncated-run.ts,
+    // matched by their text on stored runs) say SAVED_SQL_MAX_ROWS.
     const runCapped = async (client: WarehouseClient, sqlText: string, log: QueryLogContext) => {
-      const { columns, rows, truncated, usage } = await runOnOtherEngine({ client }, sqlText, { maxRows: SAVED_SQL_MAX_ROWS, log, deadline: queryDeadline('scheduled-query') });
+      const { columns, rows, truncated, usage } = await runOnOtherEngine({ client }, sqlText, { maxRows: SAVED_SQL_MAX_ROWS, maxBytes: LARGE_RESULT_MAX_BYTES, log, deadline: queryDeadline('scheduled-query') });
       return { columns, rows, truncated, rowCount: rows.length, executionTimeMs: usage.durationMs };
     };
     // Another engine's failure is stored as queryFailure answers it, with the adapter's rule; the code is logged, not

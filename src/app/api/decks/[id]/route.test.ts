@@ -18,7 +18,8 @@ const ORG_ID = '22222222-2222-4222-8222-222222222222';
 const updates = vi.hoisted(() => [] as Record<string, unknown>[]);
 const update = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/db', async () => ({ db: { update, select: (await import('@/test-utils/query-recorder')).recordingDb.select } }));
-vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: async () => ({ id: USER_ID, email: 'u@example.test' }) }));
+const actingAs = vi.hoisted(() => ({ fields: {} as Record<string, unknown> }));
+vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: async () => ({ id: USER_ID, email: 'u@example.test', ...actingAs.fields }) }));
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: async () => ORG_ID }));
 vi.mock('@/lib/audit', () => ({ recordUserAuditEvent: async () => {} }));
 // Who gets which role is tested in src/lib/deck/access.test.ts; here each test sets it.
@@ -36,6 +37,7 @@ function patchRaw(body?: string) {
 
 beforeEach(() => {
   access.role = 'owner';
+  actingAs.fields = {};
   queries.reset();
   updates.length = 0;
   update.mockReset();
@@ -153,5 +155,32 @@ describe('GET /api/decks/[id] by role', () => {
     const { status } = await get('none');
     expect(status).toBe(403);
     expect(queries.recorded).toEqual([]);
+  });
+});
+
+// Sharing with the org while acting as someone would outlive the impersonation.
+describe('PATCH /api/decks/[id] visibility acting as another user', () => {
+  it.each([
+    { isImpersonating: true, supportSessionId: 'sess-1' },
+    { isImpersonating: true },
+    { supportSessionId: 'sess-1' },
+  ])('refuses sharing with the org for %j, writing nothing', async (fields) => {
+    actingAs.fields = fields;
+    const res = await patchRaw(JSON.stringify({ title: 'Q3', visibility: 'org' }));
+    expect([res.status, await res.json()]).toEqual([403, { error: 'Decks cannot be shared while acting as another user' }]);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('still lets an acting-as owner make it private', async () => {
+    actingAs.fields = { isImpersonating: true };
+    const res = await patchRaw(JSON.stringify({ visibility: 'private' }));
+    expect(res.status).toBe(200);
+    expect(updates).toEqual([expect.objectContaining({ visibility: 'private' })]);
+  });
+
+  it('the real owner still shares it with the org', async () => {
+    const res = await patchRaw(JSON.stringify({ visibility: 'org' }));
+    expect(res.status).toBe(200);
+    expect(updates).toEqual([expect.objectContaining({ visibility: 'org' })]);
   });
 });

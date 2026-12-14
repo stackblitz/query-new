@@ -163,9 +163,10 @@ describe('claimCheck', () => {
 });
 
 describe('dueChecksQuery', () => {
-  it('selects due live checks of active jobs, with their org', () => {
+  it('selects due live checks of active jobs, with their org and owner', () => {
     const { sql } = dueChecksQuery().toSQL();
     expect(sql).toContain('"scheduled_queries"."is_active"');
+    expect(sql).toContain('"scheduled_queries"."user_id"');
     expect(sql).toContain('"deleted_at" is null');
     expect(sql).toContain('"scheduled_queries"."org_id"');
     expect(sql).toContain('order by row_number() over (partition by "app"."scheduled_queries"."org_id" order by');

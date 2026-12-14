@@ -19,7 +19,7 @@ export class EmailNotConfiguredError extends Error {
     super(
       deploymentOrg
         ? `Email is not configured: set it up in ${EMAIL_SETTINGS_PAGE}, or set EMAIL_PROVIDER and EMAIL_FROM on the deployment`
-        : `Email is not set up for this organization: an admin can set it up in ${EMAIL_SETTINGS_PAGE}`,
+        : `Email is not set up for this organization: an owner can set it up in ${EMAIL_SETTINGS_PAGE}`,
     );
     this.name = 'EmailNotConfiguredError';
   }

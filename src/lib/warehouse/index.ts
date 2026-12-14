@@ -9,6 +9,7 @@ export { scanSql, scanSqlWithVariants, sourceIndex, type LexRules, type ScanResu
 export { checkReadOnlySql, assertReadOnlySql, SqlRefusedError, type ReadOnlyVerdict } from './read-only';
 export { applyRowLimit, topLevelRowLimit, type RowLimited, type TopLevelLimit } from './row-limit';
 export { toJsonSafe, int64ToJson, decimalToJson, dateOnly, dedupeColumnNames } from './normalize';
-export { QueryTimeoutError } from './errors';
+export { QueryTimeoutError, ResultTooLargeError } from './errors';
+export { DEFAULT_RESULT_MAX_BYTES, LARGE_RESULT_MAX_BYTES, ResultBudget, estimateBytes } from './result-size';
 export { CheckList, DeadlineError, beforeDeadline, redactSecrets, filterTables, likeToRegExp, connectionHostProblem } from './checks';
 export { TENANT_HOST_POLICY, HostRefusedError, type HostPolicy } from '@/lib/net/host-policy';

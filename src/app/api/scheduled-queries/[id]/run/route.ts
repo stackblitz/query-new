@@ -61,6 +61,7 @@ export async function POST(_request: NextRequest, { params }: Params) {
         try {
           await withCheckAdmission(
             orgId,
+            user.id,
             checkId,
             () => runWithOrg(orgId, async () => {
               const payload = await executeCheck(checkId, orgId, true, clickedBy);

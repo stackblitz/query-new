@@ -337,6 +337,24 @@ describe('PATCH /api/workflows/[id] visibility', () => {
     expect(writes).toEqual([]);
   });
 
+  // Opening the app while acting as someone would outlive the impersonation.
+  it.each(['link', 'org'])('refuses the owner %s while acting as another user, writing nothing', async (visibility) => {
+    const actingOwner = { ...OWNER, isImpersonating: true };
+    currentUser = actingOwner;
+    selectResults.push([{ id: 'w1' }], roleRow('private', 'owner'));
+    const res = await workflowRoute.PATCH(req('/api/workflows/w1', 'PATCH', { visibility }), params);
+    expect([res.status, await res.json()]).toEqual([403, { error: 'Apps cannot be shared while acting as another user' }]);
+    expect(writes).toEqual([]);
+  });
+
+  it('still lets an acting-as owner make it private', async () => {
+    const actingOwner = { ...OWNER, isImpersonating: true };
+    currentUser = actingOwner;
+    selectResults.push([{ id: 'w1' }], roleRow('org', 'owner'));
+    expect((await workflowRoute.PATCH(req('/api/workflows/w1', 'PATCH', { visibility: 'private' }), params)).status).toBe(200);
+    expect(update().visibility).toBe('private');
+  });
+
   it('no longer takes is_public', async () => {
     selectResults.push([{ id: 'w1' }], roleRow('link', 'editor'));
     await workflowRoute.PATCH(req('/api/workflows/w1', 'PATCH', { is_public: true }), params);

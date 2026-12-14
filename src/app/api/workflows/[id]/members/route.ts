@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { insertUserAuditEvent } from '@/lib/audit';
+import { isActingAsSomeoneElse } from '@/lib/auth/acting-as';
 import { getAuthenticatedUser } from '@/lib/db/helpers';
 import { workflowMembers } from '@/lib/db/schema';
 import { getWorkflowRole } from '@/lib/agent/tools/workflow-app';
@@ -12,6 +13,10 @@ export async function POST(
 ) {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  // The grant would outlive the impersonation: the admin could invite themselves.
+  if (isActingAsSomeoneElse(user)) {
+    return NextResponse.json({ error: 'Apps cannot be shared while acting as another user' }, { status: 403 });
+  }
 
   const { id: workflowId } = await params;
   const orgId = await resolveOrgId(user);

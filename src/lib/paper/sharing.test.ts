@@ -59,6 +59,32 @@ describe('updatePaperMeta', () => {
     expect(recordUserAuditEvent).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { view_access: 'org' },
+    { edit_access: 'org' },
+    { view_access: 'org', edit_access: 'org' },
+  ])('refuses acting-as sharing with the org (%j) without writing either row', async (change) => {
+    const actor = { email: 'member@acme.test', realEmail: 'staff@platform.test', isImpersonating: true };
+    const result = await updatePaperMeta({ paper: PAPER, access: OWNER }, 'org1', actor, change);
+    expect(result).toEqual({ ok: false, status: 403, error: 'Papers cannot be shared while acting as another user' });
+    expect(writes).toEqual([]);
+    expect(notifyPaper).not.toHaveBeenCalled();
+    expect(recordUserAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('allows acting-as unsharing from the org', async () => {
+    const actor = { email: 'member@acme.test', supportSessionId: 'sess-1' };
+    const result = await updatePaperMeta({ paper: { ...PAPER, viewAccess: 'org', editAccess: 'org' }, access: OWNER }, 'org1', actor, { view_access: 'private', edit_access: 'private' });
+    expect(result.ok).toBe(true);
+    expect(writes[0].values).toMatchObject({ viewAccess: 'private', editAccess: 'private' });
+  });
+
+  it('lets the real owner share with the org', async () => {
+    const result = await updatePaperMeta({ paper: PAPER, access: OWNER }, 'org1', { email: 'member@acme.test' }, { view_access: 'org', edit_access: 'org' });
+    expect(result.ok).toBe(true);
+    expect(writes[0].values).toMatchObject({ viewAccess: 'org', editAccess: 'org' });
+  });
+
   it('allows acting-as unpublishing and ordinary edits', async () => {
     const actor = { email: 'member@acme.test', isImpersonating: true };
     const result = await updatePaperMeta({ paper: { ...PAPER, viewAccess: 'public' }, access: OWNER }, 'org1', actor, { view_access: 'private', title: 'Changed' });

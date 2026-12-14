@@ -111,8 +111,8 @@ export async function PUT(request: Request) {
     });
     if (refusal) {
       // The import's caller reads the request fields to send from the message.
-      const { confirm: _confirm, ...shown } = refusal;
-      return NextResponse.json(shown, { status: 400 });
+      const { confirm: _confirm, status = 400, ...shown } = refusal;
+      return NextResponse.json(shown, { status });
     }
     // Only over the version the checks above read: the consumer-domain and
     // off-host-key exemptions trust it, so a save that landed meanwhile is a conflict.

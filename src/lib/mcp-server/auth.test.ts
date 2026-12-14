@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The auth module reaches the database through resolveToken; stub it so these
 // stay pure header-handling tests.
@@ -131,6 +131,11 @@ describe('failed-auth auditing', () => {
     recordInvocation.mockClear();
     identifyTokenForAudit.mockReset();
     resolveToken.mockResolvedValue(null);
+    // As behind ingress-nginx, which overwrites X-Real-IP (client-info.ts).
+    vi.stubEnv('TRUST_CLIENT_IP_HEADERS', 'true');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   // Without this row, a leaked or revoked token leaves no trace until it is

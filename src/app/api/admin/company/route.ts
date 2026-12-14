@@ -6,6 +6,7 @@ import { recordAuditEventBestEffort } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth/require-admin';
 import { PACK_ACTOR } from '@/lib/org-config/bootstrap';
 import { OrgConfigError, parseOrgConfigFiles, readStoredOrgConfig } from '@/lib/org-config/loader';
+import { signInOwnerRefusal } from '@/lib/org-config/org-yaml-checks';
 import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 import { resolveSecretRef } from '@/lib/org-config/secrets';
 import { setSignInInOrgYaml, SignInFormSchema, signInFormFromSections, SignInYamlEditError, type SignInForm } from '@/lib/org-config/sign-in-form';
@@ -14,7 +15,8 @@ import { usesDeploymentSettings } from '@/lib/orgs/platform';
 
 // Settings → Admin → Company & sign-in: read and save org.displayName,
 // org.allowedEmailDomains and auth.providers alone. Admin-only, checked on the
-// real session email (impersonation doesn't apply). Client secrets never pass
+// real session email (impersonation doesn't apply); a save that changes the
+// domains or providers is an owner's (signInOwnerRefusal). Client secrets never pass
 // through here: providers hold "secret:NAME" references, and the values are
 // stored with PUT /api/admin/org-secrets/[name].
 //
@@ -151,6 +153,8 @@ export async function PUT(request: Request) {
   try {
     // Strict, as on import: the whole config must validate, not just these fields.
     const config = parseOrgConfigFiles(files);
+    const ownerOnly = await signInOwnerRefusal(orgId, admin.email, row, config);
+    if (ownerOnly) return NextResponse.json({ error: ownerOnly }, { status: 403 });
     const lockout = await findSelfLockout(admin.email, { org: config.org.org, auth: config.org.auth }, process.env, (ref) => resolveSecretRef(ref, orgId), config.org.email, orgId);
     if (lockout) return NextResponse.json({ error: lockout }, { status: 400 });
 

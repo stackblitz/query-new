@@ -18,7 +18,12 @@ vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
 vi.mock('@/auth', () => ({ auth: vi.fn() }));
 const recordAuditEventBestEffort = vi.hoisted(() => vi.fn(async (_event: unknown) => {}));
 vi.mock('@/lib/audit', () => ({ recordAuditEventBestEffort }));
-vi.mock('@/lib/admin', () => ({ isAdmin: async (email: string) => email.startsWith('admin@') }));
+// The admin's role in the org: owner unless a test says otherwise. Sign-in changes are an owner's.
+const access = vi.hoisted(() => ({ role: 'owner' }));
+vi.mock('@/lib/admin', () => ({
+  isAdmin: async (email: string) => email.startsWith('admin@'),
+  getOrgAccess: async () => ({ role: access.role, disabled: false, profileId: 'p-1' }),
+}));
 vi.mock('@/lib/org-config/store', () => ({
   getLatestOrgConfigVersion: vi.fn(),
   getOrgConfigVersion: vi.fn(),
@@ -46,6 +51,7 @@ const { auth } = await import('@/auth');
 const store = await import('@/lib/org-config/store');
 const assetStore = await import('@/lib/org-config/brand-assets-store');
 const { invalidateAuthSettingsCache } = await import('@/lib/auth/config');
+const { SIGN_IN_OWNER_ONLY } = await import('@/lib/org-config/org-yaml-checks');
 
 const ACME = 'org:\n  id: acme\n  allowedEmailDomains: [acme.com]\n';
 const ACME_GMAIL = 'org:\n  id: acme\n  allowedEmailDomains: [acme.com, gmail.com]\n';
@@ -86,6 +92,7 @@ function restore(version: number | string, body: unknown = { expectedVersion: 5 
 
 beforeEach(() => {
   vi.stubEnv('NODE_ENV', 'development');
+  access.role = 'owner';
   recordAuditEventBestEffort.mockClear();
   vi.mocked(invalidateAuthSettingsCache).mockClear();
   vi.mocked(assetStore.getLatestBrandAssetInfo).mockReset().mockResolvedValue({});
@@ -136,6 +143,18 @@ describe('POST /api/admin/org-config/versions/[version]/restore', () => {
     expect(await res.json()).toEqual({ error: 'Invalid org config', issues: [issue] });
     expect(invalidateAuthSettingsCache).not.toHaveBeenCalled();
     expect(recordAuditEventBestEffort).not.toHaveBeenCalled();
+  });
+
+  it('refuses an admin who is not an owner a restore that changes who may sign in with a 403, whatever is confirmed', async () => {
+    access.role = 'admin';
+    rows[1] = row(2, { orgYaml: ACME_GMAIL });
+    const res = await restore(2, { expectedVersion: 5, allowSelfLockout: true, allowConsumerDomain: true, allowOffHostKey: true });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: SIGN_IN_OWNER_ONLY });
+    expect(store.saveOrgConfigIfLatest).not.toHaveBeenCalled();
+    // A restore that leaves the sign-in settings as they are is still an admin's.
+    rows[1] = row(2, { orgYaml: `${ACME}  displayName: Acme\n` });
+    expect((await restore(2)).status).toBe(200);
   });
 
   it("restores the old version's evals.yaml with the rest", async () => {

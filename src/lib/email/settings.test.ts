@@ -201,7 +201,7 @@ describe("the deployment's sender, by org", () => {
     deploymentResend();
     const err = await getEmailSettings(OTHER_ORG).catch((e) => e);
     expect(err).toBeInstanceOf(EmailNotConfiguredError);
-    expect(err.message).toBe('Email is not set up for this organization: an admin can set it up in Settings → Admin → Email');
+    expect(err.message).toBe('Email is not set up for this organization: an owner can set it up in Settings → Admin → Email');
     expect(err.message).not.toContain('re_env');
     expect(await getEmailStatus(OTHER_ORG)).toEqual({ configured: false, error: null });
     expect(emailEnvFor(OTHER_ORG)).toEqual({});

@@ -246,11 +246,11 @@ export async function schedulerTick(now: Date = new Date()): Promise<void> {
     // org-scope: the tick finds due checks in every org; each runs in its job's org.
     const due = await runCrossOrg('scheduler tick: due checks of every org', () => dueChecksQuery());
     console.log(`[scheduler] tick at ${new Date().toISOString()}, ${due.length} check(s) due`);
-    for (const { checkId, orgId } of due) {
+    for (const { checkId, orgId, ownerId } of due) {
       console.log(`[scheduler] firing check ${checkId}`);
       // Waits for the lock attempt only, not the run: a check another pod holds takes no slot.
       await new Promise<void>((lockSettled) => {
-        withCheckAdmission(orgId, checkId, () => runWithOrg(orgId, async () => {
+        withCheckAdmission(orgId, ownerId, checkId, () => runWithOrg(orgId, async () => {
           const payload = await executeCheck(checkId, orgId);
           if (payload) {
             await sendRunToSlack(payload.sq, payload.run, {

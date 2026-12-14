@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { recordUserAuditEvent } from '@/lib/audit';
+import { isActingAsSomeoneElse } from '@/lib/auth/acting-as';
 import { getAuthenticatedUser } from '@/lib/db/helpers';
 import { resolveOrgId } from '@/lib/orgs/context';
 import { db } from '@/lib/db';
@@ -88,6 +89,10 @@ export async function PATCH(
   if (body.visibility !== undefined) {
     if (role !== 'owner') return NextResponse.json({ error: 'Only the owner can change visibility' }, { status: 403 });
     if (!isWorkflowVisibility(body.visibility)) return NextResponse.json({ error: 'Invalid visibility' }, { status: 400 });
+    // Opening the app to the org would outlive the impersonation; making it private only takes access away.
+    if (body.visibility !== 'private' && isActingAsSomeoneElse(user)) {
+      return NextResponse.json({ error: 'Apps cannot be shared while acting as another user' }, { status: 403 });
+    }
     updates.visibility = body.visibility;
   }
 

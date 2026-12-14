@@ -5,11 +5,20 @@ import { invalidateSlackCredentialsCache } from '@/lib/slack/credentials';
 import { requireAdmin } from '@/lib/auth/require-admin';
 import { OrgSecretsKeyError } from '@/lib/org-config/secret-crypto';
 import { getOrgConfig } from '@/lib/org-config/current';
+import { emailSecretOwnerRefusal } from '@/lib/org-config/org-yaml-checks';
 import { referencedOrgSecretNames } from '@/lib/org-config/secret-names';
 import { deleteOrgSecret, OrgSecretError, OrgSecretExistsError, setOrgSecret } from '@/lib/org-config/secrets';
+import { getLatestOrgConfigVersion } from '@/lib/org-config/store';
 
 // Write-only: PUT stores a value, DELETE removes it, and neither ever echoes
-// the value back (nor does any error message).
+// the value back (nor does any error message). A secret the email section
+// names is an owner's to set or delete (emailSecretOwnerRefusal).
+
+/** 403 when `name` is a secret of the email sender and `email` isn't an owner. */
+async function ownerOnlyResponse(orgId: string, email: string, name: string): Promise<NextResponse | null> {
+  const refusal = await emailSecretOwnerRefusal(orgId, email, await getLatestOrgConfigVersion(orgId), name);
+  return refusal ? NextResponse.json({ error: refusal }, { status: 403 }) : null;
+}
 
 // create: true = only add; a name that already exists is a 409, never an overwrite.
 const SetBodySchema = z.strictObject({ value: z.string(), create: z.boolean().optional() });
@@ -46,6 +55,8 @@ export async function PUT(
   if (!body.success) {
     return NextResponse.json({ error: 'Body must be {"value": string, "create"?: boolean}' }, { status: 400 });
   }
+  const ownerOnly = await ownerOnlyResponse(orgId, admin.email, name);
+  if (ownerOnly) return ownerOnly;
 
   try {
     const saved = await setOrgSecret(orgId, name, body.data.value, admin.email, { createOnly: body.data.create === true });
@@ -72,6 +83,8 @@ export async function DELETE(
   const orgId = admin.orgId;
 
   const { name } = await params;
+  const ownerOnly = await ownerOnlyResponse(orgId, admin.email, name);
+  if (ownerOnly) return ownerOnly;
   if (new URL(request.url).searchParams.get('force') !== '1') {
     const referenced = await getOrgConfig(orgId).then(referencedOrgSecretNames, () => null);
     if (referenced === null || referenced.includes(name)) {

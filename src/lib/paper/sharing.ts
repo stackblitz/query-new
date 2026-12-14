@@ -44,6 +44,9 @@ export async function updatePaperMeta(
   if (isActingAsSomeoneElse(actor) && change.view_access === 'public') {
     return { ok: false, status: 403, error: 'Papers cannot be made public while acting as another user' };
   }
+  if (isActingAsSomeoneElse(actor) && (change.view_access === 'org' || change.edit_access === 'org')) {
+    return { ok: false, status: 403, error: 'Papers cannot be shared while acting as another user' };
+  }
   const updates: Partial<typeof papers.$inferInsert> = {};
   if (change.title !== undefined) updates.title = cleanTitle(change.title);
   if (change.icon !== undefined) updates.icon = typeof change.icon === 'string' && change.icon ? change.icon.slice(0, 16) : null;

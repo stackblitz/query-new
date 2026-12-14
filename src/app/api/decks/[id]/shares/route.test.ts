@@ -56,6 +56,7 @@ vi.mock('@/lib/deck/access', () => ({
 }));
 
 const { POST, DELETE } = await import('./route');
+const { getAuthenticatedUser } = await import('@/lib/db/helpers');
 
 function req(method: string, body: unknown) {
   return new NextRequest(`http://localhost/api/decks/${DECK_ID}/shares`, {
@@ -160,5 +161,32 @@ describe('/api/decks/[id]/shares', () => {
     expect(res.status).toBe(200);
     expect(recordUserAuditEvent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ action: 'deck.member_remove', target: DECK_ID }));
     expect(queries.recorded[0].params).toEqual([DECK_ID, 'alice@example.com']);
+  });
+});
+
+// A share made while acting as someone would outlive the impersonation.
+describe('/api/decks/[id]/shares acting as another user', () => {
+  const asOwner = (actingAs: object) =>
+    vi.mocked(getAuthenticatedUser).mockResolvedValueOnce({ id: OWNER_ID, email: 'owner@example.com', ...actingAs } as Awaited<ReturnType<typeof getAuthenticatedUser>>);
+
+  it.each([
+    { isImpersonating: true, supportSessionId: 'sess-1' },
+    { isImpersonating: true },
+    { supportSessionId: 'sess-1' },
+  ])('POST refuses sharing for %j before any lookup', async (actingAs) => {
+    asOwner(actingAs);
+    const res = await POST(req('POST', { email: 'alice@example.com', role: 'editor' }), params);
+    expect([res.status, await res.json()]).toEqual([403, { error: 'Decks cannot be shared while acting as another user' }]);
+    expect(queries.recorded).toEqual([]);
+    expect(upsert.config).toBeNull();
+    expect(insertUserAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('DELETE still lets an acting-as owner remove a share', async () => {
+    asOwner({ isImpersonating: true });
+    queries.queue([{ id: TARGET_ID }]);
+    const res = await DELETE(req('DELETE', { email: 'alice@example.com' }), params);
+    expect(res.status).toBe(200);
+    expect(recordUserAuditEvent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ action: 'deck.member_remove' }));
   });
 });

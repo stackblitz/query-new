@@ -6,7 +6,7 @@ import { sessionSignedOut } from "@/lib/auth/revoked-tokens"
 import { SIGN_UP_CLOSED, SIGN_UP_DISPOSABLE_EMAIL, SIGN_UP_RATE_LIMITED, SIGN_UP_UNVERIFIED } from "@/lib/auth/sign-in-errors"
 import { isUninvitedDisposable } from "@/lib/auth/disposable-email"
 import { isVerifiedForSignUp, takeSignUp } from "@/lib/auth/sign-up"
-import { normalizeEmail } from "@/lib/auth/validation"
+import { isPlusAddressed, normalizeEmail } from "@/lib/auth/validation"
 import { bootstrapRoles } from "@/lib/roles/bootstrap"
 import { acceptPendingMember } from "@/lib/roles/members"
 
@@ -27,7 +27,8 @@ import { acceptPendingMember } from "@/lib/roles/members"
 export async function allowSignIn(
   params: {
     user?: { email?: string | null } | null
-    profile?: { email_verified?: unknown } | null
+    profile?: Record<string, unknown> | null
+    provider?: string
   },
   allowedDomains: readonly string[],
   allowedEmails: readonly string[] = [],
@@ -49,7 +50,8 @@ export async function allowSignIn(
  * signIn callback for an email the sign-in policy doesn't admit, multi-tenant
  * only (src/lib/auth/sign-up.ts): the method must prove the address, the
  * account must not be disabled, and a new account counts against the sign-up
- * rate limit before it is created. It joins no org: not the deployment's
+ * rate limit before it is created. A "+tag" address is refused, as by
+ * isSignInAllowed. It joins no org: not the deployment's
  * (allowSignIn's pre-adds and owner claim are skipped), and its invitations
  * wait for it to answer them. Unless sign-up is `open` (isSignUpOpen), only a
  * member of another org, or an address one has invited, gets in; a profile
@@ -73,6 +75,7 @@ export async function allowSignUp(
   const page = open ? "/signup" : "/login"
   const raw = params.user?.email
   if (!raw || !isVerifiedForSignUp(params.provider, params.profile)) return `${page}?error=${SIGN_UP_UNVERIFIED}`
+  if (isPlusAddressed(raw)) return false
   const email = normalizeEmail(raw)
   if (await isDisabled(email)) return false
   // Imported lazily so this module doesn't open a pool for the pure callbacks' tests.

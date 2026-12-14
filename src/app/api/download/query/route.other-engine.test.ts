@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { DOWNLOAD_ROW_LIMIT } from '@/lib/download/csv';
 import { QUERY_DEADLINES_MS } from '@/lib/warehouse/deadlines';
+import { LARGE_RESULT_MAX_BYTES } from '@/lib/warehouse/result-size';
 import type { QueryResult, RunQueryOptions } from '@/lib/warehouse/types';
 import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 
@@ -81,7 +82,7 @@ describe('POST /api/download/query on another engine', () => {
     expect(await res.text()).toBe('id,plan\r\n1,pro\r\n2,free');
     expect(res.headers.get('X-Row-Count')).toBe('2');
     expect(res.headers.get('X-Truncated')).toBeNull();
-    expect(runQuery).toHaveBeenCalledWith(SQL, { maxRows: DOWNLOAD_ROW_LIMIT, timeoutMs: expect.closeTo(QUERY_DEADLINES_MS.download, -3), signal: expect.any(AbortSignal) });
+    expect(runQuery).toHaveBeenCalledWith(SQL, { maxRows: DOWNLOAD_ROW_LIMIT, maxBytes: LARGE_RESULT_MAX_BYTES, timeoutMs: expect.closeTo(QUERY_DEADLINES_MS.download, -3), signal: expect.any(AbortSignal) });
     expect(connect.mock.calls[0][2]).toEqual({ hostPolicy: { allowPrivate: expect.any(Boolean) } });
     expect(close).toHaveBeenCalledTimes(1);
     await vi.waitFor(() => expect(logged).toEqual([expect.objectContaining({ purpose: 'download', connectionId: 'app_db', rowCount: 2, errorCode: null })]));

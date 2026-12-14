@@ -241,7 +241,9 @@ query.new is its own authorization server: the code is in
   the app and may have no edge rate limit, so a row per unauthenticated request would amount to an
   unauthenticated write endpoint.
 - **The trustworthy client address is `X-Real-IP`, or the *last*
-  `X-Forwarded-For` entry** — nginx appends the peer, so a caller who sends
+  `X-Forwarded-For` entry**, and only with `TRUST_CLIENT_IP_HEADERS=true`
+  (without a proxy that overwrites them, the caller writes both, so rows then
+  carry no address) — nginx appends the peer, so a caller who sends
   their own `X-Forwarded-For` only prepends a value of their choosing. Reading
   the left end (as `src/lib/request-url.ts` correctly does for *hosts*) would
   log an attacker-supplied address and be believed during an incident. Set
@@ -329,6 +331,7 @@ Two things to keep in mind when writing that Ingress:
 | `MCP_MAX_CONCURRENT_ANALYSES` | `3` | Analyses one user may have in flight at once. |
 | `MCP_AUTH_FAILURE_WINDOW_MS` | `300000` | Window over which auth-failure audit rows are budgeted per client address. |
 | `MCP_AUTH_FAILURE_MAX_PER_IP` | `5` | Auth-failure rows one address may write per window, per pod. |
+| `TRUST_CLIENT_IP_HEADERS` | unset | `true` reads the caller's address from `X-Real-IP` / `X-Forwarded-For`. Set it only behind a proxy that overwrites both (ingress-nginx does); unset, audit rows carry no address. |
 | `MCP_TRUSTED_PROXY_HOPS` | `1` | How many `X-Forwarded-For` entries our own proxies append, counted from the right. Raise it if a load balancer sits in front of nginx. |
 | `APP_URL` | (deployed host) | *Fallback* base for the deep links in tool results. `/mcp` derives them from the request's `Host`/`X-Forwarded-Host` instead, so this only applies where there is no request to read. It also decides the OAuth issuer and resource: a request whose host is neither `APP_URL`'s nor a `TRUSTED_APP_HOSTS` match gets `APP_URL`'s (else `QN_DEFAULT_APP_URL`'s), so set one of them to the public host clients reach, or discovery advertises the wrong issuer. |
 

@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { ANY_HOST } from '@/lib/net/__fixtures__/host-guard';
 import { BodyTooLargeError, MAX_BODY_BYTES } from '@/lib/net/pinned-fetch';
-import { ObjectNameError } from '../errors';
+import { ObjectNameError, ResultTooLargeError } from '../errors';
 import { SqlRefusedError } from '../read-only';
 import {
   createDatabricksAdapter,
@@ -14,7 +14,6 @@ import {
   DatabricksSettingsSchema,
   isDatabricksInputError,
   QueryTimeoutError,
-  ResultTooLargeError,
   STATEMENT_TIMEOUT_CHECK_TTL_MS,
   StatementTimeoutChecks,
   warehouseIdFromHttpPath,
@@ -356,11 +355,71 @@ describe('runQuery', () => {
     const big = createDatabricksAdapter({ baseUrl: () => mock.url, pollIntervalMs: 10, hostGuard: ANY_HOST, fetch: overCap });
     const error = await failure((await big.connect(settings(), PAT_SECRETS)).runQuery('SELECT n FROM big', { ...RUN, maxRows: 4500 }));
     expect(error).toBeInstanceOf(ResultTooLargeError);
-    expect(error).toBeInstanceOf(DatabricksError);
-    expect(error.message).toBe('The result is too large to read (over 256 MiB as JSON). Narrow the query: select fewer columns or rows, or aggregate.');
+    expect(error.message).toBe('The result is too large to read (over 256 MiB). Narrow the query: select fewer columns or rows, or aggregate.');
     expect(error.cause).toBeInstanceOf(BodyTooLargeError);
-    expect(big.errorCode(error)).toBe('error_code RESULT_TOO_LARGE');
+    expect(big.errorCode(error)).toBe('result-too-large');
     expect(big.isInputError(error)).toBe(true);
+  });
+
+  describe('the byte budget (maxBytes)', () => {
+    it('drops an inline answer past the budget: cancels the body and reads no more of it', async () => {
+      const source = { pulled: 0, cancelled: false };
+      const encoder = new TextEncoder();
+      // One huge cell in the POST's answer, never ending.
+      const endless: typeof fetch = async (input, init) =>
+        String(input).endsWith('/api/2.0/sql/statements')
+          ? new Response(
+              new ReadableStream({
+                pull: (controller) => {
+                  source.pulled++;
+                  controller.enqueue(encoder.encode(source.pulled === 1 ? '{"statement_id":"stmt-1","status":{"state":"SUCCEEDED"},"result":{"data_array":[["' : 'x'.repeat(100)));
+                },
+                cancel: () => {
+                  source.cancelled = true;
+                },
+              }),
+            )
+          : fetch(input, init);
+      const huge = createDatabricksAdapter({ baseUrl: () => mock.url, pollIntervalMs: 10, hostGuard: ANY_HOST, fetch: endless, statementTimeoutChecks: false });
+      const error = await failure((await huge.connect(settings(), PAT_SECRETS)).runQuery("SELECT repeat('x', 100000000)", { ...RUN, maxBytes: 1_000 }));
+      expect(error).toBeInstanceOf(ResultTooLargeError);
+      expect(error.message).toBe('The result is too large to read (over 1000 bytes). Narrow the query: select fewer columns or rows, or aggregate.');
+      expect(source.pulled).toBeLessThan(20);
+      expect(source.cancelled).toBe(true);
+      expect(mock.requests).toEqual([]);
+    });
+
+    it('stops at the chunk that passes the budget and requests no later one', async () => {
+      mock.onStatement = () => ({ ...numbers(5000), chunkSize: 100 });
+      const client = await connect();
+      const error = await failure(client.runQuery('SELECT n FROM big', { maxRows: 10_000, timeoutMs: 5_000, maxBytes: 5_000 }));
+      expect(error).toBeInstanceOf(ResultTooLargeError);
+      const chunkPaths = mock.requests.filter((r) => r.path.includes('/result/chunks/'));
+      expect(chunkPaths.length).toBeGreaterThan(0);
+      expect(chunkPaths.length).toBeLessThan(10);
+      // SUCCEEDED already: nothing left to cancel.
+      expect(mock.requests.some((r) => r.path.endsWith('/cancel'))).toBe(false);
+      expect(adapter.errorCode(error)).toBe('result-too-large');
+      expect(client.errorCode(error)).toBe('result-too-large');
+      expect(adapter.isInputError(error)).toBe(true);
+    });
+
+    it('returns a multi-chunk result under the budget unchanged', async () => {
+      mock.onStatement = () => ({ ...numbers(5000), chunkSize: 1000 });
+      const client = await connect();
+      const plain = await client.runQuery('SELECT n FROM big', { ...RUN, maxRows: 10_000 });
+      const budgeted = await client.runQuery('SELECT n FROM big', { ...RUN, maxRows: 10_000, maxBytes: 1_000_000 });
+      expect(budgeted).toEqual({ ...plain, usage: { ...plain.usage, durationMs: budgeted.usage.durationMs } });
+      expect(budgeted.rows).toHaveLength(5000);
+      expect(budgeted.truncated).toBe(false);
+      expect(mock.requests.filter((r) => r.path.includes('/result/chunks/')).map((r) => r.path.split('/').pop())).toEqual(['1', '2', '3', '4', '1', '2', '3', '4']);
+    });
+
+    it('refuses an invalid budget before anything reaches the workspace', async () => {
+      const client = await connect();
+      await expect(client.runQuery('SELECT 1', { ...RUN, maxBytes: 0 })).rejects.toThrow('Invalid maxBytes: 0');
+      expect(mock.requests).toHaveLength(0);
+    });
   });
 
   it('walks next_chunk_index until the cap, and to the end when under it', async () => {
@@ -1266,6 +1325,11 @@ describe('errors', () => {
     expect(isDatabricksInputError(new DatabricksError('x', { sqlState: '08000' }))).toBe(false);
     expect(isDatabricksInputError(new DatabricksError('[X] y', { errorCode: 'DEADLINE_EXCEEDED' }))).toBe(false);
     expect(databricksErrorCode(new DatabricksError('x', { state: 'CANCELED' }))).toBe('state CANCELED');
+  });
+
+  it('classifies a result past its byte budget as an input error', () => {
+    expect(databricksErrorCode(new ResultTooLargeError(1_000))).toBe('result-too-large');
+    expect(isDatabricksInputError(new ResultTooLargeError(1_000))).toBe(true);
   });
 
   it('reports an unreachable workspace without a secret', async () => {

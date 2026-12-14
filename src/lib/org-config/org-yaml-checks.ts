@@ -1,3 +1,6 @@
+import { isDeepStrictEqual } from 'node:util';
+import { parseDocument } from 'yaml';
+import { getOrgAccess } from '@/lib/admin';
 import { configAllowedEmailDomains } from '@/lib/auth/config';
 import { consumerDomainSaveRefusal } from '@/lib/auth/consumer-email-domains';
 import { findSelfLockout } from '@/lib/auth/lockout';
@@ -8,8 +11,9 @@ import { BRAND_ASSET_KINDS, brandAssetRef } from './brand-asset-ref';
 import { getLatestBrandAssetInfo } from './brand-assets-store';
 import { llmSaveIssue, missingEnvKeyMessage } from './llm-checks';
 import { offHostKeyImportRefusal, storedLlmSection } from './llm-form';
-import { OrgConfigError, readStoredOrgConfig, type OrgConfigIssue } from './loader';
-import type { LlmSection, OrgConfig } from './schema';
+import { OrgConfigError, readStoredOrgConfig, type OrgConfigIssue, type StoredOrgConfigFiles } from './loader';
+import type { AuthSections, LlmSection, OrgConfig, StoredAuthSections } from './schema';
+import { referencedOrgSecretNames } from './secret-names';
 import { resolveSecretRef } from './secrets';
 import type { OrgConfigVersionRow } from './store';
 
@@ -18,7 +22,10 @@ import type { OrgConfigVersionRow } from './store';
 // (PUT /api/admin/org-config/files/org.yaml). Each guards against a save that
 // would lock everyone out, send the LLM key somewhere new or name a brand
 // image nobody uploaded; the admin may confirm the first two past them.
-// Settings → Admin → Branding shares the brand image check.
+// Settings → Admin → Branding shares the brand image check. Changing who may
+// sign in, or the email sender that carries sign-in links, is an owner's alone
+// (signInOwnerRefusal), whatever the page: the store makes that check on every
+// save over a stored version too (store.ts), as some pages don't.
 
 export type OrgYamlConfirmation = 'allowSelfLockout' | 'allowConsumerDomain' | 'allowOffHostKey';
 
@@ -28,6 +35,8 @@ export interface OrgYamlSaveRefusal {
   consumerDomains?: string[];
   /** The confirmation that lets the save past this refusal; none when the config must change. */
   confirm?: OrgYamlConfirmation;
+  /** 403 when the saving admin may not make this change at all; the response status, else 400. Not part of the body. */
+  status?: 403;
 }
 
 export interface OrgYamlSaveChecks {
@@ -85,9 +94,79 @@ export async function missingBrandAssetRefusal(
   return missing.length > 0 ? `Upload a ${missing.join(' and a ')} before using an uploaded one.` : null;
 }
 
+export const SIGN_IN_OWNER_ONLY =
+  'Only an owner can change who may sign in (org.allowedEmailDomains and the auth section). Ask an owner of this organization to make this change.';
+
+export const EMAIL_SENDER_OWNER_ONLY =
+  'Only an owner can change the email sender (the email section, or a secret it uses), since it delivers sign-in links. Ask an owner of this organization to make this change.';
+
+/** Domains as a set: their order changes nothing. */
+function signInSettings({ org, auth, allProvidersLeftOut }: StoredAuthSections) {
+  return { domains: [...new Set(org.allowedEmailDomains)].sort(), auth, allProvidersLeftOut: allProvidersLeftOut === true };
+}
+
+/**
+ * Whether saving `config` over `stored` changes the sign-in settings:
+ * org.allowedEmailDomains or anything under auth. With nothing stored, any
+ * domain or provider does. A stored version whose sign-in sections don't
+ * validate here counts as changed.
+ */
+export function changesSignIn(stored: StoredOrgConfigFiles | null, config: OrgConfig): boolean {
+  const next: AuthSections = { org: config.org.org, auth: config.org.auth };
+  if (!stored) return next.org.allowedEmailDomains.length > 0 || next.auth.providers.length > 0;
+  const before = readStoredOrgConfig(stored).auth;
+  return before instanceof OrgConfigError || !isDeepStrictEqual(signInSettings(before), signInSettings(next));
+}
+
+/**
+ * Whether saving `config` over `stored` changes the email section: provider,
+ * sender, host, credentials, anything. With nothing stored, any section does.
+ * A stored section that doesn't validate here counts as changed.
+ */
+export function changesEmailSender(stored: StoredOrgConfigFiles | null, config: OrgConfig): boolean {
+  if (!stored) return config.org.email !== undefined;
+  const before = readStoredOrgConfig(stored).sections.email;
+  return before instanceof OrgConfigError || !isDeepStrictEqual(before, config.org.email);
+}
+
+/**
+ * SIGN_IN_OWNER_ONLY when `email` isn't an owner of the org and saving
+ * `config` over `stored` changes who may sign in (changesSignIn),
+ * EMAIL_SENDER_OWNER_ONLY when it changes the email sender
+ * (changesEmailSender); else null. The sign-in methods decide whose word an
+ * email is taken on: an admin who could add one (an OIDC issuer of their own
+ * asserting any verified email) could sign in as the owner. The sender
+ * delivers email-link sign-in links: an admin who could point it at a mail
+ * server or Resend account of their own could read the owner's. Multi-tenant,
+ * the deployment org's methods and sender sign in every account, and its
+ * domains decide who is in it, so who its admins may disable deployment-wide.
+ */
+export async function signInOwnerRefusal(orgId: string, email: string, stored: StoredOrgConfigFiles | null, config: OrgConfig): Promise<string | null> {
+  const refusal = changesSignIn(stored, config) ? SIGN_IN_OWNER_ONLY : changesEmailSender(stored, config) ? EMAIL_SENDER_OWNER_ONLY : null;
+  if (!refusal) return null;
+  return (await getOrgAccess(email, orgId))?.role === 'owner' ? null : refusal;
+}
+
+/**
+ * EMAIL_SENDER_OWNER_ONLY when `email` isn't an owner of the org and `name`
+ * is an org secret the stored email section (`stored`, the latest version)
+ * names: storing another value, say an API key of the admin's own Resend
+ * account, redirects the sender as surely as editing the section. Read from
+ * the stored YAML, not the validated section, so a section that no longer
+ * validates still protects its secrets. Else null.
+ */
+export async function emailSecretOwnerRefusal(orgId: string, email: string, stored: OrgConfigVersionRow | null, name: string): Promise<string | null> {
+  const section = stored ? (parseDocument(stored.orgYaml).toJS() as { email?: unknown } | null)?.email : undefined;
+  if (!referencedOrgSecretNames(section).includes(name)) return null;
+  return (await getOrgAccess(email, orgId))?.role === 'owner' ? null : EMAIL_SENDER_OWNER_ONLY;
+}
+
 /** The first check that refuses saving `config` over `stored`, or null when none does. */
 export async function orgYamlSaveRefusal({ orgId, email, config, stored, confirmed, howToConfirm }: OrgYamlSaveChecks): Promise<OrgYamlSaveRefusal | null> {
-  // First, as it can't be confirmed: confirming the others would only lead to it.
+  // First, as no confirmation gets past it.
+  const ownerOnly = await signInOwnerRefusal(orgId, email, stored, config);
+  if (ownerOnly) return { error: ownerOnly, status: 403 };
+  // Next, as it can't be confirmed: confirming the others would only lead to it.
   const storedBranding = stored && readStoredOrgConfig(stored).sections.branding;
   const missingAsset = await missingBrandAssetRefusal(
     orgId,

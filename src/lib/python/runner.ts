@@ -19,6 +19,8 @@ export interface PythonRunnerOptions {
   packages?: string[];
   /** Wall-clock cap per script; the worker is terminated and rebuilt on breach. */
   timeoutMs?: number;
+  /** Cap on the interpreter's memory (its wasm heap), in MB; a script past it fails with a memory error. */
+  memoryLimitMb?: number;
   /**
    * Return the figures a script leaves open in matplotlib (rendered with Agg,
    * which draws in memory: nothing reaches the host). Only the paper runner
@@ -47,6 +49,17 @@ json.dumps(_query_imgs)
 `;
 
 const DEFAULT_TIMEOUT_MS = 30_000;
+const DEFAULT_MEMORY_LIMIT_MB = 1024;
+// wasm32 addresses at most 4 GiB, the most Pyodide would grow to on its own.
+const MAX_MEMORY_LIMIT_MB = 4096;
+// The wasm cap does not cover what Python makes JavaScript allocate outside the
+// heap (pyodide.ffi.to_js of a bytes object is a new ArrayBuffer each time).
+// A run is stopped once the process grows past the cap plus this much: the
+// worker's JavaScript heap, code compiled for imported packages, and another
+// runner's worker booting meanwhile. Worker resourceLimits are no substitute:
+// a large allocation past them aborts the whole process, not the worker.
+const RSS_HEADROOM_MB = 1024;
+const MEMORY_CHECK_MS = 100;
 const MAX_TENANT_JOBS = 2;
 const MAX_PENDING_JOBS = 32;
 // Cap on one worker boot (core + wheels), paid once per worker. A dispatched
@@ -67,6 +80,12 @@ export function resolvePackageCacheDir(raw: string | undefined): string {
 export function resolveTimeoutMs(raw: string | undefined): number {
   const n = Number(raw);
   return raw !== undefined && Number.isFinite(n) && n > 0 ? Math.floor(n) : DEFAULT_TIMEOUT_MS;
+}
+
+/** PYTHON_MEMORY_LIMIT_MB is read as a positive integer up to 4096; anything else is the default. */
+export function resolveMemoryLimitMb(raw: string | undefined): number {
+  const n = Number(raw);
+  return raw !== undefined && Number.isFinite(n) && n >= 1 && n <= MAX_MEMORY_LIMIT_MB ? Math.floor(n) : DEFAULT_MEMORY_LIMIT_MB;
 }
 
 // Boot-time Python: a JSON normalizer for script results. Normalizing on the
@@ -254,12 +273,21 @@ async function boot() {
   }
   // From Python, ctypes.CDLL(None).system and os.system reach the host shell
   // and ctypes.CDLL(None).emscripten_run_script_int a host-side eval.
-  const { instantiate, instantiateStreaming } = WebAssembly;
+  const { instantiate, instantiateStreaming, Memory } = WebAssembly;
   // Boot and loadPackage open the trusted libraries; after that, see below.
   let dlopenAllowed = () => true;
   const disableHostImports = (imports) => { ${DISABLE_HOST_IMPORTS} ${GATE_DLOPEN} };
   WebAssembly.instantiate = (source, imports) => { disableHostImports(imports); return instantiate(source, imports); };
   WebAssembly.instantiateStreaming = (source, imports) => { disableHostImports(imports); return instantiateStreaming(source, imports); };
+  // Pyodide makes its heap growable to 4 GiB, all of it taken from the server
+  // process, faster than the timeout: bytearray(2 * 10**9) is one call.
+  // Capped, growth past the limit fails and Python raises MemoryError.
+  const maxPages = workerData.memoryLimitMb * 16;
+  WebAssembly.Memory = class extends Memory {
+    constructor(descriptor) {
+      super({ ...descriptor, maximum: Math.min(descriptor.maximum ?? maxPages, maxPages) });
+    }
+  };
   let py;
   try {
     py = await loadPyodide({
@@ -277,6 +305,7 @@ async function boot() {
   } finally {
     WebAssembly.instantiate = instantiate;
     WebAssembly.instantiateStreaming = instantiateStreaming;
+    WebAssembly.Memory = Memory;
   }
   if (workerData.packages.length > 0) await py.loadPackage(workerData.packages);
   // From here dlopen only reaches libraries already loaded, which Emscripten
@@ -352,8 +381,8 @@ booting.then(
 
 parentPort.on('message', async (msg) => {
   const started = Date.now();
-  const done = (result, error, images) =>
-    parentPort.postMessage({ type: 'done', id: msg.id, result, error, images, duration_ms: Date.now() - started });
+  const done = (result, error, images, outOfMemory) =>
+    parentPort.postMessage({ type: 'done', id: msg.id, result, error, images, outOfMemory, duration_ms: Date.now() - started });
   let namespace = null;
   let py = null;
   try {
@@ -375,7 +404,7 @@ parentPort.on('message', async (msg) => {
     done(value, null, images);
   } catch (err) {
     const text = err && err.message ? String(err.message) : String(err);
-    done(null, text.length > 4000 ? text.slice(-4000) : text);
+    done(null, text.length > 4000 ? text.slice(-4000) : text, undefined, !!err && err.type === 'MemoryError');
   } finally {
     if (namespace) namespace.destroy();
   }
@@ -386,7 +415,7 @@ type WorkerMessage =
   | { type: 'ready' }
   | { type: 'boot-failed'; error: string }
   | { type: 'stdout'; id: string; line: string }
-  | { type: 'done'; id: string; result: unknown; error: string | null; duration_ms: number; images?: string[] };
+  | { type: 'done'; id: string; result: unknown; error: string | null; duration_ms: number; images?: string[]; outOfMemory?: boolean };
 
 interface PythonWorker {
   worker: Worker;
@@ -396,7 +425,10 @@ interface PythonWorker {
 export function createPythonRunner(options: PythonRunnerOptions = {}) {
   const packages = options.packages ?? DEFAULT_PACKAGES;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const memoryLimitMb = options.memoryLimitMb ?? DEFAULT_MEMORY_LIMIT_MB;
   const capturePlots = options.capturePlots === true;
+  const outOfMemory = `Python script used too much memory (limit ${memoryLimitMb} MB) and was terminated.`;
+  const rssBudget = (memoryLimitMb + RSS_HEADROOM_MB) * 1024 * 1024;
   const packageCacheDir = resolvePackageCacheDir(process.env.PYODIDE_PACKAGE_CACHE_DIR);
 
   let current: PythonWorker | null = null;
@@ -476,7 +508,7 @@ export function createPythonRunner(options: PythonRunnerOptions = {}) {
       // Empty environment: a belt to jsglobals' braces. The app's env holds
       // database and API credentials.
       env: {},
-      workerData: { packageCacheDir, packages, capturePlots },
+      workerData: { packageCacheDir, packages, capturePlots, memoryLimitMb },
     });
     const ready = new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error(`Python runtime did not boot within ${BOOT_TIMEOUT_MS}ms.`)), BOOT_TIMEOUT_MS);
@@ -538,6 +570,7 @@ export function createPythonRunner(options: PythonRunnerOptions = {}) {
         let stdout = '';
         const finish = (res: Omit<PythonRunResult, 'stdout'>) => {
           clearTimeout(timer);
+          clearInterval(watchdog);
           worker.off('message', onMessage);
           worker.off('error', onError);
           worker.off('exit', onExit);
@@ -551,10 +584,18 @@ export function createPythonRunner(options: PythonRunnerOptions = {}) {
             duration_ms: Date.now() - started,
           });
         }, timeoutMs);
+        // The process's RSS, not the worker's: Node has no per-worker reading.
+        const baseline = process.memoryUsage.rss();
+        const watchdog = setInterval(() => {
+          if (process.memoryUsage.rss() - baseline <= rssBudget) return;
+          discard(handle);
+          finish({ result: null, error: outOfMemory, duration_ms: Date.now() - started });
+        }, MEMORY_CHECK_MS);
         const onMessage = (msg: WorkerMessage) => {
           if (!('id' in msg) || msg.id !== id) return;
           if (msg.type === 'stdout') { stdout += msg.line + '\n'; return; }
-          finish({ result: msg.result, error: msg.error, duration_ms: msg.duration_ms, ...(msg.images?.length && { images: msg.images }) });
+          const error = msg.outOfMemory ? `${outOfMemory}\n${msg.error}` : msg.error;
+          finish({ result: msg.result, error, duration_ms: msg.duration_ms, ...(msg.images?.length && { images: msg.images }) });
         };
         const onError = (err: Error) => {
           discard(handle);
@@ -625,7 +666,10 @@ let defaultRunner: ReturnType<typeof createPythonRunner> | null = null;
 
 /** Process-wide runner used by the execute_python tool. */
 export function runPython(code: string, inputData?: Record<string, unknown>, tenantId?: string): Promise<PythonRunResult> {
-  defaultRunner ??= createPythonRunner({ timeoutMs: resolveTimeoutMs(process.env.PYTHON_TIMEOUT_MS) });
+  defaultRunner ??= createPythonRunner({
+    timeoutMs: resolveTimeoutMs(process.env.PYTHON_TIMEOUT_MS),
+    memoryLimitMb: resolveMemoryLimitMb(process.env.PYTHON_MEMORY_LIMIT_MB),
+  });
   return defaultRunner.run(code, inputData, tenantId);
 }
 
@@ -669,6 +713,7 @@ export const runPythonWithPlots = idleDisposedRunner(
     createPythonRunner({
       packages: [...DEFAULT_PACKAGES, ...PLOT_PACKAGES],
       timeoutMs: resolveTimeoutMs(process.env.PYTHON_TIMEOUT_MS),
+      memoryLimitMb: resolveMemoryLimitMb(process.env.PYTHON_MEMORY_LIMIT_MB),
       capturePlots: true,
     }),
   PLOT_IDLE_MS,

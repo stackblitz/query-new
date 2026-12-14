@@ -22,7 +22,12 @@ vi.mock('@/auth', () => ({ auth: vi.fn() }));
 // The org the admin acts in: the deployment's own unless a test says otherwise.
 const acting = vi.hoisted(() => ({ orgId: '00000000-0000-0000-0000-000000000001' }));
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: vi.fn(async () => acting.orgId) }));
-vi.mock('@/lib/admin', () => ({ isAdmin: async (email: string) => email === 'admin@example.com' }));
+// The admin's role in the org: owner unless a test says otherwise. Sign-in changes are an owner's.
+const access = vi.hoisted(() => ({ role: 'owner' }));
+vi.mock('@/lib/admin', () => ({
+  isAdmin: async (email: string) => email === 'admin@example.com',
+  getOrgAccess: async () => ({ role: access.role, disabled: false, profileId: 'p-1' }),
+}));
 vi.mock('@/lib/auth/config', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/config')>()),
   invalidateAuthSettingsCache: vi.fn(),
@@ -48,6 +53,7 @@ const { invalidateAuthSettingsCache } = await import('@/lib/auth/config');
 const secrets = await import('@/lib/org-config/secrets');
 const { recordAuditEventBestEffort } = await import('@/lib/audit');
 const assetStore = await import('@/lib/org-config/brand-assets-store');
+const { EMAIL_SENDER_OWNER_ONLY, SIGN_IN_OWNER_ONLY } = await import('@/lib/org-config/org-yaml-checks');
 
 const PACK = join(process.cwd(), 'src/lib/org-config/__fixtures__/packs/example');
 const PACK_FILES = {
@@ -95,6 +101,7 @@ function expectNothingSaved() {
 beforeEach(() => {
   vi.stubEnv('NODE_ENV', 'development');
   acting.orgId = SINGLE_ORG_ID;
+  access.role = 'owner';
   const saved = { id: 'id', version: 4, createdAt: new Date('2026-11-01T00:00:00Z'), createdBy: 'admin@example.com', note: null };
   vi.mocked(store.seedOrgConfigIfEmpty).mockReset().mockResolvedValue(saved);
   vi.mocked(recordAuditEventBestEffort).mockClear();
@@ -191,6 +198,45 @@ describe('admin org-config routes', () => {
       target: 'v4',
       metadata: { previousVersion: null },
     });
+  });
+
+  it('PUT refuses an admin who is not an owner any change to who may sign in, whatever is confirmed', async () => {
+    access.role = 'admin';
+    vi.mocked(store.getLatestOrgConfigVersion).mockResolvedValue(storedRow({ orgYaml: ORG_YAML }));
+    for (const orgYaml of [
+      'org:\n  allowedEmailDomains: [example.com, other-tenant.com]\n',
+      `${ORG_YAML}auth:\n  providers:\n    - { type: oidc, issuer: "https://idp.attacker.example", clientId: c, clientSecretRef: "secret:IDP" }\n`,
+    ]) {
+      const res = await PUT(put({ orgYaml, allowSelfLockout: true, allowConsumerDomain: true, allowOffHostKey: true }));
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ error: SIGN_IN_OWNER_ONLY });
+    }
+    // Nor may one set them in a first version.
+    vi.mocked(store.getLatestOrgConfigVersion).mockResolvedValue(null);
+    expect((await PUT(put({ orgYaml: ORG_YAML }))).status).toBe(403);
+    expectNothingSaved();
+  });
+
+  it('PUT refuses an admin who is not an owner a change to the email sender, and lets them import it as stored', async () => {
+    access.role = 'admin';
+    const SMTP = 'email:\n  provider: smtp\n  from: mail@example.com\n  smtp:\n    host: smtp.example.com\n';
+    vi.mocked(store.getLatestOrgConfigVersion).mockResolvedValue(storedRow({ orgYaml: `${ORG_YAML}${SMTP}` }));
+    for (const email of [SMTP.replace('smtp.example.com', 'smtp.attacker.example'), SMTP.replace('mail@example.com', 'mail@attacker.example'), '']) {
+      const res = await PUT(put({ orgYaml: `${ORG_YAML}${email}`, allowSelfLockout: true, allowConsumerDomain: true, allowOffHostKey: true }));
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ error: EMAIL_SENDER_OWNER_ONLY });
+    }
+    expectNothingSaved();
+    expect((await PUT(put({ orgYaml: `# Example\n${ORG_YAML}${SMTP}` }))).status).toBe(200);
+  });
+
+  it('PUT lets an admin who is not an owner save the rest of org.yaml, sign-in settings as stored', async () => {
+    access.role = 'admin';
+    vi.mocked(store.getLatestOrgConfigVersion).mockResolvedValue(storedRow({ orgYaml: 'org:\n  allowedEmailDomains: [example.io, example.com]\n' }));
+    // Domains reordered and a company name added: who may sign in is unchanged.
+    const orgYaml = '# Example\norg:\n  displayName: Example\n  allowedEmailDomains: [example.com, example.io]\n';
+    expect((await PUT(put({ orgYaml }))).status).toBe(200);
+    expect(store.saveOrgConfigIfLatest).toHaveBeenCalledWith(SINGLE_ORG_ID, expect.objectContaining({ orgYaml }), 3);
   });
 
   it('PUT returns 400 with the issue list for an invalid config', async () => {

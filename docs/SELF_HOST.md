@@ -89,6 +89,7 @@ never produces one.
 | `QN_MODE` | no | Runtime mode. `server`, the default (unset or blank), is this install. `desktop` is reserved for a desktop shell: it will turn off the Slack bot, email, public sharing and multi-tenant features, and change sign-in, the host policy and the scheduler (`src/lib/mode/capabilities.ts`; not wired yet, so today it changes nothing but the start check). Any other value fails the start. Leave it unset. |
 | `DB_POOL_MAX`, `DB_LOCK_POOL_MAX` | no | Postgres connections the app opens at most: the app pool (default `10`) and the advisory-lock pool that scheduler jobs and org exports hold for their whole run (default `20`). With a fixed 12 for scheduled checks that is 42 by default, against the bundled Postgres's `max_connections` of 100. A value that is not an integer, or is below 2, fails the start: the error is logged and every request, `/api/health` included, gets 500. Size `DB_LOCK_POOL_MAX` for everything that shares it: up to 3 org exports at once each hold a lock connection while they stream, the scheduler's periodic passes each hold one for their whole run (5 start together on the first tick of every hour and after every start, 6 at 03:00 and 14:00 UTC, and all 7 on the first tick after a start at or after 14:00 UTC), and the org-deletion pass takes a second one per org. A job that waits 10 s for one fails until a later tick. |
 | `APP_PORT`, `APP_BIND` | no | Host port and address of the app (default `127.0.0.1:3000`). Keep `APP_BIND` on loopback; see [Reverse proxy](#reverse-proxy). |
+| `TRUST_CLIENT_IP_HEADERS` | no | `true` (the compose file's default) reads the client IP from `X-Real-IP`, else `X-Forwarded-For`, for the per-IP sign-in limits and the MCP audit log. Only behind a proxy that overwrites both on every request; see [Reverse proxy](#reverse-proxy). Anything else: no client IP is read, so per-IP limits are off (the per-address ones stay), and the app warns once when it ignores an `X-Real-IP`. |
 
 The compose file sets the database connection (`DATABASE_HOST=db`, no TLS
 inside the compose network), `AUTH_TRUST_HOST=true` and `AUTH_URL` to
@@ -122,6 +123,13 @@ Caddy (`--profile tls`) already meets these. With your own proxy:
   `X-Forwarded-Host`, `X-Forwarded-Proto`, `X-Forwarded-For`, `X-Real-IP` and the header
   named by `AUTH_TRUSTED_HEADER` if set. A client that reaches the app directly
   can send any of them.
+- **`TRUST_CLIENT_IP_HEADERS` vouches for the client IP.** The compose file
+  sets it to `true`, since Caddy sets `X-Real-IP` to the peer and the loopback
+  `APP_BIND` keeps clients from going around it. Keep it only while that holds:
+  set it to `false` in `selfhost/.env` if clients can reach the app without a
+  proxy that overwrites `X-Real-IP` and `X-Forwarded-For`, or a client could
+  pick a fresh address for every request. A deployment outside this compose
+  file must set it itself.
 - **`AUTH_TRUSTED_HEADER` hands identity to the proxy.** With a
   `trusted-header` provider (in `auth.providers`, naming the same header), the
   app signs in whoever that header (e.g. `X-Auth-Request-Email`) says, on an
@@ -346,7 +354,7 @@ Config history offers the same confirmations as Config files. With domains but n
 `auth.providers`, the `AUTH_*` providers from `.env` are used. Changes apply
 without a restart.
 
-Once a config is stored, admins edit these fields in Settings → Admin →
+Once a config is stored, owners edit these fields in Settings → Admin →
 Company & sign-in (`GET`/`PUT /api/admin/company`), picking client secrets
 from Settings → Admin → Secrets. It changes only those fields of `org.yaml`,
 keeping its comments and every other section, and refuses a save that would
@@ -375,10 +383,15 @@ every request the same way and sends a link only to an address on the allowed
 domains that has no `+tag` (`bob+x@` would reach `bob@`'s inbox as a separate
 profile) and whose profile isn't disabled, or was removed and has since been
 added again (signing in is how they come back), so it never tells whether an
-address may sign in. Requests are limited to 5 per address and 30 per client IP per 15
-minutes, counted per app process (with N replicas, up to N times that); the
-client IP is `X-Real-IP`, else `X-Forwarded-For` as written by your
-proxies (see [Reverse proxy](#reverse-proxy); the bundled Caddy sets both).
+address may sign in. Requests are limited to 5 per mailbox and 30 per client IP per 15
+minutes, counted per app process (with N replicas, up to N times that). A
+mailbox counts every spelling that reaches it as one: a `+tag` is ignored on
+every domain, and dots too on `gmail.com` / `googlemail.com` (the link still
+goes to the address as typed). The client IP is `X-Real-IP`, else
+`X-Forwarded-For` as written by your proxies, read only with
+`TRUST_CLIENT_IP_HEADERS=true` (see [Reverse proxy](#reverse-proxy); the
+compose file sets it, and the bundled Caddy sets `X-Real-IP`); without it
+there is no per-IP limit.
 Pending links are stored hashed in `app.auth_verification_tokens`; sessions
 stay signed cookies (JWT), as for every method. It signs in people on the
 allowed domains; it doesn't let anyone else sign up.
@@ -427,7 +440,7 @@ the sign-in policy's allowed email domains above.
 Transactional email goes out through one sender (`src/lib/email/`): the org
 config's `email` section when one is stored, otherwise, for the deployment's
 own org only, the deployment's from `selfhost/.env`. Any other org
-(`MULTI_TENANT=true`) gets nothing from env: it sends email only once an admin
+(`MULTI_TENANT=true`) gets nothing from env: it sends email only once an owner
 sets up a sender in Settings → Admin → Email. With neither, nothing sends
 email and features that need it stay hidden. Sign-in links are the exception
 for now: they go out through the deployment org's sender until the org is
@@ -446,7 +459,10 @@ affect it.
 
 An org sender, set in Settings → Admin → Email (with a test send) or in
 `org.yaml` (fields: [ORG_CONFIG.md](ORG_CONFIG.md#email)), takes credentials
-only as `secret:NAME` refs, stored in Settings → Secrets:
+only as `secret:NAME` refs, stored in Settings → Secrets. It delivers
+email-link sign-in links, so only an owner of the org can change it or the
+secrets it names; an admin can still send a test email
+([SECURITY.md](SECURITY.md#sign-in-settings-are-the-owners)):
 
 ```yaml
 email:

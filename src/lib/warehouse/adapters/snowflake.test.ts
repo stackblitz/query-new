@@ -12,7 +12,7 @@ import { QueryRefusedError, queryErrorCode } from '@/lib/warehouse/query-errors'
 import { WarehouseConnectionError } from '@/lib/warehouse/adapters/snowflake/resolve';
 import type { DecryptedCredentials } from '@/types';
 import { QUERY_DEADLINES_MS, queryDeadline, SERVER_TIMEOUT_MARGIN_MS, type QueryDeadline } from '../deadlines';
-import { QueryTimeoutError } from '../errors';
+import { QueryTimeoutError, ResultTooLargeError } from '../errors';
 import { SqlRefusedError } from '../read-only';
 import { QueryTimeoutError as BigQueryTimeoutError } from './bigquery';
 import { QueryTimeoutError as ClickHouseTimeoutError } from './clickhouse';
@@ -359,6 +359,73 @@ describe('runQuery', () => {
     const { client } = await clientFor(() => ({ error: sqlError(`Object '${TOKEN}' does not exist`, '02000') }));
     await expect(client.listTables()).rejects.toThrow("Object '[redacted]' does not exist");
     await expect(client.describeTable({ schema: 'MARTS', name: 'T' })).rejects.not.toThrow(TOKEN);
+  });
+
+  describe('the byte budget (maxBytes)', () => {
+    /** A statement whose `count` rows are made only as its row stream is read; `pulled` says how many were. */
+    function streaming(row: (i: number) => unknown[], count = 100_000) {
+      const source = { pulled: 0, stream: undefined as Readable | undefined };
+      const cancel = vi.fn((callback?: () => void) => callback?.());
+      const connection = {
+        execute: vi.fn((options: ExecuteOptions) => {
+          const stmt = {
+            cancel,
+            getNumRows: () => count,
+            getColumns: () => [{ getName: () => 'S', getType: () => 'text', getScale: () => 0 }],
+            streamRows: ({ start = 0, end = count - 1 }: { start?: number; end?: number }) => {
+              source.stream = Readable.from(
+                (function* () {
+                  for (let i = start; i <= Math.min(end, count - 1); i++, source.pulled++) yield row(i);
+                })(),
+              );
+              return source.stream;
+            },
+          };
+          queueMicrotask(() => options.complete(null, stmt));
+          return stmt;
+        }),
+      };
+      return { client: pooledSnowflakeClient(connection as never), source, cancel };
+    }
+
+    it('drops the stream at a single cell past the budget, and cancels the statement', async () => {
+      const { client, source, cancel } = streaming(() => ['x'.repeat(10_000)], 1_000);
+      const error = await client.runQuery('SELECT s FROM t', { ...options, maxBytes: 1_000 }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ResultTooLargeError);
+      expect((error as Error).message).toBe('The result is too large to read (over 1000 bytes). Narrow the query: select fewer columns or rows, or aggregate.');
+      expect(source.stream!.destroyed).toBe(true);
+      expect(source.pulled).toBeLessThan(20);
+      expect(cancel).toHaveBeenCalledOnce();
+    });
+
+    it('stops reading many small rows once they pass the budget', async () => {
+      const { client, source, cancel } = streaming(() => ['y'.repeat(40)], 10_000);
+      const error = await client.runQuery('SELECT s FROM t', { maxRows: 100_000, timeoutMs: 10_000, maxBytes: 1_000 }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ResultTooLargeError);
+      expect(source.stream!.destroyed).toBe(true);
+      expect(source.pulled).toBeLessThan(100);
+      expect(cancel).toHaveBeenCalledOnce();
+      expect(snowflakeAdapter.errorCode(error)).toBe('result-too-large');
+      expect(snowflakeErrorCode(error)).toBe('result-too-large');
+      expect(client.errorCode(error)).toBe('result-too-large');
+      expect(snowflakeAdapter.isInputError(error)).toBe(true);
+      expect(isSnowflakeInputError(error)).toBe(true);
+    });
+
+    it('returns a result under the budget unchanged', async () => {
+      const { client } = await clientFor(() => ({ columns: [{ name: 'ID', type: 'fixed' }, { name: 'S' }], rows: [['1', 'a'], ['2', 'b'], ['3', 'c']] }));
+      const plain = await client.runQuery('SELECT id, s FROM t', options);
+      const budgeted = await client.runQuery('SELECT id, s FROM t', { ...options, maxBytes: 1_000 });
+      expect(budgeted).toEqual({ ...plain, usage: { ...plain.usage, durationMs: budgeted.usage.durationMs } });
+      expect(budgeted).toMatchObject({ rows: [{ ID: 1, S: 'a' }, { ID: 2, S: 'b' }], truncated: true });
+    });
+
+    it('refuses an invalid budget before anything is sent', async () => {
+      const { client, execute, shown } = await clientFor(() => ({}));
+      await expect(client.runQuery('SELECT 1', { ...options, maxBytes: 0 })).rejects.toThrow('Invalid maxBytes: 0');
+      expect(execute).not.toHaveBeenCalled();
+      expect(shown).not.toHaveBeenCalled();
+    });
   });
 });
 

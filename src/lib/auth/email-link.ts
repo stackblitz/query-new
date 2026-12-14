@@ -2,7 +2,7 @@ import type { EmailConfig } from "next-auth/providers/email"
 import { NextRequest } from "next/server"
 import { EMAIL_LINK_ID, EMAIL_LINK_MAX_AGE_MINUTES } from "@/lib/auth/email-link-constants"
 import { windowLimiter } from "@/lib/auth/rate-window"
-import { isAllowedEmailDomain, isAllowedSignInEmail, isAscii, isEmailAddress, normalizeEmail } from "@/lib/auth/validation"
+import { isAllowedEmailDomain, isAllowedSignInEmail, isAscii, isEmailAddress, isPlusAddressed, normalizeEmail } from "@/lib/auth/validation"
 import type { Admission } from "@/lib/auth/sign-up"
 
 /**
@@ -37,12 +37,30 @@ const linkRequests = windowLimiter(WINDOW_MS, { perEmail: EMAIL_LINK_REQUESTS_PE
 
 /**
  * The signIn callback while a link is being requested (before one exists).
- * Counts the request against its address and its client IP, allowed address
- * or not, so being refused here says nothing about the address either.
- * `ip` is null when the request carries none (no proxy in front, as in dev).
+ * Counts the request against its mailbox (rateLimitMailbox) and its client IP,
+ * allowed address or not, so being refused here says nothing about the
+ * address either. `ip` is null when there is none to trust
+ * (src/lib/mcp-server/client-info.ts: no declared proxy, as in dev).
  */
 export function takeEmailLinkRequest(email: string, ip: string | null, now = Date.now()): boolean {
-  return linkRequests.take(email, ip, now)
+  return linkRequests.take(rateLimitMailbox(email), ip, now)
+}
+
+const GMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com"])
+
+/**
+ * One key for every spelling that lands in the same inbox, so the per-address
+ * limit can't be multiplied by respelling one: "+tag" is dropped on every
+ * domain, and Gmail also ignores dots and answers on googlemail.com. Only the
+ * limit's key: the link still goes to the address as typed.
+ */
+function rateLimitMailbox(email: string): string {
+  const normalized = normalizeEmail(email)
+  const at = normalized.lastIndexOf("@")
+  if (at < 0) return normalized
+  const local = normalized.slice(0, at).split("+")[0]
+  const domain = normalized.slice(at + 1)
+  return GMAIL_DOMAINS.has(domain) ? `${local.replaceAll(".", "")}@gmail.com` : `${local}@${domain}`
 }
 
 type Env = Record<string, string | undefined>
@@ -103,10 +121,7 @@ export async function deliverSignInLink(
       return
     }
     if (!(admission === "policy" ? isAllowedEmailDomain(email, allowedDomains) : isEmailAddress(email))) return
-    // The user types this address, unlike with an IdP: bob+x@ reaches bob@'s
-    // inbox on most mail systems, but is another profile, so a disabled bob
-    // could sign back in through it.
-    if (email.split("@")[0].includes("+")) return
+    if (isPlusAddressed(email)) return
     // Sign-up closed: no link to an address signing in would refuse (allowSignUp).
     if (admission === "accounts" && !isAllowedSignInEmail(email, allowedDomains, allowedEmails) && !(await hasOrgOrInvite(email))) return
     // Sign-up open: none to a disposable address signing in would refuse either.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getEmailDomainError, isAllowedEmailDomain, isAllowedSignInEmail, isAscii, isEmailAddress, normalizeEmail } from './validation';
+import { getEmailDomainError, isAllowedEmailDomain, isAllowedSignInEmail, isAscii, isEmailAddress, isPlusAddressed, normalizeEmail } from './validation';
 
 const SB = ['example.com'];
 
@@ -137,5 +137,14 @@ describe('isEmailAddress (open sign-up)', () => {
     for (const email of ['a@my-host.example', 'a@1and1.co.uk', 'a@bücher.example', 'first.last+x@example.com']) {
       expect(isEmailAddress(email)).toBe(true);
     }
+  });
+});
+
+describe('isPlusAddressed', () => {
+  it('finds a "+tag" in the local part only', () => {
+    expect(isPlusAddressed('bob+x@acme.com')).toBe(true);
+    expect(isPlusAddressed('+@acme.com')).toBe(true);
+    expect(isPlusAddressed('bob@acme.com')).toBe(false);
+    expect(isPlusAddressed('bob@a+cme.com')).toBe(false);
   });
 });

@@ -5,10 +5,11 @@ import { guardedSocket, hostGuard as defaultHostGuard, HostRefusedError, TENANT_
 import { explicitPgPassword } from '@/lib/net/pg-connection-host';
 import { QueryRefusedError } from '@/lib/warehouse/query-errors';
 import { beforeDeadline, CheckList, DeadlineError, filterTables, redactSecrets } from '../checks';
-import { ObjectNameError, QueryTimeoutError } from '../errors';
+import { ObjectNameError, QueryTimeoutError, ResultTooLargeError } from '../errors';
 import { DIALECTS } from '../dialects';
 import { dateOnly, decimalToJson, dedupeColumnNames, int64ToJson, toJsonSafe } from '../normalize';
 import { assertReadOnlySql } from '../read-only';
+import { readWithinBudget, ResultBudget, type ByteSource } from '../result-size';
 import type {
   CatalogSnapshot,
   CatalogSnapshotOptions,
@@ -253,13 +254,15 @@ export function pgDriverCode(error: unknown): string | undefined {
 export function pgErrorCode(error: unknown): string {
   if (error instanceof QueryRefusedError) return 'refused';
   if (error instanceof QueryTimeoutError) return 'timeout';
+  if (error instanceof ResultTooLargeError) return 'result-too-large';
   const code = pgDriverCode(error);
   if (code === undefined) return 'no code';
   return SQLSTATE.test(code) ? `SQLSTATE ${code}` : `code ${code}`;
 }
 
 /**
- * Shared. Whether the SQL is at fault: refused by the guard, SQLSTATE class 42
+ * Shared. Whether the SQL is at fault: refused by the guard, a result past
+ * its byte budget (ResultTooLargeError), SQLSTATE class 42
  * (syntax, unknown or forbidden objects), 22 (bad data: division by zero,
  * a bad cast), 21 (a scalar subquery returning more than one row) or 0A (a
  * construct the engine doesn't support, e.g. a set-returning function in
@@ -267,7 +270,7 @@ export function pgErrorCode(error: unknown): string {
  * Timeouts (57014), connection (08) and sign-in (28) errors are not.
  */
 export function isPgInputError(error: unknown): boolean {
-  if (error instanceof QueryRefusedError) return true;
+  if (error instanceof QueryRefusedError || error instanceof ResultTooLargeError) return true;
   if (error instanceof QueryTimeoutError) return false;
   const code = pgDriverCode(error);
   return code !== undefined && SQLSTATE.test(code) && (/^(42|22|21|0A)/.test(code) || code === '25006');
@@ -275,7 +278,7 @@ export function isPgInputError(error: unknown): boolean {
 
 /** A driver error as ours: redacted message (plus the server's hint), the original as `cause`; 57014 as a timeout. */
 function wrapQueryError(error: unknown, secrets: readonly string[], timeoutMs: number): Error {
-  if (error instanceof QueryRefusedError || error instanceof QueryTimeoutError) return error;
+  if (error instanceof QueryRefusedError || error instanceof QueryTimeoutError || error instanceof ResultTooLargeError) return error;
   if (pgDriverCode(error) === '57014') return new QueryTimeoutError('timeout', timeoutMs, { cause: error });
   const e = error as { message?: unknown; hint?: unknown };
   const hint = typeof e.hint === 'string' && e.hint ? ` (hint: ${e.hint})` : '';
@@ -371,7 +374,7 @@ function shownStatementTimeout(result: pg.QueryResult | undefined): number | nul
  * for none; null when it can't be read.
  */
 export async function readStatementTimeout(client: pg.Client): Promise<number | null> {
-  return shownStatementTimeout(await client.query('SHOW statement_timeout'));
+  return shownStatementTimeout(await readPgWithinDefaultBudget(client, () => client.query('SHOW statement_timeout')));
 }
 
 /**
@@ -469,19 +472,19 @@ export class PgSession {
       try {
         // Our own fixed SQL, so the simple protocol's multiple statements are fine here.
         // SHOW inside the transaction: behind a transaction pooler, only then is it the backend that runs the call.
-        const opened = (await client.query(
-          'BEGIN READ ONLY; SET LOCAL DateStyle = ISO; SET LOCAL IntervalStyle = postgres; SHOW statement_timeout; SELECT pg_backend_pid() AS pid',
+        const opened = (await readPgWithinDefaultBudget(client, () =>
+          client.query('BEGIN READ ONLY; SET LOCAL DateStyle = ISO; SET LOCAL IntervalStyle = postgres; SHOW statement_timeout; SELECT pg_backend_pid() AS pid'),
         )) as unknown as pg.QueryResult[];
         pid = Number(opened.at(-1)?.rows[0]?.pid);
         this.sessionTimeoutMs = shownStatementTimeout(opened.at(-2));
         const timeout = statementTimeoutFor(remaining, this.sessionTimeoutMs);
-        if (timeout !== undefined) await client.query(`SET LOCAL statement_timeout = ${timeout}`);
+        if (timeout !== undefined) await readPgWithinDefaultBudget(client, () => client.query(`SET LOCAL statement_timeout = ${timeout}`));
         result = await body(client);
       } catch (error) {
-        await client.query('ROLLBACK').catch(() => {});
+        await readPgWithinDefaultBudget(client, () => client.query('ROLLBACK')).catch(() => {});
         throw error;
       }
-      await client.query('ROLLBACK');
+      await readPgWithinDefaultBudget(client, () => client.query('ROLLBACK'));
       return result;
     });
     // The next call starts once this one's work has ended, or once it was cancelled: the connection is closed then.
@@ -573,23 +576,52 @@ export function pgCancelBackend(
 }
 
 /**
+ * Shared. `read()`, with what the server sends on `client`'s socket meanwhile
+ * counted against `budget` (readWithinBudget). pg reads a whole message
+ * before it parses a row, and a server can announce one of any length, so
+ * the count is on the wire. Past the budget the socket is dropped: the
+ * session ends, and the caller's next call opens a new one. A connected
+ * pg.Client always has the socket; a test's stand-in may not, and reads uncounted.
+ */
+export function readPgWithinBudget<T>(client: pg.Client, budget: ResultBudget, read: () => Promise<T>): Promise<T> {
+  const socket = (client as unknown as { connection?: { stream?: ByteSource } }).connection?.stream;
+  return socket ? readWithinBudget(socket, budget, () => destroyPgClient(client), read) : read();
+}
+
+/**
+ * Shared. readPgWithinBudget with the default budget (DEFAULT_RESULT_MAX_BYTES),
+ * for what the adapter sends itself: the session's setup, introspection, the
+ * connection test. A server of the tenant's answers those as it likes too.
+ */
+export function readPgWithinDefaultBudget<T>(client: pg.Client, read: () => Promise<T>): Promise<T> {
+  return readPgWithinBudget(client, new ResultBudget(), read);
+}
+
+/**
  * Shared. Runs `sql` through pg-cursor and reads at most `maxRows` + 1 rows:
  * no SQL rewrite (an appended LIMIT is a syntax error after the query's own),
  * and rows past the cap are never sent. The cursor is closed before anything
  * else runs on the client: pg queues every other query behind an open cursor.
  * Rows are read as arrays and keyed by dedupeColumnNames, so `SELECT a.id,
- * b.id` keeps both values (pg's name-keyed rows keep only the last).
+ * b.id` keeps both values (pg's name-keyed rows keep only the last). At most
+ * `budget`'s bytes are read (readPgWithinBudget).
  */
 export async function readCapped(
   client: pg.Client,
   sql: string,
   values: unknown[] | undefined,
   maxRows: number,
+  budget = new ResultBudget(),
 ): Promise<{ columns: string[]; rows: Record<string, unknown>[]; truncated: boolean }> {
   const cursor = client.query(new Cursor<unknown[]>(sql, values, { types: PG_JSON_TYPES, rowMode: 'array' }));
-  const { rows, fields } = await new Promise<{ rows: unknown[][]; fields: { name: string }[] }>((resolve, reject) => {
-    cursor.read(maxRows + 1, (error, read, result) => (error ? reject(error) : resolve({ rows: read, fields: result?.fields ?? [] })));
-  });
+  const { rows, fields } = await readPgWithinBudget(
+    client,
+    budget,
+    () =>
+      new Promise<{ rows: unknown[][]; fields: { name: string }[] }>((resolve, reject) => {
+        cursor.read(maxRows + 1, (error, read, result) => (error ? reject(error) : resolve({ rows: read, fields: result?.fields ?? [] })));
+      }),
+  );
   // Not after an error: pg-cursor has already ended the portal then.
   await cursor.close();
   const columns = dedupeColumnNames(fields.map((f) => f.name));
@@ -687,14 +719,15 @@ class PostgresClient implements WarehouseClient {
     return pgErrorCode(error);
   }
 
-  async runQuery(sql: string, { maxRows, timeoutMs, params, signal }: RunQueryOptions): Promise<QueryResult> {
+  async runQuery(sql: string, { maxRows, maxBytes, timeoutMs, params, signal }: RunQueryOptions): Promise<QueryResult> {
     // First: refused SQL must never reach the server.
     assertReadOnlySql(sql, DIALECTS.postgres);
     if (!Number.isInteger(maxRows) || maxRows < 1) throw new Error(`Invalid maxRows: ${maxRows}`);
+    const budget = new ResultBudget(maxBytes);
     const values = positionalParams(params);
     const started = Date.now();
     try {
-      const { columns, rows, truncated } = await this.session.transaction(timeoutMs, signal, (client) => readCapped(client, sql, values, maxRows));
+      const { columns, rows, truncated } = await this.session.transaction(timeoutMs, signal, (client) => readCapped(client, sql, values, maxRows, budget));
       return {
         columns,
         rows: rows.map((row) => toJsonSafe(row) as Record<string, JsonValue>),
@@ -752,7 +785,7 @@ class PostgresClient implements WarehouseClient {
 
   private async introspect<T>(body: (client: pg.Client) => Promise<T>, { timeoutMs, signal }: IntrospectionDeadline = { timeoutMs: INTROSPECTION_TIMEOUT_MS }): Promise<T> {
     try {
-      return await this.session.transaction(timeoutMs, signal, body);
+      return await this.session.transaction(timeoutMs, signal, (client) => readPgWithinDefaultBudget(client, () => body(client)));
     } catch (error) {
       throw wrapQueryError(error, this.session.secrets, this.session.serverLimitMs(Math.ceil(timeoutMs)));
     }
@@ -873,7 +906,7 @@ async function testConnection(
   }
   const where = `${settings.host}:${settings.port}/${settings.database}`;
   const run = <T>(body: (client: pg.Client) => Promise<T>) =>
-    beforeDeadline(session.transaction(Math.max(1, deadline - Date.now()), undefined, body), deadline);
+    beforeDeadline(session.transaction(Math.max(1, deadline - Date.now()), undefined, (client) => readPgWithinDefaultBudget(client, () => body(client))), deadline);
 
   try {
     let row: Record<string, unknown>;

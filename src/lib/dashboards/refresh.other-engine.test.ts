@@ -72,6 +72,7 @@ vi.mock('@/lib/warehouse/connections', () => ({
 const { refreshDashboardWidgets, NoSnowflakeConnectionError } = await import('./refresh');
 const { QUERY_FAILED_MESSAGE, QUERY_INPUT_HIDDEN_MESSAGE } = await import('@/lib/warehouse/query-failure');
 const { SAVED_SQL_MAX_ROWS } = await import('@/lib/warehouse/saved-sql');
+const { LARGE_RESULT_MAX_BYTES } = await import('@/lib/warehouse/result-size');
 const { QUERY_DEADLINES_MS } = await import('@/lib/warehouse/deadlines');
 
 const RANGE = { preset: 'custom', start: '2026-01-01', end: '2026-01-31' };
@@ -112,7 +113,7 @@ describe('refreshDashboardWidgets on another engine', () => {
     expect(runQuery.mock.calls).toEqual([
       [
         "SELECT d, n FROM t WHERE d BETWEEN CAST($1 AS DATE) AND CAST($2 AS DATE) AND region IN ($3, $4) AND note <> ':region'",
-        { maxRows: SAVED_SQL_MAX_ROWS, timeoutMs: QUERY_DEADLINES_MS['dashboard-refresh'], params: ['2026-01-01', '2026-01-31', 'EU', 'US'] },
+        { maxRows: SAVED_SQL_MAX_ROWS, maxBytes: LARGE_RESULT_MAX_BYTES, timeoutMs: QUERY_DEADLINES_MS['dashboard-refresh'], params: ['2026-01-01', '2026-01-31', 'EU', 'US'] },
       ],
       ['SELECT 99 AS n /* aggregate */ FROM t WHERE region IN ($1, $2)', expect.objectContaining({ params: ['EU', 'US'] })],
     ]);

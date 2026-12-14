@@ -11,6 +11,7 @@ import { DIALECTS } from '../dialects';
 import { QueryTimeoutError } from '../errors';
 import { dedupeColumnNames, decimalToJson, int64ToJson, toJsonSafe } from '../normalize';
 import { assertReadOnlySql } from '../read-only';
+import { ResultBudget } from '../result-size';
 import { applyRowLimit } from '../row-limit';
 import type {
   CatalogSnapshot,
@@ -133,12 +134,14 @@ function positionalBinds(params: QueryParams | undefined): snowflake.Bind[] | un
  * Runs `sql` and streams at most `fetchRows` rows of its result, as arrays
  * (rowMode 'array'). Rejects with QueryTimeoutError at `timeoutMs` or when
  * `signal` aborts, and cancels the statement on Snowflake. Snowflake stops it
- * itself shortly after (statementTimeoutParameters).
+ * itself shortly after (statementTimeoutParameters). Each row is counted
+ * against `budget` as it arrives: past it the stream is dropped the same way
+ * and the call rejects with ResultTooLargeError.
  */
 function executeCapped(
   connection: snowflake.Connection,
   sql: string,
-  { fetchRows, binds, timeoutMs, signal }: { fetchRows: number; binds?: snowflake.Bind[]; timeoutMs: number; signal?: AbortSignal },
+  { fetchRows, budget, binds, timeoutMs, signal }: { fetchRows: number; budget: ResultBudget; binds?: snowflake.Bind[]; timeoutMs: number; signal?: AbortSignal },
 ): Promise<{ columns: snowflake.Column[]; rows: unknown[][] }> {
   return new Promise((resolve, reject) => {
     let settled = false;
@@ -151,9 +154,9 @@ function executeCapped(
       signal?.removeEventListener('abort', onAbort);
       finish();
     };
-    const stop = (reason: 'timeout' | 'aborted') =>
+    const stop = (error: unknown) =>
       settle(() => {
-        reject(new QueryTimeoutError(reason, timeoutMs));
+        reject(error);
         stream?.destroy();
         // Best effort: the statement may already have finished on Snowflake, or not be sent yet.
         try {
@@ -164,8 +167,8 @@ function executeCapped(
       });
     // As connection.ts does it: the cause keeps the SDK's sqlState and code for queryErrorCode and isQueryInputError.
     const fail = (err: Error) => settle(() => reject(statementTimeout(err) ?? new Error(`Query execution failed: ${err.message}`, { cause: err })));
-    const timer = setTimeout(() => stop('timeout'), timeoutMs);
-    const onAbort = () => stop('aborted');
+    const timer = setTimeout(() => stop(new QueryTimeoutError('timeout', timeoutMs)), timeoutMs);
+    const onAbort = () => stop(new QueryTimeoutError('aborted', timeoutMs));
     signal?.addEventListener('abort', onAbort, { once: true });
 
     void statementTimeoutParameters(connection, timeoutMs).then((parameters) => {
@@ -188,7 +191,15 @@ function executeCapped(
               const rowStream = stmt.streamRows({ start: 0, end: fetchRows - 1 });
               stream = rowStream;
               rowStream
-                .on('data', (row: unknown[]) => rows.push(row))
+                .on('data', (row: unknown[]) => {
+                  // The SDK has already parsed this row's chunk; counting here stops the next ones.
+                  try {
+                    budget.addRow(row);
+                  } catch (error) {
+                    return stop(error);
+                  }
+                  rows.push(row);
+                })
                 .on('error', fail)
                 .on('end', () => settle(() => resolve({ columns, rows })));
             } catch (error) {
@@ -317,11 +328,12 @@ export class SnowflakeClient implements WarehouseClient {
     return this.redacted(this.runCapped(sql, options));
   }
 
-  private async runCapped(sql: string, { maxRows, timeoutMs, params, signal }: RunQueryOptions): Promise<QueryResult> {
+  private async runCapped(sql: string, { maxRows, maxBytes, timeoutMs, params, signal }: RunQueryOptions): Promise<QueryResult> {
     // First: refused SQL must never reach Snowflake.
     const scan = assertReadOnlySql(sql, DIALECTS.snowflake);
     if (!Number.isInteger(maxRows) || maxRows < 1) throw new Error(`Invalid maxRows: ${maxRows}`);
     if (!Number.isFinite(timeoutMs) || timeoutMs < 1) throw new Error(`Invalid timeout: ${timeoutMs}`);
+    const budget = new ResultBudget(maxBytes);
     const ms = Math.ceil(timeoutMs);
     if (signal?.aborted) throw new QueryTimeoutError('aborted', ms);
     const binds = positionalBinds(params);
@@ -330,6 +342,7 @@ export class SnowflakeClient implements WarehouseClient {
     // isn't a number (LIMIT ?), is kept and clamped by the stream (RowLimitSyntax.keepOwnCap).
     const { columns, rows } = await executeCapped(this.connection, applyRowLimit(sql, scan, DIALECTS.snowflake, maxRows + 1).sql, {
       fetchRows: maxRows + 1,
+      budget,
       binds,
       timeoutMs: ms,
       signal,

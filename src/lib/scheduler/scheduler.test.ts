@@ -23,7 +23,7 @@ vi.mock('@/lib/comments/notify-thread', () => ({ sendQueuedThreadDms: vi.fn() })
 vi.mock('node-cron', () => ({ default: { schedule: vi.fn() } }));
 const executeCheck = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => null));
 vi.mock('./execute-scheduled-query', () => ({ executeCheck }));
-const dueChecksQuery = vi.hoisted(() => vi.fn(async () => [] as { checkId: string; orgId: string }[]));
+const dueChecksQuery = vi.hoisted(() => vi.fn(async () => [] as { checkId: string; orgId: string; ownerId: string }[]));
 const reconcileChecks = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock('./claim-check', () => ({ dueChecksQuery, reconcileChecks }));
 vi.mock('@/lib/slack/send-run-result', () => ({ sendRunToSlack: vi.fn(), sendPendingSlackNotifications: vi.fn() }));
@@ -91,7 +91,7 @@ beforeEach(() => {
   stopSweep.mockReset();
   stopSweep.mockResolvedValue({ written: 0, failed: 0 });
   executeCheck.mockClear();
-  withCheckAdmission.mockReset().mockImplementation(async (_orgId, _checkId, fn, onResult) => {
+  withCheckAdmission.mockReset().mockImplementation(async (_orgId, _ownerId, _checkId, fn, onResult) => {
     onResult?.(true);
     return { acquired: true, result: await fn() };
   });
@@ -328,20 +328,20 @@ describe('schedulerTick', () => {
   it('reconciles checks, then runs each due check in its org under its own lock, even when reconcile fails', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     reconcileChecks.mockRejectedValueOnce(new Error('deadlock'));
-    dueChecksQuery.mockResolvedValueOnce([{ checkId: 'c1', orgId: 'o1' }, { checkId: 'c2', orgId: 'o2' }]);
+    dueChecksQuery.mockResolvedValueOnce([{ checkId: 'c1', orgId: 'o1', ownerId: 'u1' }, { checkId: 'c2', orgId: 'o2', ownerId: 'u2' }]);
     await schedulerTick(at('2026-11-07T10:00:00.000Z'));
     expect(withAdvisoryLock.mock.calls[0][1]).toBe('scheduler:reconcile-checks');
     expect(error).toHaveBeenCalledWith('[scheduler] reconcile checks error:', expect.objectContaining({ message: 'deadlock' }));
     await vi.waitFor(() => expect(executeCheck).toHaveBeenCalledTimes(2));
     expect(executeCheck.mock.calls).toEqual([['c1', 'o1'], ['c2', 'o2']]);
-    expect(withCheckAdmission.mock.calls.map((c) => c.slice(0, 2))).toEqual([['o1', 'c1'], ['o2', 'c2']]);
+    expect(withCheckAdmission.mock.calls.map((c) => c.slice(0, 3))).toEqual([['o1', 'u1', 'c1'], ['o2', 'u2', 'c2']]);
   });
 
   it('continues past an org at capacity so its old backlog cannot block another org', async () => {
     let activeA = 0;
     let finish!: () => void;
     const held = new Promise<void>((r) => { finish = r; });
-    withCheckAdmission.mockImplementation(async (orgId, _checkId, fn, onResult) => {
+    withCheckAdmission.mockImplementation(async (orgId, _ownerId, _checkId, fn, onResult) => {
       const acquired = orgId !== 'A' || activeA < 3;
       if (acquired && orgId === 'A') activeA++;
       onResult?.(acquired);
@@ -351,8 +351,8 @@ describe('schedulerTick', () => {
       return { acquired: true, result };
     });
     dueChecksQuery.mockResolvedValueOnce([
-      ...Array.from({ length: 20 }, (_, i) => ({ checkId: `a${i}`, orgId: 'A' })),
-      { checkId: 'b', orgId: 'B' },
+      ...Array.from({ length: 20 }, (_, i) => ({ checkId: `a${i}`, orgId: 'A', ownerId: 'ua' })),
+      { checkId: 'b', orgId: 'B', ownerId: 'ub' },
     ]);
     await schedulerTick(at('2026-11-07T10:00:00.000Z'));
     expect(executeCheck).toHaveBeenCalledWith('b', 'B');
@@ -362,11 +362,11 @@ describe('schedulerTick', () => {
   });
 
   it('never executes checks when admission refuses', async () => {
-    withCheckAdmission.mockImplementation(async (_orgId, _checkId, _fn, onResult) => {
+    withCheckAdmission.mockImplementation(async (_orgId, _ownerId, _checkId, _fn, onResult) => {
       onResult?.(false);
       return { acquired: false };
     });
-    dueChecksQuery.mockResolvedValueOnce([{ checkId: 'threshold-enabled', orgId: 'A' }]);
+    dueChecksQuery.mockResolvedValueOnce([{ checkId: 'threshold-enabled', orgId: 'A', ownerId: 'ua' }]);
     await schedulerTick(at('2026-11-07T10:00:00.000Z'));
     expect(executeCheck).not.toHaveBeenCalled();
   });

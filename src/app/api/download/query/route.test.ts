@@ -3,7 +3,9 @@ import { NextRequest } from 'next/server';
 import type { SessionAccess } from '@/lib/sessions/access';
 import { DOWNLOAD_ROW_LIMIT } from '@/lib/download/csv';
 import { QueryRefusedError, WarehouseLimitError } from '@/lib/warehouse/query-errors';
+import { ResultTooLargeError } from '@/lib/warehouse/errors';
 import { POOLED_LOGIN_TIMEOUT_MS, QUERY_DEADLINES_MS } from '@/lib/warehouse/deadlines';
+import { LARGE_RESULT_MAX_BYTES } from '@/lib/warehouse/result-size';
 import { slowQueries } from '@/lib/warehouse/__fixtures__/slow-query';
 import type { QueryResult, RunQueryOptions } from '@/lib/warehouse/types';
 
@@ -188,7 +190,7 @@ describe('POST /api/download/query', () => {
   // The adapter fetches one row past it, which tells `truncated`.
   it("caps the adapter's rows at the download cap, under the download's deadline", async () => {
     await download({ sql: SQL, sessionId: 's1' });
-    expect(runQuery).toHaveBeenCalledWith(CONN, SQL, { maxRows: DOWNLOAD_ROW_LIMIT, timeoutMs: expect.closeTo(QUERY_DEADLINES_MS.download, -3), signal: expect.any(AbortSignal) });
+    expect(runQuery).toHaveBeenCalledWith(CONN, SQL, { maxRows: DOWNLOAD_ROW_LIMIT, maxBytes: LARGE_RESULT_MAX_BYTES, timeoutMs: expect.closeTo(QUERY_DEADLINES_MS.download, -3), signal: expect.any(AbortSignal) });
   });
 
   it('returns the rows as a CSV attachment', async () => {
@@ -237,6 +239,14 @@ describe('POST /api/download/query', () => {
     const res = await download({ sql: 'DELETE FROM accounts', sessionId: 's1' });
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: 'Only SELECT queries are allowed' });
+  });
+
+  it('400s with our advice when the result is past its byte budget, and logs it by code', async () => {
+    runQuery.mockRejectedValue(new ResultTooLargeError(LARGE_RESULT_MAX_BYTES));
+    const res = await download({ sql: "SELECT repeat('x', 100000000) FROM generate_series(1, 100)", sessionId: 's1' });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'The result is too large to read (over 64 MiB). Narrow the query: select fewer columns or rows, or aggregate.' });
+    expect(errorSpy.mock.calls).toEqual([[expect.stringMatching(/\): result-too-large$/)]]);
   });
 
   it("429s with the limit's message when the org is over a warehouse limit, and logs it by code", async () => {

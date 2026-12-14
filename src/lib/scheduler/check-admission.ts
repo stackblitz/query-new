@@ -4,23 +4,45 @@ import { advisoryLockKey, type AdvisoryLockOutcome } from './advisory-lock';
 
 export const MAX_CHECK_RUNS_IN_FLIGHT = 12;
 export const MAX_ORG_CHECK_RUNS = 3;
+// Per schedule owner, across every org they own schedules in: one user may
+// create several orgs, and the org cap alone would let four of them hold every
+// global slot. A third of the deployment's slots, so one owner always leaves
+// the rest to other tenants.
+export const MAX_OWNER_CHECK_RUNS = 4;
+
+function increment(counts: Map<string, number>, key: string): void {
+  counts.set(key, (counts.get(key) ?? 0) + 1);
+}
+
+function decrement(counts: Map<string, number>, key: string): void {
+  const remaining = counts.get(key)! - 1;
+  if (remaining) counts.set(key, remaining);
+  else counts.delete(key);
+}
 
 /** Each instance is one pod; Postgres slots enforce the same limits across pods. */
 export class CheckAdmission {
   private inFlight = 0;
   private readonly orgInFlight = new Map<string, number>();
+  private readonly ownerInFlight = new Map<string, number>();
 
   constructor(private readonly pool: () => Pick<pg.Pool, 'connect'>) {}
 
-  async run<T>(orgId: string, checkId: string, fn: () => Promise<T>, onResult?: (acquired: boolean) => void): Promise<AdvisoryLockOutcome<T>> {
+  /** `ownerId` is the user the check runs as (its schedule's owner). */
+  async run<T>(orgId: string, ownerId: string, checkId: string, fn: () => Promise<T>, onResult?: (acquired: boolean) => void): Promise<AdvisoryLockOutcome<T>> {
     // Reserve before checkout, including pending attempts: never queue unbounded
     // manual requests on the pool or let checks borrow maintenance connections.
-    if (this.inFlight >= MAX_CHECK_RUNS_IN_FLIGHT || (this.orgInFlight.get(orgId) ?? 0) >= MAX_ORG_CHECK_RUNS) {
+    if (
+      this.inFlight >= MAX_CHECK_RUNS_IN_FLIGHT
+      || (this.orgInFlight.get(orgId) ?? 0) >= MAX_ORG_CHECK_RUNS
+      || (this.ownerInFlight.get(ownerId) ?? 0) >= MAX_OWNER_CHECK_RUNS
+    ) {
       onResult?.(false);
       return { acquired: false };
     }
     this.inFlight++;
-    this.orgInFlight.set(orgId, (this.orgInFlight.get(orgId) ?? 0) + 1);
+    increment(this.orgInFlight, orgId);
+    increment(this.ownerInFlight, ownerId);
     let client: pg.PoolClient | undefined;
     const held: string[] = [];
     let releaseError: Error | undefined;
@@ -41,6 +63,7 @@ export class CheckAdmission {
       // The check lock goes first: a retry of a running check must not hold an org slot while it fails.
       const acquired = await take(`scheduler:check:${checkId}`)
         && await slot(`scheduler:org-capacity:${orgId}`, MAX_ORG_CHECK_RUNS)
+        && await slot(`scheduler:owner-capacity:${ownerId}`, MAX_OWNER_CHECK_RUNS)
         && await slot('scheduler:check-capacity', MAX_CHECK_RUNS_IN_FLIGHT);
       onResult?.(acquired);
       if (!acquired) return { acquired: false };
@@ -60,16 +83,15 @@ export class CheckAdmission {
       } finally {
         client?.release(releaseError);
         this.inFlight--;
-        const remaining = this.orgInFlight.get(orgId)! - 1;
-        if (remaining) this.orgInFlight.set(orgId, remaining);
-        else this.orgInFlight.delete(orgId);
+        decrement(this.orgInFlight, orgId);
+        decrement(this.ownerInFlight, ownerId);
       }
     }
   }
 }
 
 const g = globalThis as typeof globalThis & { __checkAdmission?: CheckAdmission };
-export function withCheckAdmission<T>(orgId: string, checkId: string, fn: () => Promise<T>, onResult?: (acquired: boolean) => void) {
+export function withCheckAdmission<T>(orgId: string, ownerId: string, checkId: string, fn: () => Promise<T>, onResult?: (acquired: boolean) => void) {
   g.__checkAdmission ??= new CheckAdmission(getCheckLockPool);
-  return g.__checkAdmission.run(orgId, checkId, fn, onResult);
+  return g.__checkAdmission.run(orgId, ownerId, checkId, fn, onResult);
 }

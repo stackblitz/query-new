@@ -167,6 +167,17 @@ async function insertVersion(
             })
             .from(orgConfigVersions)
             .where(and(eq(orgConfigVersions.orgId, orgId), eq(orgConfigVersions.version, expectedVersion)));
+    // Every writer of org.yaml comes through here, so who may sign in and the email sender stay an
+    // owner's whatever the page (signInOwnerRefusal): a page that edits only its own section edits it
+    // in place, and an auth, org or email value aliased to a node there (a YAML anchor) changes with
+    // it. Compared with `previous`, read under the lock. The pack is the deployment's, not an admin's;
+    // a first version is written only by the pack and by routes that make this check themselves. The
+    // actor's access was just read by requireAdmin, so it is usually cached.
+    if (previous && previous.orgYaml !== files.orgYaml) {
+      const [{ PACK_ACTOR }, { signInOwnerRefusal }] = await Promise.all([import('./bootstrap'), import('./org-yaml-checks')]);
+      const ownerOnly = input.actor === PACK_ACTOR ? null : await signInOwnerRefusal(orgId, input.actor, previous, config);
+      if (ownerOnly) throw new OrgConfigError([{ file: 'org.yaml', path: '', message: ownerOnly }]);
+    }
     // Every writer of evals.yaml comes through here (the import, a restore, the file editor, the pack),
     // so a case it adds on a connection the org.yaml it saves lacks or has disabled is refused for each
     // of them, not only in the file editor. Cases kept from `previous`, read under

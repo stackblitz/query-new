@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { eq, sql } from 'drizzle-orm';
 import { isAdmin } from '@/lib/admin';
 import { getAuthenticatedUser } from '@/lib/db/helpers';
 import { resolveOrgId } from '@/lib/orgs/context';
@@ -9,6 +10,7 @@ import { listFonts, toFontSummary } from '@/lib/fonts/queries';
 import {
   isFontStyle,
   MAX_FONT_BYTES,
+  MAX_FONTS_PER_ORG,
   normalizeFontFamily,
   normalizeFontWeight,
 } from '@/lib/fonts/types';
@@ -38,6 +40,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   const orgId = await resolveOrgId(user);
+
+  // Before the upload is read: a full catalog shouldn't cost a 5 MB parse.
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(customFonts)
+    .where(eq(customFonts.orgId, orgId));
+  if (count >= MAX_FONTS_PER_ORG) {
+    return NextResponse.json(
+      { error: `This workspace already has ${MAX_FONTS_PER_ORG} fonts. Delete one before uploading another.` },
+      { status: 409 },
+    );
+  }
 
   let form: FormData;
   try {

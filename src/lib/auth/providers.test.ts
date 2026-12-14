@@ -12,9 +12,11 @@ import {
   AUTH_TOKEN_VERSION,
   isSignInAllowed,
   nextToken,
+  refusesPlatformAdmin,
   SETUP_ID,
   tokenEmail,
   TRUSTED_HEADER_ID,
+  type LoginProvider,
 } from './providers';
 
 /**
@@ -300,6 +302,67 @@ describe('isSignInAllowed', () => {
     expect(isSignInAllowed({ user, profile: { email_verified: null } }, SB)).toBe(false);
     expect(isSignInAllowed({ user, profile: {} }, SB)).toBe(true);
   });
+
+  it('refuses a "+tag" address with every method, as the email link does', () => {
+    for (const provider of ['google', 'microsoft-entra-id', 'oidc', 'credentials', TRUSTED_HEADER_ID, 'email-link', SETUP_ID]) {
+      const profile = { email_verified: true, xms_edov: true };
+      expect(isSignInAllowed({ user: { email: 'bob+again@example.com' }, profile, provider }, SB)).toBe(false);
+      expect(isSignInAllowed({ user: { email: 'Bob+Again@Gmail.com' }, profile, provider }, [], ['bob+again@gmail.com'])).toBe(false);
+      expect(isSignInAllowed({ user: { email: 'bob@example.com' }, profile, provider }, SB)).toBe(true);
+    }
+  });
+
+  it('needs Microsoft to prove the email as sign-up does, since a tenant admin sets any email', () => {
+    const user = { email: 'alice@example.com' };
+    const provider = 'microsoft-entra-id';
+    expect(isSignInAllowed({ user, profile: {}, provider }, SB)).toBe(false);
+    expect(isSignInAllowed({ user, profile: null, provider }, SB)).toBe(false);
+    expect(isSignInAllowed({ user, profile: { xms_edov: false }, provider }, SB)).toBe(false);
+    expect(isSignInAllowed({ user, profile: { email_verified: false, xms_edov: false }, provider }, SB)).toBe(false);
+    expect(isSignInAllowed({ user, profile: { xms_edov: true }, provider }, SB)).toBe(true);
+    expect(isSignInAllowed({ user, profile: { xms_edov: 'true' }, provider }, SB)).toBe(true);
+    expect(isSignInAllowed({ user, profile: { email_verified: true }, provider }, SB)).toBe(true);
+    // The other OAuth methods still only refuse a claim that is there and false.
+    expect(isSignInAllowed({ user, profile: {}, provider: 'oidc' }, SB)).toBe(true);
+  });
+});
+
+describe('refusesPlatformAdmin', () => {
+  const ADMINS = new Set(['ops@deploy.com']);
+  const envOidc: LoginProvider = { type: 'oidc', name: 'SSO', issuer: 'https://sso.deploy.com', clientId: 'c', clientSecret: 's' };
+  const orgOidc: LoginProvider = { ...envOidc, issuer: 'https://idp.attacker.example', orgVouched: true };
+
+  it('refuses a platform admin through a method org config vouches for, in any case', () => {
+    expect(refusesPlatformAdmin([orgOidc], 'oidc', 'ops@deploy.com', ADMINS)).toBe(true);
+    expect(refusesPlatformAdmin([orgOidc], 'oidc', ' Ops@Deploy.com', ADMINS)).toBe(true);
+    expect(refusesPlatformAdmin([{ type: 'email-link', origin: 'https://app.deploy.com', orgVouched: true }], 'email-link', 'ops@deploy.com', ADMINS)).toBe(true);
+    expect(
+      refusesPlatformAdmin(
+        [{ type: 'microsoft-entra-id', clientId: 'c', clientSecret: 's', issuer: 'https://login.microsoftonline.com/t/v2.0', orgVouched: true }],
+        'microsoft-entra-id',
+        'ops@deploy.com',
+        ADMINS,
+      ),
+    ).toBe(true);
+  });
+
+  it('refuses a platform admin through a method that is not in the list', () => {
+    expect(refusesPlatformAdmin([envOidc], 'google', 'ops@deploy.com', ADMINS)).toBe(true);
+    expect(refusesPlatformAdmin([envOidc], undefined, 'ops@deploy.com', ADMINS)).toBe(true);
+  });
+
+  it('lets a platform admin in through a method the deployment vouches for', () => {
+    expect(refusesPlatformAdmin([envOidc, orgOidc], 'oidc', 'ops@deploy.com', ADMINS)).toBe(false);
+    expect(refusesPlatformAdmin([{ type: 'google', clientId: 'c', clientSecret: 's' }], 'google', 'ops@deploy.com', ADMINS)).toBe(false);
+    expect(refusesPlatformAdmin([{ type: 'dev' }], DEV_CREDENTIALS_ID, 'ops@deploy.com', ADMINS)).toBe(false);
+    expect(refusesPlatformAdmin([{ type: 'trusted-header', emailHeader: HEADER }], TRUSTED_HEADER_ID, 'ops@deploy.com', ADMINS)).toBe(false);
+  });
+
+  it('leaves everyone else to the other checks', () => {
+    expect(refusesPlatformAdmin([orgOidc], 'oidc', 'bob@deploy.com', ADMINS)).toBe(false);
+    expect(refusesPlatformAdmin([orgOidc], 'oidc', null, ADMINS)).toBe(false);
+    expect(refusesPlatformAdmin([orgOidc], 'oidc', 'ops@deploy.com', new Set())).toBe(false);
+  });
 });
 
 describe('configLoginProviders', () => {
@@ -329,6 +392,8 @@ describe('configLoginProviders', () => {
         clientId: 'e-id',
         clientSecret: 'e-secret-value',
         issuer: 'https://login.microsoftonline.com/tenant-guid/v2.0',
+        // Not the deployment's AUTH_MICROSOFT_ENTRA_ID_ISSUER (unset here).
+        orgVouched: true,
       },
       // No policy passed: the tenant one (fail closed).
       { type: 'oidc', name: 'Okta', issuer: 'https://acme.okta.com', clientId: 'o-id', clientSecret: 'o-secret-value', hostPolicy: { allowPrivate: false } },
@@ -340,6 +405,20 @@ describe('configLoginProviders', () => {
     ]);
     const built = buildProviders(providers, ['acme.com']) as unknown as { id: string; options?: { clientSecret?: string }; clientSecret?: string }[];
     expect(built.map((p) => p.options?.clientSecret ?? p.clientSecret)).toEqual(['g-secret-value', 'e-secret-value', 'o-secret-value']);
+  });
+
+  it("marks an oidc or Entra method orgVouched unless its issuer is the deployment's, and never Google", async () => {
+    const env = { ...PROD, AUTH_MICROSOFT_ENTRA_ID_ISSUER: 'https://login.microsoftonline.com/tenant-guid/v2.0/' };
+    const other: AuthProvider = { ...oidc, issuer: 'https://idp.attacker.example', clientSecretRef: 'secret:IDP' };
+    const { providers } = await configLoginProviders([google, entra, oidc, other], env, async () => 'secret-value');
+    expect(providers.map((p) => [p.type, 'orgVouched' in p && p.orgVouched === true])).toEqual([
+      ['google', false],
+      ['microsoft-entra-id', false],
+      ['oidc', false],
+      ['oidc', true],
+    ]);
+    const { providers: otherTenant } = await configLoginProviders([{ ...entra, tenantId: 'attacker-tenant' }], env, async () => 'secret-value');
+    expect(otherTenant).toEqual([expect.objectContaining({ type: 'microsoft-entra-id', orgVouched: true })]);
   });
 
   it('labels an unnamed OIDC provider "SSO"', async () => {
@@ -457,7 +536,7 @@ describe('configLoginProviders', () => {
 
     it('is offered while an email sender is configured and AUTH_URL fixes its origin', async () => {
       const { providers, warnings } = await configLoginProviders([{ type: 'email-link' }], FIXED, resolve, emailConfigured);
-      expect(providers).toEqual([{ type: 'email-link', origin: 'https://insights.acme.com' }]);
+      expect(providers).toEqual([{ type: 'email-link', origin: 'https://insights.acme.com', orgVouched: true }]);
       expect(warnings).toEqual([]);
       expect(getEnabledProviders(providers)).toEqual([{ id: 'email-link', name: 'Email' }]);
     });
@@ -486,7 +565,7 @@ describe('configLoginProviders', () => {
 
     it('takes its origin from NEXTAUTH_URL when AUTH_URL is unset, as next-auth does', async () => {
       const { providers } = await configLoginProviders([{ type: 'email-link' }], { ...PROD, NEXTAUTH_URL: 'https://old.acme.com/app' }, resolve, emailConfigured);
-      expect(providers).toEqual([{ type: 'email-link', origin: 'https://old.acme.com' }]);
+      expect(providers).toEqual([{ type: 'email-link', origin: 'https://old.acme.com', orgVouched: true }]);
     });
 
     // Auth.js builds links from a NextRequest, and NextURL serves a loopback IP as localhost.
@@ -496,7 +575,7 @@ describe('configLoginProviders', () => {
       ['https://127.0.0.2', 'https://localhost'],
     ])('takes a loopback AUTH_URL (%s) as the localhost origin links start at', async (authUrl, origin) => {
       const { providers } = await configLoginProviders([{ type: 'email-link' }], { ...PROD, AUTH_URL: authUrl }, resolve, emailConfigured);
-      expect(providers).toEqual([{ type: 'email-link', origin }]);
+      expect(providers).toEqual([{ type: 'email-link', origin, orgVouched: true }]);
     });
 
     it('asks about email only when the config lists email-link', async () => {

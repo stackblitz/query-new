@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { recordUserAuditEvent } from '@/lib/audit';
+import { isActingAsSomeoneElse } from '@/lib/auth/acting-as';
 import { getAuthenticatedUser } from '@/lib/db/helpers';
 import { resolveOrgId } from '@/lib/orgs/context';
 import { db } from '@/lib/db';
@@ -69,6 +70,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (body.visibility !== undefined) {
     if (!canManage(role)) return NextResponse.json({ error: 'Only the owner can change visibility' }, { status: 403 });
     if (!['private', 'org'].includes(body.visibility)) return NextResponse.json({ error: 'Invalid visibility' }, { status: 400 });
+    // Sharing with the org would outlive the impersonation; making it private only takes access away.
+    if (body.visibility === 'org' && isActingAsSomeoneElse(user)) {
+      return NextResponse.json({ error: 'Decks cannot be shared while acting as another user' }, { status: 403 });
+    }
     patch.visibility = body.visibility;
   }
   await db.update(decks).set(patch).where(and(eq(decks.id, id), eq(decks.orgId, orgId)));

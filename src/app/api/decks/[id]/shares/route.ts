@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { insertUserAuditEvent, recordUserAuditEvent } from '@/lib/audit';
+import { isActingAsSomeoneElse } from '@/lib/auth/acting-as';
 import { getAuthenticatedUser } from '@/lib/db/helpers';
 import { resolveOrgId } from '@/lib/orgs/context';
 import { db } from '@/lib/db';
@@ -33,6 +34,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params;
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  // The share would outlive the impersonation: the admin could share the deck with themselves.
+  if (isActingAsSomeoneElse(user)) {
+    return NextResponse.json({ error: 'Decks cannot be shared while acting as another user' }, { status: 403 });
+  }
   const orgId = await ownerGate(id, user);
   if (!orgId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   const { email, role } = await req.json().catch(() => ({})) as { email?: string; role?: string };

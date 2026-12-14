@@ -95,6 +95,21 @@ describe('takeEmailLinkRequest', () => {
     expect(takeEmailLinkRequest('bob@acme.com', null, 15 * MIN)).toBe(true);
   });
 
+  // Gmail delivers b.o.b@, bob+x@ and bob@googlemail.com to bob@gmail.com: a
+  // fresh budget per spelling would let one inbox be flooded.
+  it('counts every spelling of one Gmail inbox against one budget', () => {
+    const spellings = ['bob@gmail.com', 'b.ob@gmail.com', 'B.O.B@Gmail.com', 'bob+1@gmail.com', 'b.o.b+x@googlemail.com'];
+    for (let i = 0; i < EMAIL_LINK_REQUESTS_PER_EMAIL; i++) expect(takeEmailLinkRequest(spellings[i], null, 0)).toBe(true);
+    expect(takeEmailLinkRequest('bo.b@gmail.com', null, 0)).toBe(false);
+    expect(takeEmailLinkRequest('alice@gmail.com', null, 0)).toBe(true);
+  });
+
+  it('drops a +tag on any domain, but keeps dots where they name another mailbox', () => {
+    for (let i = 0; i < EMAIL_LINK_REQUESTS_PER_EMAIL; i++) expect(takeEmailLinkRequest(`bob+${i}@acme.com`, null, 0)).toBe(true);
+    expect(takeEmailLinkRequest('bob@acme.com', null, 0)).toBe(false);
+    expect(takeEmailLinkRequest('b.ob@acme.com', null, 0)).toBe(true);
+  });
+
   it('counts an address the same whether or not it may sign in', () => {
     // Nothing here looks at the domain: refusal must not tell the two apart.
     for (const email of ['bob@acme.com', 'mallory@evil.com']) {

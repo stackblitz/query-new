@@ -160,6 +160,9 @@ export async function PATCH(
   if (isActingAsSomeoneElse(user) && body.is_public === true) {
     return NextResponse.json({ error: 'Dashboards cannot be made public while acting as another user' }, { status: 403 });
   }
+  if (isActingAsSomeoneElse(user) && body.org_can_edit === true) {
+    return NextResponse.json({ error: 'Dashboards cannot be shared while acting as another user' }, { status: 403 });
+  }
 
   const [dashboard] = await db
     .select()

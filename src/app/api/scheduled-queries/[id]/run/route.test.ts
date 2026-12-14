@@ -65,7 +65,8 @@ const busyLock = async (_pool: unknown, _name: string, _fn: () => Promise<unknow
   return { acquired: false };
 };
 const withAdvisoryLock = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/scheduler/check-admission', () => ({ withCheckAdmission: (orgId: string, checkId: string, fn: () => Promise<unknown>, onResult?: (acquired: boolean) => void) => withAdvisoryLock(orgId, `scheduler:check:${checkId}`, fn, onResult) }));
+const withCheckAdmission = vi.hoisted(() => vi.fn((orgId: string, _ownerId: string, checkId: string, fn: () => Promise<unknown>, onResult?: (acquired: boolean) => void) => withAdvisoryLock(orgId, `scheduler:check:${checkId}`, fn, onResult)));
+vi.mock('@/lib/scheduler/check-admission', () => ({ withCheckAdmission }));
 vi.mock('@/lib/slack/send-run-result', () => ({ sendRunToSlack: vi.fn(async () => undefined) }));
 // The deployment org's sign-in policy, unreadable here: ORG_ID is another org.
 const getAuthSettings = vi.hoisted(() => vi.fn(async (_orgId: string): Promise<never> => { throw new Error('Sign-in settings unavailable'); }));
@@ -84,6 +85,7 @@ beforeEach(() => {
   selectParams = [];
   joinParams = [];
   executeCheck.mockClear();
+  withCheckAdmission.mockClear();
   withAdvisoryLock.mockReset().mockImplementation(takeLock);
 });
 
@@ -101,6 +103,8 @@ describe('POST /api/scheduled-queries/[id]/run', () => {
     selects = [[{ id: SQ_ID }], [{ id: USER_ID }], [{ id: CHECK_A }]];
     expect((await run()).status).toBe(409);
     expect(withAdvisoryLock).toHaveBeenCalledWith(ORG_ID, `scheduler:check:${CHECK_A}`, expect.any(Function), expect.any(Function));
+    // Counted against the schedule's owner, the caller, across their orgs.
+    expect(withCheckAdmission).toHaveBeenCalledWith(ORG_ID, USER_ID, CHECK_A, expect.any(Function), expect.any(Function));
     expect(executeCheck).not.toHaveBeenCalled();
   });
 

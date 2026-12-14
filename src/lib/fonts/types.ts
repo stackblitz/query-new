@@ -28,6 +28,9 @@ export function isFontStyle(value: unknown): value is FontStyle {
 /** Hard cap on a single upload. Variable TTFs are typically 100–400 KB. */
 export const MAX_FONT_BYTES = 5 * 1024 * 1024;
 
+/** Fonts per org: any member may upload, so without a cap one could fill the database 5 MB at a time. */
+export const MAX_FONTS_PER_ORG = 50;
+
 export const MAX_FAMILY_NAME_LENGTH = 80;
 
 /** One uploaded face, as returned by `GET /api/fonts` (no binary). */
