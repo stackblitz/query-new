@@ -25,6 +25,15 @@ describe('paper Markdown', () => {
     expect(summaryOf('Rows &lt; 10 &amp; <i>fast</i>')).toBe('Rows < 10 & fast');
   });
 
+  // escapeText writes "<" as is, so a summary's comparison comes back through stripTags on every round trip.
+  it('keeps a "<" that starts no tag in a toggle summary, through a round trip', () => {
+    for (const summary of ['p < 0.05', 'amount <= 100', "status <> 'void'", 'Revenue < $1M']) {
+      const md = paperToMarkdown(roundTrip(`<details><summary>${summary}</summary>\n\nBody.\n\n</details>`));
+      expect(md).toBe(`<details>\n<summary>${summary}</summary>\n\nBody.\n\n</details>`);
+      expect(markdownToBlocks(md)[0].content![0].content?.[0].text).toBe(summary);
+    }
+  });
+
   // Code takes no other mark: a paste of it with one failed check() and landed as raw Markdown, and the server stored it.
   it('gives inline code its code mark alone, inside bold or a link', () => {
     const marksOf = (md: string) => markdownToBlocks(md)[0].content!.find((t) => t.text === 'x')!.marks;

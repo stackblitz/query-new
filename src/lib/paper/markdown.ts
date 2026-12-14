@@ -326,12 +326,13 @@ const SUMMARY_RE = /<summary\b[^>]*>([\s\S]*?)<\/summary>/i;
 
 const ENTITIES: Record<string, string> = { '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>' };
 
-// Drops tags, then any "<" left over: one pass leaves "<script>" of "<<b>script>". A literal "<" in the
-// text is "&lt;", decoded after. Entities in one pass: decoding &amp; before &lt; would turn "&amp;lt;" into "<".
+// Drops tags, then any "<" that would still start one: one pass leaves "<script>" of "<<b>script>". A "<"
+// before a space, "=" or ">" is text ("p < 0.05", "<=", "<>"; escapeText writes "<" as is), so it stays.
+// Entities in one pass: decoding &amp; before &lt; would turn "&amp;lt;" into "<".
 function stripTags(html: string): string {
   return html
-    .replace(/<[^<>]*>/g, '')
-    .replace(/</g, '')
+    .replace(/<[^<>]+>/g, '')
+    .replace(/<(?=[A-Za-z/!?])/g, '')
     .replace(/&(?:nbsp|amp|lt|gt);/g, (entity) => ENTITIES[entity])
     .trim();
 }

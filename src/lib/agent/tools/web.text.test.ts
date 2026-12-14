@@ -4,14 +4,15 @@ import { expectLinearTime } from '@/test-utils/timing';
 
 // The User-Agent names the org's product; keep the DB out of these tests.
 vi.mock('@/lib/org-config/get-branding', () => ({ getBranding: async () => DEFAULT_BRANDING }));
-const page = vi.hoisted(() => ({ body: '' }));
-vi.mock('./safe-fetch', () => ({ safeFetchText: async () => ({ status: 200, contentType: 'text/html; charset=utf-8', body: page.body }) }));
+const page = vi.hoisted(() => ({ body: '', contentType: 'text/html; charset=utf-8' }));
+vi.mock('./safe-fetch', () => ({ safeFetchText: async () => ({ status: 200, contentType: page.contentType, body: page.body }) }));
 
 const { executeFetchUrl, pageText } = await import('./web');
 
 /** The readable text fetch_url gives the model for a page. */
-async function textOf(html: string): Promise<string> {
+async function textOf(html: string, contentType = 'text/html; charset=utf-8'): Promise<string> {
   page.body = html;
+  page.contentType = contentType;
   const result = await executeFetchUrl({ url: 'https://example.com/', extract: 'text' }, 'org-a');
   if (result.type !== 'data') throw new Error(result.error);
   return (result.data as { text: string }).text;
@@ -28,6 +29,18 @@ describe('executeFetchUrl text', () => {
   it('keeps script and style text out when it mentions a longer end tag', async () => {
     expect(await textOf('<script>const e = "</script-template>"; doStuff();</script><p>Visible</p>')).toBe('Visible');
     expect(await textOf('<style>/* </style-example> */ p { color: red }</style><p>Visible</p>')).toBe('Visible');
+  });
+
+  // A block's content is raw text: "<script>" inside CSS doesn't open a script that runs to the end.
+  it('reads blocks in document order, each closed only by its own end tag', async () => {
+    expect(await textOf('<style>/* <script> */</style><p>Visible</p>')).toBe('Visible');
+    expect(await textOf('<script>const css = "<style>";</script><p>Visible</p>')).toBe('Visible');
+  });
+
+  it('keeps a plain-text page whole, tag-like words included', async () => {
+    expect(await textOf('Put overrides in a <style> block.\n\nSection 2: pricing is $10.', 'text/plain; charset=utf-8')).toBe(
+      'Put overrides in a <style> block. Section 2: pricing is $10.',
+    );
   });
 
   it('drops an unclosed script to the end of the page, as a browser does', async () => {

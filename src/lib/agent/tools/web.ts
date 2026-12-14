@@ -53,6 +53,7 @@ export async function executeFetchUrl(
   }
 
   let html: string;
+  let isHtml: boolean;
   try {
     const page = await safeFetchText(url, {
       headers: {
@@ -75,6 +76,7 @@ export async function executeFetchUrl(
     }
 
     html = page.body;
+    isHtml = contentType.includes('html');
   } catch (err) {
     return {
       type: 'error',
@@ -120,21 +122,28 @@ export async function executeFetchUrl(
     return { type: 'data', data: { url, links: unique, count: unique.length } };
   }
 
-  // Default: clean text
-  const text = pageText(html);
+  // Default: clean text. A text/plain page (a raw README) holds no tags: "<style>" there is prose.
+  const text = isHtml ? pageText(html) : html.replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT_CHARS);
   return { type: 'data', data: { url, text, truncated: html.length > MAX_TEXT_CHARS } };
 }
 
+const BLOCK_OPEN = /<(script|style)(?=[\s/>])/gi;
+const BLOCK_CLOSE: Record<string, RegExp> = {
+  script: /<\/script(?=[\s/>])[^<>]*>/gi,
+  style: /<\/style(?=[\s/>])[^<>]*>/gi,
+};
+
 /**
- * Drops every <tag>…</tag> block in one forward pass. A regex such as
- * /<script[\s\S]*?<\/script\b[^>]*>/ restarts its scan at each "<script", so a
- * hostile page full of unclosed ones takes cubic time. As in HTML, the end tag's
- * name must end at whitespace, "/" or ">" ("</script-template>" inside a string
- * doesn't close the script), and an unclosed block runs to the end of the page.
+ * Drops every script and style block in one forward pass, in document order. A
+ * regex such as /<script[\s\S]*?<\/script\b[^>]*>/ restarts its scan at each
+ * "<script", so a hostile page full of unclosed ones takes cubic time. As in
+ * HTML, a block's content is raw text closed only by its own end tag, whose name
+ * must end at whitespace, "/" or ">": "<script>" inside CSS doesn't open a script,
+ * and "</script-template>" inside a string doesn't close one. An unclosed block
+ * runs to the end of the page.
  */
-function dropBlocks(html: string, tag: 'script' | 'style'): string {
-  const open = new RegExp(`<${tag}(?=[\\s/>])`, 'gi');
-  const close = new RegExp(`</${tag}(?=[\\s/>])[^<>]*>`, 'gi');
+function dropBlocks(html: string): string {
+  const open = new RegExp(BLOCK_OPEN);
   let out = '';
   let pos = 0;
   for (;;) {
@@ -142,6 +151,7 @@ function dropBlocks(html: string, tag: 'script' | 'style'): string {
     const start = open.exec(html);
     if (!start) return out + html.slice(pos);
     out += html.slice(pos, start.index) + ' ';
+    const close = new RegExp(BLOCK_CLOSE[start[1].toLowerCase()]);
     close.lastIndex = start.index + start[0].length;
     const end = close.exec(html);
     if (!end) return out;
@@ -151,7 +161,7 @@ function dropBlocks(html: string, tag: 'script' | 'style'): string {
 
 /** The readable text of a page, as fetch_url gives it to the model. */
 export function pageText(html: string): string {
-  return dropBlocks(dropBlocks(html, 'script'), 'style')
+  return dropBlocks(html)
     // Strip remaining tags. A tag holds no "<", so each match stops at the next one: with [^>]+ a page of
     // "<" and no ">" rescanned to its end from every "<".
     .replace(/<[^<>]+>/g, ' ')
