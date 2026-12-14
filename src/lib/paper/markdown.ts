@@ -327,13 +327,15 @@ const SUMMARY_RE = /<summary\b[^>]*>([\s\S]*?)<\/summary>/i;
 const ENTITIES: Record<string, string> = { '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>' };
 
 // Drops tags, then any run of "<" that would still start one, in one pass each: tag stripping leaves
-// "<script>" of "<<b>script>", and a whole run goes so "<<scriptx" leaves no "<s" (a loop would be
-// quadratic in nesting). A "<" before a space, "=" or ">" is text ("p < 0.05", "<=", "<>"; escapeText
-// writes "<" as is), so it stays. Entities in one pass: decoding &amp; before &lt; would turn "&amp;lt;" into "<".
+// "<script>" of "<<b>script>", and a whole run goes so "<<scriptx" leaves no "<s". Each run is matched
+// once, whatever follows it: a lookahead after "<+" backtracks through a long run, and a loop over
+// passes is quadratic in nesting. A "<" before a space, "=" or ">" is text ("p < 0.05", "<=", "<>";
+// escapeText writes "<" as is), so it stays. Entities in one pass: decoding &amp; before &lt; would turn
+// "&amp;lt;" into "<".
 function stripTags(html: string): string {
   return html
     .replace(/<[^<>]+>/g, '')
-    .replace(/<+(?=[A-Za-z/!?])/g, '')
+    .replace(/(<+)([A-Za-z/!?]?)/g, (_run, lt: string, next: string) => next || lt)
     .replace(/&(?:nbsp|amp|lt|gt);/g, (entity) => ENTITIES[entity])
     .trim();
 }

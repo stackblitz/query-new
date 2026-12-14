@@ -28,9 +28,13 @@ describe('paper Markdown', () => {
     expect(summaryOf('a < b <c> d > e')).toBe('a < b  d > e');
   });
 
-  it('strips tags from a deeply nested summary in linear time', () => {
+  it.each([
+    ['deeply nested', (n: number) => `${'<1'.repeat(n)}${'>'.repeat(n)}`],
+    ['a long run of "<" before text', (n: number) => `${'<'.repeat(n)} x`],
+    ['a long run of "<" before a tag start', (n: number) => `${'<'.repeat(n)}x`],
+  ])('strips tags from a %s summary in linear time', (_name, summary) => {
     expectLinearTime((n) => {
-      const md = `<details><summary>${'<1'.repeat(n)}${'>'.repeat(n)}</summary>\n\nBody.\n\n</details>`;
+      const md = `<details><summary>${summary(n)}</summary>\n\nBody.\n\n</details>`;
       return () => markdownToBlocks(md);
     }, 200);
   });
