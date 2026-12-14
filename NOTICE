@@ -1,0 +1,30 @@
+query.new
+Copyright (c) 2026 StackBlitz, Inc.
+Licensed under the MIT License (see LICENSE).
+
+query.new, Query and the Query logos are trademarks of StackBlitz, Inc. The
+MIT License covers this repository's code; it grants no rights to these marks.
+
+This repository depends on third-party software, installed from npm under its
+own license (see each package's license file in node_modules). Most is MIT,
+Apache-2.0, ISC or BSD. The ones with other terms worth knowing:
+
+- libvips (LGPL-3.0-or-later), through sharp's prebuilt @img/sharp-libvips-*
+  packages. It is dynamically linked and unmodified; its source is at
+  https://github.com/libvips/libvips.
+- Pyodide (MPL-2.0), the Python runtime for analysis scripts. Used unmodified;
+  source at https://github.com/pyodide/pyodide.
+- DOMPurify (MPL-2.0 OR Apache-2.0), used under Apache-2.0.
+- caniuse-lite (CC-BY-4.0), browser support data by Alexis Deveria and the
+  caniuse.com contributors, https://caniuse.com.
+- argparse (Python-2.0); big-integer and fast-sha256 (Unlicense);
+  railroad-diagrams (CC0-1.0); rgbcolor (MIT).
+- simple-lru-cache (MIT): its package.json declares no license; its LICENSE
+  file is MIT, Copyright (c) 2013 Mercadolibre.com.
+
+Fonts: Geist and Geist Mono (SIL Open Font License 1.1), served through
+next/font and, in the WebContainer app template, @fontsource-variable.
+
+The chat input's autocomplete model (public/ghost-typer/model.bin) is compiled
+from third-party datasets; their credits and licenses are in
+src/lib/ghost-typer/README.md.

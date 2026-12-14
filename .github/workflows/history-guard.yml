@@ -1,0 +1,32 @@
+# Tripwire: fails loudly if any pushed ref or PR carries history that doesn't
+# start at this repository's single public root commit (vars.PUBLIC_ROOT).
+# Detection only: a pushed commit is already public. Prevention is the rulesets.
+name: history-guard
+
+on:
+  push:
+    branches: ['**']
+    tags: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  roots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Every commit descends from the public root only
+        env:
+          PUBLIC_ROOT: ${{ vars.PUBLIC_ROOT }}
+        run: |
+          test -n "$PUBLIC_ROOT" || { echo "::error::vars.PUBLIC_ROOT is not set"; exit 1; }
+          roots=$(git rev-list --max-parents=0 HEAD)
+          if [ "$roots" != "$PUBLIC_ROOT" ]; then
+            echo "::error::Unexpected root commit(s): $roots. Delete this ref now and follow the leak runbook."
+            exit 1
+          fi

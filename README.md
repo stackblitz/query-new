@@ -249,4 +249,8 @@ The app's icon set (180 icons drawn from the Q's construction) is in
 
 [MIT](LICENSE). The chat input's autocomplete model is compiled from
 third-party datasets; their credits and licenses are in
-[src/lib/ghost-typer/README.md](src/lib/ghost-typer/README.md).
+[src/lib/ghost-typer/README.md](src/lib/ghost-typer/README.md). Third-party
+software with notable license terms is listed in [NOTICE](NOTICE).
+
+query.new, Query and the Query logos are trademarks of StackBlitz, Inc. The MIT
+License covers the code; it grants no rights to these marks.
