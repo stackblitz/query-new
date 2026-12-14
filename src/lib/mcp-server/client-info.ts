@@ -10,8 +10,8 @@ import { positiveIntEnv } from './env';
  * ## Whether to trust either
  *
  * Only when the deployment says a proxy overwrites them on every request:
- * `TRUST_CLIENT_IP_HEADERS=true` (the self-host compose file and our
- * Kubernetes env set it). Otherwise both are whatever the caller sent, and
+ * `TRUST_CLIENT_IP_HEADERS=true`. The self-host compose file sets it; set it in
+ * any deployment behind a proxy that overwrites both. Otherwise both are whatever the caller sent, and
  * there is nothing better to fall back on: Next gives route handlers no socket
  * address, and fills `X-Forwarded-For` from the socket only when the request
  * has none, so a forged one survives. The answer is then null, as in dev, not

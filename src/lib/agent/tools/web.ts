@@ -121,18 +121,44 @@ export async function executeFetchUrl(
   }
 
   // Default: clean text
-  const text = html
-    // Remove script and style blocks entirely; an end tag may hold spaces or attributes ("</script >").
-    .replace(/<script[\s\S]*?<\/script\b[^>]*>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style\b[^>]*>/gi, ' ')
-    // Strip remaining tags
-    .replace(/<[^>]+>/g, ' ')
+  const text = pageText(html);
+  return { type: 'data', data: { url, text, truncated: html.length > MAX_TEXT_CHARS } };
+}
+
+/**
+ * Drops every <tag>…</tag> block in one forward pass. A regex such as
+ * /<script[\s\S]*?<\/script\b[^>]*>/ restarts its scan at each "<script", so a
+ * hostile page full of unclosed ones takes cubic time. As in HTML, the end tag's
+ * name must end at whitespace, "/" or ">" ("</script-template>" inside a string
+ * doesn't close the script), and an unclosed block runs to the end of the page.
+ */
+function dropBlocks(html: string, tag: 'script' | 'style'): string {
+  const open = new RegExp(`<${tag}(?=[\\s/>])`, 'gi');
+  const close = new RegExp(`</${tag}(?=[\\s/>])[^<>]*>`, 'gi');
+  let out = '';
+  let pos = 0;
+  for (;;) {
+    open.lastIndex = pos;
+    const start = open.exec(html);
+    if (!start) return out + html.slice(pos);
+    out += html.slice(pos, start.index) + ' ';
+    close.lastIndex = start.index + start[0].length;
+    const end = close.exec(html);
+    if (!end) return out;
+    pos = end.index + end[0].length;
+  }
+}
+
+/** The readable text of a page, as fetch_url gives it to the model. */
+export function pageText(html: string): string {
+  return dropBlocks(dropBlocks(html, 'script'), 'style')
+    // Strip remaining tags. A tag holds no "<", so each match stops at the next one: with [^>]+ a page of
+    // "<" and no ">" rescanned to its end from every "<".
+    .replace(/<[^<>]+>/g, ' ')
     // Decode common HTML entities, in one pass: &amp; first would turn the text "&amp;lt;" into "<".
     .replace(/&(?:amp|lt|gt|nbsp|quot|#39);/g, (entity) => ENTITIES[entity])
     // Collapse whitespace
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, MAX_TEXT_CHARS);
-
-  return { type: 'data', data: { url, text, truncated: html.length > MAX_TEXT_CHARS } };
 }

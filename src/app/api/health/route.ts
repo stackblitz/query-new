@@ -95,7 +95,7 @@ let warehouseCache: { fingerprint: string | null; result: WarehouseResult; at: n
 // cache is only filled after login), and all but one connection leak.
 let warehouseInFlight: { fingerprint: string; promise: Promise<WarehouseResult> } | null = null;
 
-// One import shared by the warehouse check and the admin's connections, which run at once: Vitest 4's
+// One import shared by the warehouse check and the admin's connections, which run at once: Vitest's
 // module mocks hand all but the first of concurrent imports of a module the real one (route.test.ts).
 let connectionsImport: Promise<typeof import('@/lib/warehouse/connections')> | null = null;
 function connectionsModule() {
