@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
 /**
- * Bookmarking someone else's app into My Apps (DAT-1669), for its card and its
+ * Bookmarking someone else's app into My Apps, for its card and its
  * header alike. Flips at once and flips back if the request fails. Adding one
  * says where it went, the step that was missing: the app is kept, but nothing
  * said My Apps is where to find it.

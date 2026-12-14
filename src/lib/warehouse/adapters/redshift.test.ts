@@ -365,7 +365,7 @@ describe('runQuery', () => {
     expect(result.usage.durationMs).toBeGreaterThanOrEqual(0);
   });
 
-  // DAT-1675: the session-level SET outlasts the call, so the user's own value is read once, before the first one.
+  // The session-level SET outlasts the call, so the user's own value is read once, before the first one.
   it.each([
     ['a lower one the user set wins', '5s', 5_000],
     ['a higher one is lowered to the call', '1h', 10_000],
@@ -537,7 +537,7 @@ describe('runQuery', () => {
       const error = await client.runQuery('SELECT 1', RUN).catch((e: unknown) => e);
       expect((error as Error).message).toBe('Query execution failed: relation mentions [redacted] (hint: check it)');
       expect(adapter.errorCode(error)).toBe(`SQLSTATE ${code}`);
-      // What query history records for it (DAT-1944): the client's own code.
+      // What query history records for it: the client's own code.
       expect(client.errorCode(error)).toBe(`SQLSTATE ${code}`);
       expect(adapter.isInputError(error)).toBe(input);
     }
@@ -610,7 +610,7 @@ describe('timeout and cancel', () => {
     await vi.waitFor(() => expect(clients[1]?.sent).toEqual([{ text: 'SELECT pg_cancel_backend($1)', values: [4242] }]));
   });
 
-  // DAT-1675 with DAT-1676: a catalog lookup's 'metadata' deadline is set on the server too, never above the user's own.
+  // A catalog lookup's 'metadata' deadline is set on the server too, never above the user's own.
   it.each([
     ['a lower one the user set wins', '7s', 7_000],
     ['a higher one is lowered to the deadline', '1h', QUERY_DEADLINES_MS.metadata],
@@ -859,7 +859,7 @@ describe('describeTable', () => {
       { schema: 'analytics', name: "fct_orders' OR '1'='1" },
     ]) {
       await expect(client.describeTable(table)).rejects.toThrow(`Table ${table.schema}.${table.name} not found (or not visible to this user)`);
-      // Our words naming only what it was given: the agent tool passes it on as it is (DAT-1826).
+      // Our words naming only what it was given: the agent tool passes it on as it is.
       await expect(client.describeTable(table)).rejects.toBeInstanceOf(ObjectNameError);
     }
     // Names only ever travel as bound values.
@@ -982,13 +982,13 @@ describe('test connection', () => {
     expect(clients).toHaveLength(0);
   });
 
-  // Behind the check above: the client config openSession builds (pgClientConfig) never lets pg fill a missing password from the app server (DAT-1622).
+  // Behind the check above: the client config openSession builds (pgClientConfig) never lets pg fill a missing password from the app server.
   it.each(['PGPASSWORD', '~/.pgpass'] as const)("sends an empty password, never the server's %s, when the config has none", async (ambient) => {
     const config = pgClientConfig({ host: HOST, port: 5439, database: 'dev', user: 'qn_reader', password: '', ssl: { mode: 'disable' }, connectTimeoutMs: 1000 });
     expect(await passwordsSent(pg.Client, config, ambient)).toEqual(['']);
   });
 
-  // Nor a user or database from PGUSER / PGDATABASE or the OS user (DAT-1624): the config openSession builds names the settings' own.
+  // Nor a user or database from PGUSER / PGDATABASE or the OS user: the config openSession builds names the settings' own.
   it("names the settings' user and database, never the server's PGUSER / PGDATABASE", async () => {
     vi.stubEnv('PGUSER', AMBIENT_IDENTITY.PGUSER);
     vi.stubEnv('PGDATABASE', AMBIENT_IDENTITY.PGDATABASE);

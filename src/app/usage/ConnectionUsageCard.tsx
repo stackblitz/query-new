@@ -3,7 +3,7 @@ import type { ConnectionUsageRow } from '@/lib/warehouse/connection-usage';
 import { formatQueryBytes, formatQuerySeconds } from '@/lib/warehouse/usage-format';
 
 /**
- * Warehouse usage per connection over the last 30 days (W.11, W.12; DAT-1960):
+ * Warehouse usage per connection over the last 30 days (W.11, W.12):
  * queries, query time and bytes, the last only from engines that report them.
  * Read-only; null when it couldn't be read.
  */

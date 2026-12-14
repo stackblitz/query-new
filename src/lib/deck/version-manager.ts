@@ -85,7 +85,7 @@ export async function restoreDeckVersion(
 ): Promise<{ activeVersionId: string; safetyVersionId: string | null } | null> {
   return db.transaction(async (tx) => {
     // Through the deck, by org: deck_versions has no org_id and the slide and asset writes below go by deck id
-    // alone, so a deck in another org must stop here, not just miss the org-filtered decks update (DAT-1940).
+    // alone, so a deck in another org must stop here, not just miss the org-filtered decks update.
     const [target] = await tx.select({ snapshot: deckVersions.snapshot }).from(deckVersions)
       .innerJoin(decks, eq(decks.id, deckVersions.deckId))
       .where(and(eq(deckVersions.id, targetVersionId), eq(deckVersions.deckId, deckId), eq(decks.orgId, orgId)));

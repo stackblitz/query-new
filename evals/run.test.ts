@@ -255,7 +255,7 @@ describe('formatAlert', () => {
   });
 });
 
-// The real wrapper, running real vitest against a config that fails to load (DAT-1533's shape),
+// The real wrapper, running real vitest against a config that fails to load,
 // with a local server standing in for Slack.
 describe('evals/run.mjs', () => {
   let server: Server;

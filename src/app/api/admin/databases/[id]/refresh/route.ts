@@ -11,8 +11,8 @@ import { admitConnectionTest, endConnectionTest } from '@/lib/warehouse/test-lim
 import type { TableInfo } from '@/lib/warehouse/types';
 import { refused, storedConnections } from '../../shared';
 
-// POST: Settings → Databases → a connection's Data tab, "Refresh" (W.10,
-// DAT-1665): lists the tables the saved connection may answer from (its
+// POST: Settings → Databases → a connection's Data tab, "Refresh" (W.10):
+// lists the tables the saved connection may answer from (its
 // adapter's listTables, inside its configured schemas or datasets), records
 // the refresh in connection_state with how many tables it found (the list's
 // table count), and returns them by schema for the schema browser. Signs in to

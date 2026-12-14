@@ -2,7 +2,7 @@
 // (tool-activity.ts) and the eval config chain (relative imports only, see
 // evals/harness/evals-config-load.test.ts) both read this module.
 
-/** The agent's SQL tool (DAT-1606: was query_snowflake). */
+/** The agent's SQL tool (was query_snowflake). */
 export const RUN_SQL_TOOL = 'run_sql';
 
 /**

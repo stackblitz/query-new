@@ -95,7 +95,7 @@ describe('RootLayout', () => {
     expect(elements(providers[0].props.children as ReactNode).some((el) => el.type === 'main')).toBe(true);
   });
 
-  it('hands the capabilities of QN_MODE to client components, server when unset (DAT-2091)', async () => {
+  it('hands the capabilities of QN_MODE to client components, server when unset', async () => {
     const providers = (all: ReactElement<Record<string, unknown>>[]) => all.filter((el) => el.type === CapabilitiesProvider);
     const unset = providers(elements(await RootLayout({ children: createElement('main') })));
     expect(unset).toHaveLength(1);
@@ -119,8 +119,8 @@ describe('RootLayout', () => {
   });
 
   // NoOrgFrame shows its welcome page for every path but a paper's, which it
-  // reads as signed out (DAT-1873; NoOrgFrame.test.tsx).
-  it('leaves an account in no org to NoOrgFrame, with no history panel or admin banner (DAT-1371)', async () => {
+  // reads as signed out (NoOrgFrame.test.tsx).
+  it('leaves an account in no org to NoOrgFrame, with no history panel or admin banner', async () => {
     vi.stubEnv('MULTI_TENANT', 'true');
     user = { id: 'p-1', email: 'new@gmail.com' };
     inNoOrg = true;

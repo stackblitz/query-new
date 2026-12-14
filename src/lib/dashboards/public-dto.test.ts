@@ -102,7 +102,7 @@ describe('toPublicDashboardWidget', () => {
     expect(toPublicDashboardWidget({ ...widget, query: null, data_source: null }).has_query).toBe(false);
   });
 
-  // DAT-1692: the SQL refresh runs, data_source first (widgetSqlSource).
+  // The SQL refresh runs, data_source first (widgetSqlSource).
   it("flags SQL that lives only in the widget's data source", () => {
     expect(toPublicDashboardWidget({ ...widget, query: null, data_source: { kind: 'sql', connectionId: 'finance', query: SQL } }).has_query).toBe(true);
   });

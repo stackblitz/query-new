@@ -189,8 +189,8 @@ const SHOW_MAX_ROWS = 10_000;
 const SHOW_MAX_PAGES = 5;
 
 /**
- * SHOW OBJECTS over the scope, every row of it where that can be read
- * (DAT-1938). A SHOW returns at most SHOW_MAX_ROWS rows and silently drops the
+ * SHOW OBJECTS over the scope, every row of it where that can be read.
+ * A SHOW returns at most SHOW_MAX_ROWS rows and silently drops the
  * rest, so a schema's listing that fills one is read on with
  * `LIMIT 10000 FROM '<last name>'`: SHOW OBJECTS returns a schema's objects in
  * name order, and FROM starts the next page at that name (a repeat of it is

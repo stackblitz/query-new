@@ -100,7 +100,7 @@ function b64(bytes: Uint8Array): string {
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await getAuthenticatedUser();
-  // An account in no org (DAT-1371) reads as signed out: a public paper's public view, or a 404.
+  // An account in no org reads as signed out: a public paper's public view, or a 404.
   const orgId = user ? await resolveOrgId(user).catch(noOrgAsNull) : null;
   const loaded = await loadPaperAccess(id, user, orgId);
   if (!loaded) return new Response(JSON.stringify({ error: 'Paper not found' }), { status: 404 });
@@ -198,7 +198,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           checking = true;
           // recheckAccess handles its own errors: this catches a hung database, which would otherwise keep the guard set and the stream open till maxDuration.
           // withTimeout only stops waiting; the deadline has the server cancel the statement in flight, so a hung
-          // recheck gives its connection back instead of holding it for the pool's 60 s statement_timeout (DAT-1875).
+          // recheck gives its connection back instead of holding it for the pool's 60 s statement_timeout.
           void withTimeout(withStatementDeadline(ACCESS_RECHECK_TIMEOUT_MS, recheckAccess), ACCESS_RECHECK_TIMEOUT_MS)
             .catch((err) => {
               console.error(`[paper-stream] access recheck failed for ${id}:`, err);
@@ -211,7 +211,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         async function recheckAccess() {
           // loadPaperAccess checks the paper's org against orgId, not that the
           // user is still in it. In the paper's org, streamAccessHolds asks what
-          // a fresh request would (DAT-1836, as the session stream does): a
+          // a fresh request would (as the session stream does): a
           // member removed, disabled or no longer admitted by the sign-in
           // policy, a suspended org, an org switch or an impersonation that no
           // longer holds stops here. Closed without 'revoked' — the reconnect
@@ -219,7 +219,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           // no org (which includes an ended support session): that account stays signed
           // in, and the reconnect to a public paper's read-only public view is
           // silent (provider.ts:563), so the tab would keep the stale editable
-          // paper until its next re-read (which since DAT-1873 gets the public
+          // paper until its next re-read (which now gets the public
           // view or a 404); so a reader who had the org's view is told 'revoked' instead.
           if (user && orgId === paperOrgId) {
             let holds: boolean;

@@ -2,7 +2,7 @@ import dns from 'node:dns';
 import net from 'node:net';
 
 /**
- * Which hosts a connection an org admin configures may reach (DAT-1572), so
+ * Which hosts a connection an org admin configures may reach, so
  * "Test connection" and queries can't probe the network query.new runs in.
  *
  * - "internal" is refused for everyone: loopback, link-local (169.254.169.254,
@@ -15,7 +15,7 @@ import net from 'node:net';
  *   *.internal and single-label names) is refused unless the policy allows it:
  *   in a single-tenant install and for the deployment's own org
  *   (hostPolicyForOrg, src/lib/orgs/platform.ts). Tenants reaching private
- *   networks is DAT-1565.
+ *   networks is future work.
  *
  * Enforced on the resolved addresses, every one of them, not on the name:
  * HostGuard.check before a driver is created, and HostGuard.lookup inside the

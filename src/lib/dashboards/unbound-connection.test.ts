@@ -19,7 +19,7 @@ describe('unboundWidgetConnection', () => {
     expect(unboundWidgetConnection(on(`${UNBOUND_CONNECTION_PREFIX}finance`))).toEqual({ id: 'finance' });
   });
 
-  it("reads DAT-1749's unknown Snowflake default as its marker id, not a connection", () => {
+  it("reads the unknown Snowflake default as its marker id, not a connection", () => {
     expect(unboundWidgetConnection(on('unbound:snowflake:(default)'))).toEqual({ id: UNKNOWN_SNOWFLAKE_DEFAULT, type: 'snowflake' });
   });
 

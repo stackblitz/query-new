@@ -11,7 +11,7 @@ import type { QueryResult, RunQueryOptions } from '@/lib/warehouse/types';
  * POST /api/download/query: run read-only SQL and download it as CSV. Session
  * access, the warehouse and the Snowflake client's runQuery are mocked; its own
  * read-only check, LIMIT and fetch cap are covered in adapters/snowflake.test.ts,
- * and the CSV cells it gives in route.snowflake-cells.test.ts (DAT-1642).
+ * and the CSV cells it gives in route.snowflake-cells.test.ts.
  */
 
 let currentUser: { id: string; email: string } | null = { id: 'u', email: 'u@example.com' };
@@ -25,7 +25,7 @@ vi.mock('@/lib/sessions/access', async (importOriginal) => ({
 const resolveWarehouse = vi.fn();
 // The org check of a posted connection is connection.db.test.ts's: here every id is the org's.
 vi.mock('@/lib/warehouse/adapters/snowflake/resolve', () => ({ resolveWarehouse, resolveConnectionId: async (_orgId: string, id: string) => id, WarehouseConnectionError: class extends Error {} }));
-// SnowflakeClient.runQuery (DAT-1642), called with the pooled connection first.
+// SnowflakeClient.runQuery, called with the pooled connection first.
 const runQuery = vi.fn<(conn: unknown, sql: string, options: RunQueryOptions) => Promise<QueryResult>>();
 vi.mock('@/lib/warehouse/adapters/snowflake', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/warehouse/adapters/snowflake')>()),
@@ -177,7 +177,7 @@ describe('POST /api/download/query', () => {
     expect(logs).toEqual([{ orgId: 'org-1', userId: 'u', actingUserId: null, purpose: 'download', sessionId: 's1', connectionId: 'warehouse' }]);
   });
 
-  // DAT-1628: history records the connection the download ran on.
+  // History records the connection the download ran on.
   it('logs the posted connection the query ran on', async () => {
     await download({ sql: SQL, sessionId: 's1', connectionId: 'finance' });
     expect(resolveWarehouse).toHaveBeenCalledWith(expect.anything(), 'finance', expect.anything(), expect.anything());
@@ -271,7 +271,7 @@ describe('POST /api/download/query', () => {
     expect(await res.json()).toEqual({ error: message });
   });
 
-  // DAT-1718: the same rules as the query routes (queryFailure), for a viewer too.
+  // The same rules as the query routes (queryFailure), for a viewer too.
   it("400s with the SQL's error without the account, host or path it names, to a viewer and any member too", async () => {
     for (const role of ['owner', 'viewer', null] as const) {
       getSessionAccess.mockResolvedValue(access({ role, viewAccess: 'org' }));
@@ -300,7 +300,7 @@ describe('POST /api/download/query', () => {
     expect(await res.json()).toEqual({ error: 'The warehouse could not run the query. Try again later.' });
   });
 
-  // DAT-1558 (W.8); the org check itself is in connection.db.test.ts.
+  // The connection id (W.8); the org check itself is in connection.db.test.ts.
   it('400s a connection id that is not a non-empty string without reading the warehouse', async () => {
     for (const connectionId of [42, '', null]) {
       expect((await download({ sql: SQL, sessionId: 's1', connectionId })).status).toBe(400);
@@ -309,7 +309,7 @@ describe('POST /api/download/query', () => {
   });
 });
 
-// DAT-1645: a download's query is cancelled on the warehouse, not left running there.
+// A download's query is cancelled on the warehouse, not left running there.
 describe('POST /api/download/query: a slow query', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -340,7 +340,7 @@ describe('POST /api/download/query: a slow query', () => {
     expect(QUERY_DEADLINES_MS.download).toBeLessThan(maxDuration * 1000);
   });
 
-  // DAT-1740: the deadline starts before the login, so a slow login and the query together end inside maxDuration.
+  // The deadline starts before the login, so a slow login and the query together end inside maxDuration.
   it("counts a slow login against the query's deadline, and still answers 504 inside maxDuration", async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     const slow = slowQueries();

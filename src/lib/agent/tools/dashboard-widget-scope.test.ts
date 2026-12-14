@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * update/remove_dashboard_widget must only touch widgets on the run's own
- * dashboard, and that dashboard only while it is in the run's org (DAT-2001).
+ * dashboard, and that dashboard only while it is in the run's org.
  * Runs drizzle's real query builder against a client that records each
  * statement and answers `rows`, so the test asserts on the condition that
  * reaches Postgres, not on how it was assembled;

@@ -16,7 +16,7 @@ import { guardResolving } from './__fixtures__/host-guard';
 import { HostRefusedError, TENANT_HOST_POLICY } from './host-policy';
 import { BODY_TIMEOUT_MS, BodyTooLargeError, HEADERS_TIMEOUT_MS, MAX_BODY_BYTES, pinnedFetch } from './pinned-fetch';
 
-// DAT-1719: requests resolve through the given lookup only, so the host
+// Requests resolve through the given lookup only, so the host
 // policy's checked answer is the address connected to.
 
 let server: Server;
@@ -411,7 +411,7 @@ describe('pinnedFetch', () => {
   });
 
   // request.signal follows the caller's only weakly: once the socket is gone a
-  // GC can drop it, and the caller's abort with it (DAT-1741).
+  // GC can drop it, and the caller's abort with it.
   it("listens for the abort on the signal the caller passed, and stops once the body closes", async () => {
     const send = pinnedFetch(loopbackLookup());
     const url = `http://warehouse.test:${port}/echo`;
@@ -429,7 +429,7 @@ describe('pinnedFetch', () => {
   });
 
   // A Request's signal follows the caller's through a controller only that
-  // Request holds; the caller here keeps no reference to it (DAT-1741).
+  // Request holds; the caller here keeps no reference to it.
   it('still aborts on a Request input after a GC, before the answer and while reading the body', async () => {
     const send = pinnedFetch(loopbackLookup());
     const reason = new Error('deadline');
@@ -462,7 +462,7 @@ describe('pinnedFetch', () => {
   });
 
   // A decompression bomb, or the same bytes sent plain: both are capped, by one
-  // limit sized over a legitimate Databricks INLINE result's JSON (DAT-1741).
+  // limit sized over a legitimate Databricks INLINE result's JSON.
   it.each(['gzip', 'identity'])(
     `reads a body of MAX_BODY_BYTES with content-encoding %s, and errors one a byte longer with a BodyTooLargeError`,
     async (encoding) => {
@@ -560,7 +560,7 @@ const CANCELS = {
 
 // The Anthropic and OpenAI SDKs cancel a failed answer's body before each
 // retry. A plain body's first bytes sat in the cap, and Node's adapter
-// enqueued them into the cancelled stream: an uncaught ERR_INVALID_STATE (DAT-1747).
+// enqueued them into the cancelled stream: an uncaught ERR_INVALID_STATE.
 describe('cancelling a pinnedFetch body', () => {
   const send = pinnedFetch(loopbackLookup());
   const url = (path: string, encoding: string) => `http://warehouse.test:${port}${path}${path.includes('?') ? '&' : '?'}encoding=${encoding}`;

@@ -24,7 +24,7 @@ let storedOrgYaml = '';
 let olderOrgYamls: string[] = [];
 const pinUnsetSavedSql = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => {}));
 vi.mock('@/lib/warehouse/pin-unset-saved-sql', () => ({ pinUnsetSavedSql }));
-// Whether the one-time pin of unset saved SQL has committed (DAT-1739).
+// Whether the one-time pin of unset saved SQL has committed.
 const step = vi.hoisted(() => ({ hasRun: true as boolean | Error }));
 vi.mock('@/lib/warehouse/pin-off-snowflake-defaults', () => ({
   unsetSavedSqlFollowsDefault: async () => {
@@ -33,7 +33,7 @@ vi.mock('@/lib/warehouse/pin-off-snowflake-defaults', () => ({
   },
 }));
 
-// The save-time revisit of an org the one-time widget unbind skipped (DAT-1815); unbind-foreign-connections.db.test.ts runs it.
+// The save-time revisit of an org the one-time widget unbind skipped; unbind-foreign-connections.db.test.ts runs it.
 const revisitSkippedOrgOnSave = vi.hoisted(() => vi.fn(async (..._args: unknown[]): Promise<number | null> => null));
 vi.mock('@/lib/dashboards/unbind-foreign-connections', () => ({ revisitSkippedOrgOnSave }));
 
@@ -120,7 +120,7 @@ describe("saving another org's config", () => {
   });
 });
 
-describe("reference SQL on the deployment org's env connection (DAT-1721)", () => {
+describe("reference SQL on the deployment org's env connection", () => {
   const evalsYaml = (sql: string) =>
     `cases:\n  - id: c1\n    question: How many?\n    expect:\n      kpis:\n        - name: N\n          column: N\n          referenceSql: ${JSON.stringify(sql)}\n          connection: warehouse\n`;
 
@@ -149,13 +149,13 @@ describe("reference SQL on the deployment org's env connection (DAT-1721)", () =
 
   it("leaves another org's \"warehouse\" to the connection check: it has no env connection", async () => {
     const err = await seedOrgConfigIfEmpty(ORG, { orgYaml: '', evalsYaml: evalsYaml('SELECT 1 AS n # DELETE'), actor: 'a@acme.com' }).catch((e) => e);
-    // Which refuses it under the save lock (DAT-1782), not as SQL in another dialect.
+    // Which refuses it under the save lock, not as SQL in another dialect.
     expect((err as OrgConfigError).issues).toEqual([expect.objectContaining({ path: 'cases[0].expect.kpis[0].connection', message: expect.stringContaining('"warehouse", which org.yaml doesn\'t have') })]);
     expect(insertedValues).toEqual([]);
   });
 });
 
-describe('outbound hosts on save (DAT-1591)', () => {
+describe('outbound hosts on save', () => {
   const orgYaml = (hosts: { issuer: string; baseUrl: string; sentry: string; incidentIo: string; smtp: string }) => `org:
   allowedEmailDomains: [acme.com]
 auth:
@@ -227,7 +227,7 @@ email:
     expect(transaction).not.toHaveBeenCalled();
   });
 
-  it('checks each llm.providers[] baseUrl too, at its own path (DAT-1674)', async () => {
+  it('checks each llm.providers[] baseUrl too, at its own path', async () => {
     const yaml = orgYaml({ issuer: 'https://acme.okta.com', baseUrl: 'https://api.anthropic.com', sentry: 'https://us.sentry.io/api/0', incidentIo: 'https://api.incident.io', smtp: 'smtp.acme.com' }).replace(
       '  apiKeyRef: secret:LLM\n',
       '  apiKeyRef: secret:LLM\n  providers:\n    - id: gw\n      provider: anthropic\n      baseUrl: "https://169.254.169.254"\n      apiKeyRef: secret:GW\n',
@@ -251,7 +251,7 @@ email:
   });
 });
 
-describe('connections on save (DAT-1556)', () => {
+describe('connections on save', () => {
   const connections = (ref: string, hosts: { pg: string; ch: string }) => `connections:
   finance:
     type: snowflake
@@ -289,7 +289,7 @@ describe('connections on save (DAT-1556)', () => {
     return err instanceof OrgConfigError ? err.issues : err;
   };
 
-  it("refuses a tenant's env: secret reference in a connection, with its line (DAT-1420)", async () => {
+  it("refuses a tenant's env: secret reference in a connection, with its line", async () => {
     expect(await issuesOf(ORG, connections('env:SNOWFLAKE_TOKEN', PUBLIC))).toEqual([
       { file: 'org.yaml', path: 'connections.finance.auth.secretRef', line: 12, message: 'Secret reference "env:SNOWFLAKE_TOKEN": only secret: references can be used in this organization' },
     ]);
@@ -302,7 +302,7 @@ describe('connections on save (DAT-1556)', () => {
     expect(transaction).toHaveBeenCalledTimes(2);
   });
 
-  // One connection of each engine, its credential an env: ref (DAT-1556 review): refused wherever the
+  // One connection of each engine, its credential an env: ref (found in review): refused wherever the
   // config picks the host, in the deployment org too; kept where the endpoint is the vendor's own.
   const withEnvRef = (entry: string) =>
     `connections:\n  db:\n    { type: ${entry.replaceAll('REF', 'env:SNOWFLAKE_TOKEN')}, label: L, default: true }\n`;
@@ -452,7 +452,7 @@ describe('saveOrgConfigIfLatest', () => {
     expect(invalidateOrgConfigCache).not.toHaveBeenCalled();
   });
 
-  it('revisits an org the widget unbind skipped in its transaction, with the org.yaml it saves, and logs once it commits (DAT-1815)', async () => {
+  it('revisits an org the widget unbind skipped in its transaction, with the org.yaml it saves, and logs once it commits', async () => {
     maxVersion = 3;
     const orgYaml = 'org:\n  allowedEmailDomains: [acme.com]\n';
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -467,7 +467,7 @@ describe('saveOrgConfigIfLatest', () => {
       // After the version it reads is written, before the NOTIFY.
       expect(insertedBefore).toBe(1);
       expect(executed.at(-1)?.sql).toBe('SELECT pg_notify($1, $2)');
-      expect(log).toHaveBeenCalledWith(`[dashboards] Org ${ORG}: revisited by the unbind on saving its config (DAT-1815), unbound 2 widget(s) on an id it has no connection for`);
+      expect(log).toHaveBeenCalledWith(`[dashboards] Org ${ORG}: revisited by the unbind on saving its config, unbound 2 widget(s) on an id it has no connection for`);
 
       // Not revisited (not listed, or still unreadable): nothing logged.
       log.mockClear();
@@ -537,8 +537,8 @@ describe('versions across orgs', () => {
   });
 });
 
-describe('evals.yaml cases on a connection org.yaml lacks or has disabled (DAT-1782)', () => {
-  // The import, a restore and the pack save evals.yaml here, not through the file editor's check (DAT-1776).
+describe('evals.yaml cases on a connection org.yaml lacks or has disabled', () => {
+  // The import, a restore and the pack save evals.yaml here, not through the file editor's check.
   const snowflake = (id: string, extra = '') =>
     `  ${id}:\n    type: snowflake\n    label: ${id}\n    description: Marts.\n${extra}    account: acct\n    username: SVC\n    warehouse: WH\n    database: DB\n    schema: S\n    auth: { mode: pat, secretRef: 'secret:${id}' }\n`;
   const ORG_YAML = `connections:\n${snowflake('finance', '    default: true\n')}${snowflake('sales', '    enabled: false\n')}`;
@@ -585,7 +585,7 @@ describe('evals.yaml cases on a connection org.yaml lacks or has disabled (DAT-1
 
   it("doesn't refuse a case the replaced version already ran there, nor a save that keeps evals.yaml", async () => {
     storedEvalsYaml = onConnection('sales');
-    // Disabled since: the org.yaml save's to report (DAT-1777), not a reason to block other edits.
+    // Disabled since: the org.yaml save's to report, not a reason to block other edits.
     expect((await importOver(onConnection('sales', 'finance')))?.version).toBe(4);
     expect((await importOver(onConnection('sales')))?.version).toBe(4);
     maxVersion = 3;
@@ -612,7 +612,7 @@ describe('evals.yaml cases on a connection org.yaml lacks or has disabled (DAT-1
   });
 });
 
-describe('a save that moves the default connection (DAT-1687)', () => {
+describe('a save that moves the default connection', () => {
   // Saved SQL with no connection runs on the default. Every org.yaml writer (the
   // Databases page, the import, the file editor, a version restore) saves here,
   // so the save pins that SQL to the default it ran on, in its transaction.
@@ -651,7 +651,7 @@ describe('a save that moves the default connection (DAT-1687)', () => {
     `connections:\n${entry[from].replace(`${from}:`, `${id}:`).replace(/(\n    type: \w+\n)/, '$1    default: true\n')}`;
   const SAVE_TX = expect.objectContaining({ execute: expect.any(Function) });
 
-  it('refuses dropping a connection an eval case names, with the evals.yaml the save stores (DAT-1722)', async () => {
+  it('refuses dropping a connection an eval case names, with the evals.yaml the save stores', async () => {
     const evals = (connection: string) => `cases:\n  - id: seats\n    question: Seats?\n    expect:\n      kpis:\n        - { name: Seats, column: SEATS, referenceSql: "SELECT 1 AS seats", connection: ${connection} }\n`;
     storedEvalsYaml = evals('finance');
     const err = await save(orgYaml('finance'), orgYaml('app_db', ['app_db'])).catch((e) => e);
@@ -726,7 +726,7 @@ describe('a save that moves the default connection (DAT-1687)', () => {
     expect(pinUnsetSavedSql).not.toHaveBeenCalled();
   });
 
-  describe('eval KPIs with no connection (DAT-1778)', () => {
+  describe('eval KPIs with no connection', () => {
     // Their reference SQL ran on the default too: pinned with the saved SQL, in the evals.yaml the save stores.
     const evals = `cases:\n  - id: arr\n    question: ARR?\n    expect:\n      kpis:\n        - { name: ARR, column: ARR, referenceSql: "SELECT 1 AS arr" }\n        - { name: Seats, column: SEATS, referenceSql: "SELECT 2", connection: app_db }\n`;
     const pinnedTo = (id: string) => evals.replace('"SELECT 1 AS arr" }', `"SELECT 1 AS arr", connection: ${id} }`);
@@ -740,7 +740,7 @@ describe('a save that moves the default connection (DAT-1687)', () => {
       expect(insertedValues.findLast((v) => 'evalsYaml' in v)).toMatchObject({ evalsYaml: pinnedTo('finance') });
     });
 
-    // Then counted by the drop/retype guard (DAT-1722), as pinned saved SQL is: a retype or drop of that default is refused, naming them.
+    // Then counted by the drop/retype guard, as pinned saved SQL is: a retype or drop of that default is refused, naming them.
     it('refuses a save that retypes or drops the default it pins them to, naming them', async () => {
       storedEvalsYaml = evals;
       const cases = [
@@ -755,7 +755,7 @@ describe('a save that moves the default connection (DAT-1687)', () => {
       expect(insertedValues).toEqual([]);
     });
 
-    // They grade on a default of any engine (DAT-1774): moved off a PostgreSQL default, they stay pinned there with the saved SQL.
+    // They grade on a default of any engine: moved off a PostgreSQL default, they stay pinned there with the saved SQL.
     it('pins them to an outgoing default of another engine, and refuses retyping it', async () => {
       storedEvalsYaml = evals;
       await save(orgYaml('app_db'), orgYaml('finance'));
@@ -831,7 +831,7 @@ describe('a save that moves the default connection (DAT-1687)', () => {
   });
 
   // Until it commits, unset SQL over a default that isn't Snowflake is the Snowflake SQL it pins.
-  describe('before the one-time pin has committed (DAT-1739)', () => {
+  describe('before the one-time pin has committed', () => {
     beforeEach(() => {
       step.hasRun = false;
     });
@@ -888,7 +888,7 @@ describe('a save that moves the default connection (DAT-1687)', () => {
 
   // Where the one-time pin sends unset SQL: where it came from, the newest Snowflake default, only
   // while that id is a Snowflake connection; otherwise an id that never resolves.
-  describe('legacyUnsetSqlPinTarget (DAT-1739)', () => {
+  describe('legacyUnsetSqlPinTarget', () => {
     const sf = (id: string, flags: { default?: boolean; enabled?: boolean } = {}) =>
       entry.finance.replace('finance:', `${id}:`).replace(/(\n    type: \w+\n)/, `$1${flags.default ? '    default: true\n' : ''}${flags.enabled === false ? '    enabled: false\n' : ''}`);
     const pgDefault = entry.app_db.replace(/(\n    type: \w+\n)/, '$1    default: true\n');

@@ -60,7 +60,7 @@ export async function POST(
 
   let refreshed: Awaited<ReturnType<typeof refreshDashboardWidgets>>;
   try {
-    // A widget's SQL error only to those who may edit its SQL (DAT-1737).
+    // A widget's SQL error only to those who may edit its SQL.
     refreshed = await refreshDashboardWidgets({ dashboard, requesterId: user.id, actingUserId: user.realUserId ?? null, filterDefs, filterValues, persist, signal: request.signal, clientErrors: { showInputError: canEdit } });
   } catch (err) {
     if (err instanceof NoSnowflakeConnectionError) {
@@ -70,7 +70,7 @@ export async function POST(
     if (err instanceof WarehouseLimitError) {
       return NextResponse.json({ error: err.message, warehouse_limit: true }, { status: 429 });
     }
-    // Anything else is unvetted: its text can quote SQL or name a host, so only its code is logged (DAT-1878).
+    // Anything else is unvetted: its text can quote SQL or name a host, so only its code is logged.
     console.error(`[dashboard] refresh of dashboard ${dashboard.id} failed: ${queryErrorCode(err)}`);
     return NextResponse.json({ error: 'The dashboard could not be refreshed. Try again later.' }, { status: 500 });
   }
@@ -88,7 +88,7 @@ export async function POST(
   // Tell the client which definition of each widget the results were computed
   // against: when the owner later edits or adds a widget, it knows to re-run a
   // private refresh rather than show stale data, and to drop a widget's
-  // partial_error (DAT-1765). Layout moves and data refreshes leave the
+  // partial_error. Layout moves and data refreshes leave the
   // definition unchanged.
   const widget_versions = Object.fromEntries(
     widgets.map((w) => [

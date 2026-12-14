@@ -99,10 +99,10 @@ export async function runOrgConfigDraft(id: string, actor: DraftActor, kind: Dra
 
 /**
  * The default connection's catalog snapshot, recorded (best-effort) as its last
- * schema refresh (DAT-1613), at its start: failed when the login or the
+ * schema refresh, at its start: failed when the login or the
  * snapshot fails, or another engine's snapshot reads nothing, and not at all
  * when no warehouse is configured. A default of another engine than Snowflake is snapshotted through
- * its adapter (DAT-1720).
+ * its adapter.
  */
 async function snapshotSchema(actor: DraftActor, onProgress: (message: string) => void): Promise<WarehouseMetadata> {
   const { orgId } = actor;
@@ -130,7 +130,7 @@ async function snapshotSchema(actor: DraftActor, onProgress: (message: string) =
   try {
     const snapshot = await snapshotConnection(actor, connectionId, onProgress, (values) => (redact = values));
     metadata = snapshot.metadata;
-    // Snowflake's is recorded ok as before DAT-1720: its columns come in one statement, which throws when it fails.
+    // Snowflake's is recorded ok, as it always was: its columns come in one statement, which throws when it fails.
     if (snapshot.viaAdapter) empty = emptySnapshot(metadata);
   } catch (error) {
     if (!(error instanceof NoWarehouseError)) await record({ ok: false, error: describe(error) });

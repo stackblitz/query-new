@@ -1,5 +1,5 @@
 /**
- * Moves org secrets onto per-org data keys (DAT-1290), and the key rotations.
+ * Moves org secrets onto per-org data keys, and the key rotations.
  * See docs/SECURITY.md ("Secrets") before running any of it.
  *
  *   ORG_DATA_KEYS=on npx tsx scripts/backfill-org-data-keys.ts [--org=<id>]

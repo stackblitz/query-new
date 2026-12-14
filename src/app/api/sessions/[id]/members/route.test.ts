@@ -4,9 +4,9 @@ import { SINGLE_ORG_ID } from '@/lib/db/schema';
 import { queries } from '@/test-utils/query-recorder';
 
 /**
- * POST /api/sessions/[id]/members by email (DAT-1445) follows resolveInvitee's
- * rule, the same as workflow invites (DAT-1459). Multi-tenant, anyone can
- * create an org and a chat (DAT-1371), so another org's chat reaches only its
+ * POST /api/sessions/[id]/members by email follows resolveInvitee's
+ * rule, the same as workflow invites. Multi-tenant, anyone can
+ * create an org and a chat, so another org's chat reaches only its
  * existing members: no profile is created, and "no account" and "not a member"
  * get one answer after the same work. The deployment's org, and single-tenant,
  * invite an address the sign-in policy admits through ensureProfile. The DB is
@@ -104,14 +104,14 @@ describe('POST /api/sessions/[id]/members by email, multi-tenant', () => {
 
   it("another org: refuses a re-invite of someone with a member row who isn't in the org, leaving the row alone", async () => {
     // No membership of the session's org; the member row (e.g. from before
-    // DAT-1445) is never read.
+    // this rule) is never read.
     const { answer, queries: ran } = await invite({ email: 'outsider@example.com', role: 'editor' }, [], [{ id: 'm1', role: 'viewer' }]);
     expect(answer[0]).toBe(404);
     expect(ran).toHaveLength(1);
     expect(insertUserAuditEvent).not.toHaveBeenCalled();
   });
 
-  // DAT-1459 changed this from DAT-1445's members-only rule: the deployment's
+  // This used to be members-only: the deployment's
   // org pre-creates a profile for an address its sign-in policy admits.
   it("the deployment's org: pre-creates a profile for an address its sign-in policy admits", async () => {
     org.id = SINGLE_ORG_ID;
@@ -168,7 +168,7 @@ describe('POST /api/sessions/[id]/members by email, single-tenant', () => {
     org.id = SINGLE_ORG_ID;
   });
 
-  // DAT-1459 (DAT-1462) changed this from "any address": the sign-in policy
+  // This used to take "any address": the sign-in policy
   // is checked first, as workflow invites do.
   it('invites an address its sign-in policy admits, created if needed', async () => {
     const { answer, writes } = await invite({ email: 'teammate@acme.com', role: 'editor' }, [], [{ id: 'm1' }]);
@@ -177,7 +177,7 @@ describe('POST /api/sessions/[id]/members by email, single-tenant', () => {
     expect(ensureProfile).toHaveBeenCalledWith({ email: 'teammate@acme.com' });
   });
 
-  it('refuses an off-domain address with 400, creating no profile or member (DAT-1462)', async () => {
+  it('refuses an off-domain address with 400, creating no profile or member', async () => {
     const refused = await invite('anyone@gmail.com');
     expect(refused.answer).toEqual([400, { error: 'Only @acme.com email addresses are allowed' }]);
     expect(refused.queries).toEqual([]);

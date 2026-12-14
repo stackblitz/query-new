@@ -4,7 +4,7 @@ import { WarehouseLimitError } from '@/lib/warehouse/query-errors';
 import { QUERY_FAILED_MESSAGE } from '@/lib/warehouse/query-failure';
 
 /**
- * apply_certification_proposal and the widget's connection (DAT-1558, W.8):
+ * apply_certification_proposal and the widget's connection (W.8):
  * the reviewer's SQL ran on the run's connection, so it is written only to a
  * widget on that connection (or on none), which then records it. The DB is
  * mocked: each select resolves to the next queued rows, and updates are captured.
@@ -12,7 +12,7 @@ import { QUERY_FAILED_MESSAGE } from '@/lib/warehouse/query-failure';
 
 const selects: unknown[][] = [];
 const updated: Record<string, unknown>[] = [];
-/** The widget write's matched rows (DAT-1947): none when it finds no widget of the run's dashboard in its org. */
+/** The widget write's matched rows: none when it finds no widget of the run's dashboard in its org. */
 let writtenRows: { id: string }[] = [{ id: 'w1' }];
 function chain(): unknown {
   const proxy: unknown = new Proxy(() => {}, {
@@ -80,7 +80,7 @@ describe('apply_certification_proposal', () => {
     expect(updated.map((u) => [u.query, u.connectionId])).toEqual([['SELECT 2', 'finance'], ['SELECT 2', 'finance']]);
   });
 
-  // DAT-1947: the write is scoped to the run's dashboard in its org; one that matches nothing isn't reported as applied.
+  // The write is scoped to the run's dashboard in its org; one that matches nothing isn't reported as applied.
   it("refuses, refreshing nothing, when the write finds no widget of the run's dashboard in its org", async () => {
     writtenRows = [];
     await expect(apply('finance')).rejects.toThrow('Widget w1 is not on this dashboard.');
@@ -94,7 +94,7 @@ describe('apply_certification_proposal', () => {
   });
 });
 
-// DAT-1692: written where refresh reads it (widgetSqlSource), so a 'sql' source keeps its connection.
+// Written where refresh reads it (widgetSqlSource), so a 'sql' source keeps its connection.
 describe('apply_certification_proposal on a data source', () => {
   const applyTo = (dataSource: Record<string, unknown>, ctx: Partial<typeof CTX> = {}) => {
     selects.push(
@@ -111,7 +111,7 @@ describe('apply_certification_proposal on a data source', () => {
     expect('query' in updated[0]).toBe(false);
   });
 
-  // DAT-1668: a widget on another engine refreshes on its own connection, so the source must keep it.
+  // A widget on another engine refreshes on its own connection, so the source must keep it.
   it("writes into a 'sql' source on Postgres when the run's SQL ran there, and refreshes the widget", async () => {
     await applyTo({ kind: 'sql', connectionId: 'app_db', query: 'SELECT 1', queryParams: { region: 'region' } }, { connectionId: 'app_db' });
     expect(updated[0]).toMatchObject({ dataSource: { kind: 'sql', connectionId: 'app_db', query: 'SELECT 2', queryParams: { region: 'region' } }, connectionId: 'app_db' });
@@ -126,7 +126,7 @@ describe('apply_certification_proposal on a data source', () => {
   });
 });
 
-// DAT-1787: with the run's connections, a widget pinned to another is tested on its own, then written there.
+// With the run's connections, a widget pinned to another is tested on its own, then written there.
 describe('apply_certification_proposal on a widget pinned to another connection', () => {
   const connections = {
     list: [
@@ -179,7 +179,7 @@ describe('apply_certification_proposal on a widget pinned to another connection'
   });
 });
 
-// DAT-1781: what the fix run is told when the refresh of the widget it rewrote fails.
+// What the fix run is told when the refresh of the widget it rewrote fails.
 describe('apply_certification_proposal: a failed refresh', () => {
   let consoleError: MockInstance<typeof console.error>;
   beforeEach(() => {
@@ -192,7 +192,7 @@ describe('apply_certification_proposal: a failed refresh', () => {
     expect(refreshDashboardWidgets).toHaveBeenCalledWith(expect.objectContaining({ widgetIds: ['w1'], clientErrors: { showInputError: true } }));
   });
 
-  // DAT-1901: the app database's failure has a generic message of its own, not the warehouse's.
+  // The app database's failure has a generic message of its own, not the warehouse's.
   it("answers a refresh that fails whole with a generic message, the app database's of its own, and logs its code, not its text", async () => {
     refreshDashboardWidgets.mockRejectedValueOnce(
       new DrizzleQueryError('select "value" from "app"."org_config_sections" where "org_id" = $1', ['ZZ_SECRET_ORG'], Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' })),

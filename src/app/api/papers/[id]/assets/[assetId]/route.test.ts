@@ -25,7 +25,7 @@ describe('GET /api/papers/[id]/assets/[assetId]', () => {
     expect(res.headers.get('etag')).toBe('"abc"');
   });
 
-  it('serves an account in no org as signed out (DAT-1873)', async () => {
+  it('serves an account in no org as signed out', async () => {
     const user = { id: 'u3', email: 'new@gmail.com' };
     vi.mocked(getAuthenticatedUser).mockResolvedValueOnce(user as never);
     vi.mocked(resolveOrgId).mockRejectedValueOnce(new NoOrgError());

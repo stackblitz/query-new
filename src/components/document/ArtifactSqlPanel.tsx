@@ -18,7 +18,7 @@ interface ArtifactSqlPanelProps {
 }
 
 /**
- * In the dialect of the connection the SQL ran on, as the dashboard widget's SQL view (DAT-1955). Loaded on demand
+ * In the dialect of the connection the SQL ran on, as the dashboard widget's SQL view. Loaded on demand
  * to keep sql-formatter out of the chat bundle; the org's connections too, so the panel asks for none until then.
  */
 async function formatSql(sql: string, connectionId: string | null | undefined): Promise<string> {

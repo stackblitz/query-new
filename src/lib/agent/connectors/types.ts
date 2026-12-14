@@ -115,7 +115,7 @@ export interface ConnectorContext {
   connectionId?: string;
   /** Every connection the run's SQL tools reach, of any engine (W.9); unset, they run on snowflakeConnection. */
   connections?: RunConnections;
-  /** semantic.yaml's retired tables, from the config the run's prompt renders from: list_tables and describe_table mark them (DAT-1994). */
+  /** semantic.yaml's retired tables, from the config the run's prompt renders from: list_tables and describe_table mark them. */
   retiredTables?: SemanticYaml['retiredTables'];
   userId?: string;
   /** The admin who started the run while impersonating userId (runs.acting_user_id): audit events name them. Never an authority: tools act as userId. */

@@ -57,7 +57,7 @@ export interface SessionRefusals {
  *
  * collaboratorReplies is the other side, read only when asked: the replies to
  * other users' completed runs that saved a chart or story block, so the web
- * app can say their text went into a paper without them (DAT-1894).
+ * app can say their text went into a paper without them.
  */
 export async function loadSessionArtifacts(
   sessionId: string,

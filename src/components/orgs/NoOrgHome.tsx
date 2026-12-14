@@ -10,7 +10,7 @@ import { OrganizationsManager } from './OrganizationsManager';
 import { reloadIntoOrg, ROLE_LABELS, type MyInvite, type MyOrgs } from './types';
 
 /**
- * Every page for an account in no org (DAT-1371), in place of the app: its
+ * Every page for an account in no org, in place of the app: its
  * invitations to answer and "Create organization". It shows no org's data;
  * the server refuses this account any org anyway (src/lib/orgs/context.ts).
  */

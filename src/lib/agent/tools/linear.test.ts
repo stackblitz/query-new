@@ -86,7 +86,7 @@ function fakeLinearFetch(opts: {
         issueCreate:
           opts.issueCreate ?? {
             success: true,
-            issue: { identifier: 'DAT-1', url: 'https://linear.app/issue/DAT-1' },
+            issue: { identifier: 'ENG-1', url: 'https://linear.app/issue/ENG-1' },
           },
       };
     } else if (/DataTeamLabels/.test(body.query)) {
@@ -269,8 +269,8 @@ describe('executeCreateDataTeamRequest — resolved row used verbatim (behavior 
       },
     );
 
-    expect(data.identifier).toBe('DAT-1');
-    expect(data.url).toBe('https://linear.app/issue/DAT-1');
+    expect(data.identifier).toBe('ENG-1');
+    expect(data.url).toBe('https://linear.app/issue/ENG-1');
 
     const input = issueCreateCall(fetchFake.calls);
     expect(input).toBeDefined();
@@ -442,7 +442,7 @@ describe('executeCreateDataTeamRequest — happy path (behavior 9)', () => {
     declareExamplePack(); // the label, with no config stored
     const fetchFake = fakeLinearFetch({
       teams: [DAT_TEAM_WITH_LABEL],
-      issueCreate: { success: true, issue: { identifier: 'DAT-42', url: 'https://linear.app/issue/DAT-42' } },
+      issueCreate: { success: true, issue: { identifier: 'ENG-42', url: 'https://linear.app/issue/ENG-42' } },
     });
     vi.stubGlobal('fetch', fetchFake.fn);
 
@@ -465,8 +465,8 @@ describe('executeCreateDataTeamRequest — happy path (behavior 9)', () => {
       },
     );
 
-    expect(data.identifier).toBe('DAT-42');
-    expect(data.url).toBe('https://linear.app/issue/DAT-42');
+    expect(data.identifier).toBe('ENG-42');
+    expect(data.url).toBe('https://linear.app/issue/ENG-42');
 
     const input = issueCreateCall(fetchFake.calls);
     expect(input).toBeDefined();
@@ -586,7 +586,7 @@ describe('defaultResolveDraft — malformed draft_id guard (behavior 11)', () =>
 });
 
 // ===========================================================================
-// Settings from the org config (DAT-1236): the request team and label, and the
+// Settings from the org config: the request team and label, and the
 // read allowlist, come from integrations.linear once a config is stored.
 // ===========================================================================
 const secrets = async () => 'cfg-key';
@@ -720,7 +720,7 @@ describe('Linear read allowlist', () => {
   });
 });
 
-// DAT-1859: an outage reaches tool-failure as a status, so a tool widget reports it as the tool's, not the warehouse's.
+// An outage reaches tool-failure as a status, so a tool widget reports it as the tool's, not the warehouse's.
 describe('Linear API failures', () => {
   it("throws a 503 with its status, read as the infrastructure's", async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 503, text: async () => 'upstream unavailable', json: async () => ({}) })));
@@ -730,7 +730,7 @@ describe('Linear API failures', () => {
     expect(toolInfrastructureCode(error)).toBe('http 503');
   });
 
-  // DAT-1887: Linear can refuse a key with a GraphQL errors array; its extension code makes it a 401.
+  // Linear can refuse a key with a GraphQL errors array; its extension code makes it a 401.
   const graphQLErrors = (errors: unknown[]) =>
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ errors }), text: async () => '' })));
 

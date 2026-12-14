@@ -5,7 +5,7 @@ import { NoWarehouseError } from '@/lib/onboarding/run';
 import { getLatestOrgConfigVersion } from '@/lib/org-config/store';
 import { refused, storedConnections } from '../../shared';
 
-// POST: Settings → Databases' "Draft from schema" (DAT-1663). Snapshots the
+// POST: Settings → Databases' "Draft from schema". Snapshots the
 // saved connection `id` as the onboarding drafter does and returns a drafted
 // description ({ description, tables, notes }) for the form to fill in. It
 // stores nothing: the description is saved, if at all, by the form's PUT.

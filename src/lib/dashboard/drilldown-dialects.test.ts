@@ -5,7 +5,7 @@ import { DIALECTS } from '@/lib/warehouse/dialects';
 import { scanSqlWithVariants } from '@/lib/warehouse/sql-lexer';
 import type { SqlDialect } from '@/lib/warehouse/types';
 
-// Drill-down SQL with the filters inlined in each dialect's literals (DAT-1274).
+// Drill-down SQL with the filters inlined in each dialect's literals.
 
 type DashboardRow = typeof dashboards.$inferSelect;
 type WidgetRow = typeof dashboardWidgets.$inferSelect;

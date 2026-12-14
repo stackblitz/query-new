@@ -63,7 +63,7 @@ function formatWidgetSql(query: string, connections: OrgConnectionInfo[] | null,
 }
 
 /**
- * The SQL view's text in its connection's dialect (DAT-1955): asks for the org's connections only once the view is
+ * The SQL view's text in its connection's dialect: asks for the org's connections only once the view is
  * open, and shows Snowflake's formatting, as before, until they load.
  */
 function WidgetSqlText({ query, connectionId }: { query: string; connectionId: string | undefined }) {
@@ -72,7 +72,7 @@ function WidgetSqlText({ query, connectionId }: { query: string; connectionId: s
 }
 
 /**
- * The database a widget's SQL runs on, on its card (DAT-1957, W.11), by ConnectionBadge's rule: only with two or
+ * The database a widget's SQL runs on, on its card (W.11), by ConnectionBadge's rule: only with two or
  * more connections. One recording none (null) runs on the org's default, named once the list has loaded.
  */
 function WidgetConnectionBadge({ connectionId }: { connectionId: string | null }) {
@@ -91,7 +91,7 @@ interface DashboardWidgetProps {
   onResize: (widgetId: string, position: WidgetPosition) => void;
   /** Persist + refresh a widget that pins its own time range. */
   onTimeRangeChange?: (widgetId: string, range: DashboardTimeRange) => void;
-  /** After an unbound widget is rebound to a connection (DAT-1785); without it, none is offered. */
+  /** After an unbound widget is rebound to a connection; without it, none is offered. */
   onRebound?: (widgetId: string) => void;
 }
 
@@ -195,7 +195,7 @@ function DrilldownAction({
     );
   }
 
-  // A POST, so a prefetch or a link can't start a chat (DAT-1848). No noreferrer: under it the POST's Origin is
+  // A POST, so a prefetch or a link can't start a chat. No noreferrer: under it the POST's Origin is
   // "null", which the proxy's cross-site check refuses where Sec-Fetch-Site isn't sent.
   return (
     <form
@@ -223,7 +223,7 @@ function DrilldownAction({
 
 /**
  * A header flag's text (the refresh flags, the Unbound badge), the only explanation of stale data. Radix Tooltip
- * opens on hover or focus and closes on press, so a tap never showed it (DAT-1880): a tap toggles it, as in
+ * opens on hover or focus and closes on press, so a tap never showed it: a tap toggles it, as in
  * PresenceIndicator. Hover and keyboard focus still open it.
  */
 function HeaderHint({ hint, children }: { hint: React.ReactNode; children: React.ReactElement }) {

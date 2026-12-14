@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * The impersonation stop sweep's bookkeeping (DAT-1899), without a DB: the
+ * The impersonation stop sweep's bookkeeping, without a DB: the
  * warning when a pass reads its full record limit, and which records it marks
  * as left in place, so the next pass reads them after the rest. The records,
  * their start rows (one runCrossOrg lookup per record, in order) and the audit
@@ -67,7 +67,7 @@ describe('writeMissingImpersonationStops', () => {
     expect(markImpersonationStopsAttempted).toHaveBeenLastCalledWith(Array.from({ length: 500 }, (_, i) => `s${i}`));
   });
 
-  it('marks the records it leaves in place (a failed write, a live one with no start row), not those it clears (DAT-1899)', async () => {
+  it('marks the records it leaves in place (a failed write, a live one with no start row), not those it clears', async () => {
     state.records = [record('fails'), record('written'), record('no-start-live'), record('no-start-expired', new Date(NOW.getTime() - 1000))];
     state.starts = [START, START, undefined, undefined];
     state.failWrites.add('fails');

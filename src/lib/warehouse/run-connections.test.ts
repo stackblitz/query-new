@@ -18,7 +18,7 @@ import {
 } from './run-connections';
 import type { WarehouseClient } from './types';
 
-// loadRunConnections' Snowflake logins (DAT-1740): no test here logs in.
+// loadRunConnections' Snowflake logins: no test here logs in.
 const resolveWarehouse = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => null));
 vi.mock('@/lib/warehouse/adapters/snowflake/resolve', () => ({ resolveWarehouse }));
 
@@ -88,7 +88,7 @@ describe('runConnectionList', () => {
     ]);
   });
 
-  it("lists another connection's answerCatalog surface instead of its settings', as its engine names it (DAT-1952)", () => {
+  it("lists another connection's answerCatalog surface instead of its settings', as its engine names it", () => {
     const withCatalog = (entry: string, catalog: string) => entry.replace(/\n$/, `\n    answerCatalog:\n      answerSurface: ${catalog}\n`);
     const cfg = parseOrgConfigFiles({
       orgYaml: `connections:\n${SNOWFLAKE}${withCatalog(POSTGRES, '{ database: app, schemas: [marts] }')}${withCatalog(BIGQUERY, '{ database: data-proj, schemas: [events, marts] }')}`,
@@ -146,7 +146,7 @@ describe('RunConnections', () => {
       return client(`other:${id}`);
     });
     const connections = new RunConnections(both(), deps({ connectOther }));
-    // Not the driver's text, which names the login and the host (DAT-1780): the tools return this to the agent.
+    // Not the driver's text, which names the login and the host: the tools return this to the agent.
     const unavailable = new ConnectionToolError('Connection "app_db" (App database) is unavailable: it could not connect. An org admin can fix it in Settings → Databases.');
     await expect(connections.client('app_db')).rejects.toThrow(unavailable);
     expect(String((await connections.client('public')).client)).toBe('other:public');
@@ -253,7 +253,7 @@ describe('RunConnections', () => {
   });
 });
 
-// The connections a conversation picked in the composer's Sources (DAT-1667).
+// The connections a conversation picked in the composer's Sources.
 describe('a run limited to the picked connections', () => {
   const three = () => org(SNOWFLAKE, POSTGRES, BIGQUERY, MARIADB);
   const CTX = { purpose: 'agent-run', orgId: 'org-1', requesterId: 'u-1', ownerId: 'u-1' } as const;
@@ -309,7 +309,7 @@ describe('a run limited to the picked connections', () => {
     await expect(connections.client('finance')).rejects.toThrow(message);
   });
 
-  it("says why a tool that reads only the org's default can't run when it isn't picked, in the words a call naming it gets (DAT-1796)", async () => {
+  it("says why a tool that reads only the org's default can't run when it isn't picked, in the words a call naming it gets", async () => {
     const left = load(['app_db', 'public']);
     await expect(left.client('finance')).rejects.toThrow(left.orgDefaultRefusal);
     expect(left.orgDefaultRefusal).toBe('This conversation is limited to the databases picked in the composer (app_db, public): "finance" isn\'t one of them. The user can add it in the composer\'s Sources.');
@@ -319,7 +319,7 @@ describe('a run limited to the picked connections', () => {
     }
   });
 
-  it("says why SQL can't be saved on the run's connection when every pick is stale, in the words the SQL tools refuse with (DAT-1813)", async () => {
+  it("says why SQL can't be saved on the run's connection when every pick is stale, in the words the SQL tools refuse with", async () => {
     // The one connection left included: a widened run would save on it.
     for (const [picked, o] of [[['gone', 'shop'], three()], [['app_db'], org(SNOWFLAKE)]] as const) {
       const connections = load([...picked], o);
@@ -332,7 +332,7 @@ describe('a run limited to the picked connections', () => {
     }
   });
 
-  it("says the org has no default, not to add one in the composer, when the org has no enabled default (DAT-1796)", () => {
+  it("says the org has no default, not to add one in the composer, when the org has no enabled default", () => {
     // As loadRunConnections builds it for an org whose stored config has no default: the limit records none.
     const noDefault = runConnectionList(three()).map((c) => ({ ...c, default: false }));
     const limited = new RunConnections(noDefault.filter((c) => c.id !== 'finance'), deps(), [], { picked: ['app_db', 'public'], unpicked: ['finance'] });
@@ -388,7 +388,7 @@ describe('a run limited to the picked connections', () => {
     expect(withPickedConnections(undefined, ['app_db'])).toBeUndefined();
   });
 
-  it("marks a narrowed config whose picks leave the org's default out, as orgDefaultRefusal refuses it (DAT-1846)", () => {
+  it("marks a narrowed config whose picks leave the org's default out, as orgDefaultRefusal refuses it", () => {
     const cfg = parseOrgConfigFiles({ orgYaml: `connections:\n${SNOWFLAKE}${POSTGRES}${BIGQUERY}${MARIADB}` });
     for (const picked of [['app_db'], ['public', 'app_db'], ['app_db', 'gone']]) {
       expect(pickedWithoutOrgDefault(withPickedConnections(cfg, picked)!.org), String(picked)).toBe(true);
@@ -401,7 +401,7 @@ describe('a run limited to the picked connections', () => {
     expect(pickedWithoutOrgDefault(undefined)).toBe(false);
   });
 
-  it('narrows the config to no connection when no pick is an enabled one, as the tools have none (DAT-1993)', () => {
+  it('narrows the config to no connection when no pick is an enabled one, as the tools have none', () => {
     const files = (orgYaml: string) => parseOrgConfigFiles({ orgYaml });
     const legacy = files('warehouse:\n  type: snowflake\n  account: a\n  username: u\n  warehouse: w\n  database: D\n  schema: S\n  auth: { mode: pat, secretRef: secret:SF }\n');
     // Removed or disabled picks; the one connection left, or a legacy warehouse section's, never stands in for them.
@@ -422,7 +422,7 @@ describe('a run limited to the picked connections', () => {
     }
   });
 
-  it("lets check_data_availability run, and hands the prompt that catalog, when the first pick has its own catalog (DAT-1984)", () => {
+  it("lets check_data_availability run, and hands the prompt that catalog, when the first pick has its own catalog", () => {
     const withCatalog = (entry: string, answerCatalog: string) => entry.replace('    auth:', `    answerCatalog:\n${answerCatalog}    auth:`);
     const cataloged = org(SNOWFLAKE, withCatalog(POSTGRES, '      answerSurface: { database: app, schemas: [marts] }\n'), withCatalog(BIGQUERY, '      calendarTable: my-billing.marts.dim_date\n'), MARIADB);
     for (const picked of [['app_db'], ['public', 'app_db']]) {
@@ -443,7 +443,7 @@ describe('a run limited to the picked connections', () => {
     expect(pickedDefaultCatalog(undefined)).toBeUndefined();
   });
 
-  it('gives back the org a narrowed config was narrowed from, for the prompt to place its catalog and cubes (DAT-1812)', () => {
+  it('gives back the org a narrowed config was narrowed from, for the prompt to place its catalog and cubes', () => {
     const cfg = parseOrgConfigFiles({ orgYaml: `connections:\n${SNOWFLAKE}${POSTGRES}${BIGQUERY}` });
     for (const picked of [['app_db'], ['finance', 'app_db']]) expect(orgBeforePicks(withPickedConnections(cfg, picked)!.org)).toBe(cfg.org);
     // Nothing narrowed: the org itself.
@@ -452,7 +452,7 @@ describe('a run limited to the picked connections', () => {
   });
 });
 
-// DAT-1740: a stopped run stops waiting on a Snowflake login its tools started.
+// A stopped run stops waiting on a Snowflake login its tools started.
 describe('loadRunConnections with the run signal', () => {
   it("waits on another Snowflake connection's login under the run's signal", async () => {
     const CTX = { purpose: 'agent-run', orgId: 'org-1', requesterId: 'u-1', ownerId: 'u-1' } as const;

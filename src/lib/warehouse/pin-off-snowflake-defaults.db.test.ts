@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 /**
  * The one-time pin of unset saved SQL in orgs whose default isn't Snowflake
- * (DAT-1739) against a real, migrated Postgres: which orgs it pins and which it
+ * against a real, migrated Postgres: which orgs it pins and which it
  * leaves, the counts it records, a failure that pins nothing, two replicas
  * starting at once, and a rerun. On a database of its own, created and migrated
  * here and dropped after: the step spans every org, and the other suites share

@@ -53,8 +53,8 @@ function hasStoredRule(run: StoredRule): run is StoredRule & { thresholdMetric: 
 }
 
 /**
- * The threshold rule a run was evaluated with. Stored on report runs since
- * DAT-1280 and on every threshold run since DAT-1352; older runs fall back to
+ * The threshold rule a run was evaluated with. Stored on report runs, and
+ * later on every threshold run; older runs fall back to
  * the item's current rule.
  */
 export function runThresholdRule(item: ThreadContextItem, run: StoredRule): ThresholdRule {

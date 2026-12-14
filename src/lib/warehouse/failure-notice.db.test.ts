@@ -7,7 +7,7 @@ vi.mock('@/lib/db/pg-notify', async (importOriginal) => ({
 }));
 
 /**
- * The admins' notice of a failing connection (W.12, DAT-1562) against a real,
+ * The admins' notice of a failing connection (W.12) against a real,
  * migrated Postgres: once per failing episode (failure_notified_at), to the
  * org's enabled admins only, again after a success ends the episode, and sent
  * by the query health tracker itself. Runs only with CONNECTION_STATE_DB_TESTS=1

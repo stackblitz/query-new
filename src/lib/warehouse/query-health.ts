@@ -3,7 +3,7 @@ import { configuredConnection, connectionFingerprint, recordQueryHealth, type Fi
 import { QueryTimeoutError } from './errors';
 import type { WarehouseAdapter } from './types';
 
-// Connection health from query outcomes (W.12, DAT-1694): withQueryLog
+// Connection health from query outcomes (W.12): withQueryLog
 // (query-log.ts) hands each logged query's outcome here, and this
 // decides what reaches connection_state (recordQueryHealth).
 //
@@ -27,7 +27,7 @@ import type { WarehouseAdapter } from './types';
 //
 // A counted failure, once recorded, tries to claim the admins' notice
 // (failure-notice.ts): one read of its row, and more only while the
-// connection is failing and its admins weren't told yet (DAT-1562).
+// connection is failing and its admins weren't told yet.
 
 /** A success on a connection recorded healthy longer ago than this is written again. */
 const HEALTHY_RECHECK_MS = 5 * 60_000;

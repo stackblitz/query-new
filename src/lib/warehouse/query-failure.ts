@@ -22,8 +22,8 @@ export interface QueryFailureOptions {
 }
 
 /**
- * What a route answers a failed query with, as /api/download/query does
- * (DAT-1718): a warehouse limit's message (429); a timeout's (504); the SQL's
+ * What a route answers a failed query with, as /api/download/query does:
+ * a warehouse limit's message (429); a timeout's (504); the SQL's
  * own error, to a caller who may read it, with the accounts, hosts and paths
  * it names taken out (400, redactIdentifying); anything else, an error of a
  * shape the engine's rule doesn't know included, a generic 502. A driver's
@@ -47,8 +47,8 @@ export function queryFailure(error: unknown, { isInputError, showInputError = tr
 }
 
 /**
- * A failed catalog lookup (a listing, a SHOW) as an agent tool returns it
- * (DAT-1789): queryFailure's answer on engine `type`'s rule. The tool result
+ * A failed catalog lookup (a listing, a SHOW) as an agent tool returns it:
+ * queryFailure's answer on engine `type`'s rule. The tool result
  * reaches the run's events, which every viewer of the session reads. Logs the
  * adapter's errorCode after `what`, never the message.
  */

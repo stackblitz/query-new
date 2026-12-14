@@ -34,14 +34,13 @@ import { snowflakeConnection, type SnowflakeSettings } from '../settings/snowfla
 import { snowflakeForm } from '../forms/snowflake';
 import { snowflakeSetupGuide } from '../guides/snowflake';
 
-// Snowflake behind the adapter interface (DAT-1273, W.1), over the code the
+// Snowflake behind the adapter interface (W.1), over the code the
 // app runs today: the same login (snowflake/connection.ts), the shared read-only
 // guard and row cap (../read-only.ts, ../row-limit.ts), SHOW-based
 // introspection (listTables, describeTable) and grant-walk "Test connection"
 // (snowflake/test-connection.ts). The app's Snowflake callers hold a
 // SnowflakeClient (pooledSnowflakeClient over resolveWarehouse's pooled
-// connection) and query through its runQuery, listTables and describeTable
-// (DAT-1619).
+// connection) and query through its runQuery, listTables and describeTable.
 //
 // What differs from snowflake/queries.ts's runQuery, as the interface asks:
 // rows come positionally (rowMode 'array'), so `SELECT a.id, b.id` keeps both;
@@ -85,7 +84,7 @@ const FETCHED_AS_STRING = new Set(['fixed', 'real', 'date', 'time', 'timestamp_l
 const STRUCTURED = new Set(['array', 'object', 'map']);
 
 /**
- * A structured value with the SDK's dates and times inside it as the text their own toJSON() writes (DAT-1650).
+ * A structured value with the SDK's dates and times inside it as the text their own toJSON() writes.
  * The SDK builds a TIMESTAMP element as a Date and a TIME element as a plain object of getters, each with an own
  * toJSON() giving the session-formatted text, as a scalar column of that type arrives (and as the SDK's name-keyed
  * rows' JSON showed them). toJsonSafe, shared by every adapter, would write the Date as ISO and the TIME as its fields.
@@ -255,7 +254,7 @@ export interface SqlTableName {
   sql: string;
 }
 
-/** `resolved`: the object the name found, so a bare name's schema is known (DAT-1994). */
+/** `resolved`: the object the name found, so a bare name's schema is known. */
 export type SqlTableDescription = Omit<TableDescription, 'table'> & { table: SqlTableName; resolved: ResolvedObject };
 
 export interface DescribeTableOptions {
@@ -265,7 +264,7 @@ export interface DescribeTableOptions {
 
 /**
  * A MetadataQuery over a Snowflake connection, each statement capped at
- * STATEMENT_TIMEOUT_SECONDS, or the session's lower limit (DAT-1700). A
+ * STATEMENT_TIMEOUT_SECONDS, or the session's lower limit. A
  * statement parameter, so a pooled connection's session is left as it was.
  * None when the session's value can't be read: the statement then has no
  * server-side cap, only the client's cancel 5s after STATEMENT_TIMEOUT_SECONDS.
@@ -351,7 +350,7 @@ export class SnowflakeClient implements WarehouseClient {
     return (await this.listTablesChecked(filter, deadline)).tables;
   }
 
-  /** listTables, plus why each scope's listing may be incomplete (queries.ts listTablesChecked), for list_tables to say (DAT-1938). */
+  /** listTables, plus why each scope's listing may be incomplete (queries.ts listTablesChecked), for list_tables to say. */
   listTablesChecked(filter: SnowflakeListTablesFilter = {}, deadline?: IntrospectionDeadline): Promise<{ tables: TableInfo[]; cut: string[] }> {
     return this.redacted(this.listEach(filter, deadline));
   }
@@ -388,7 +387,7 @@ export class SnowflakeClient implements WarehouseClient {
   }
 
   /**
-   * /api/health's check (DAT-1712): SELECT 1, answered by cloud services without
+   * /api/health's check: SELECT 1, answered by cloud services without
    * resuming a warehouse, auto-resume or not. Sent as it is, with no statement
    * deadline: one would first read the session's STATEMENT_TIMEOUT_IN_SECONDS
    * (SHOW PARAMETERS). The caller bounds the wait.

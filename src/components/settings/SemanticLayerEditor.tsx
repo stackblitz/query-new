@@ -35,7 +35,7 @@ import { cn } from '@/lib/utils';
 import { ConfigCodeEditor } from './ConfigCodeEditor';
 import { startDraft } from './start-draft';
 
-// Settings → Admin → Semantic layer (DAT-1298, DAT-1407): semantic.yaml's
+// Settings → Admin → Semantic layer: semantic.yaml's
 // lists (cubes, metrics, routing rules, glossary, reference queries, product
 // and retired tables), each item edited with a form or as YAML, and its other
 // sections (composite guidance and the lists of strings), each edited whole
@@ -175,7 +175,7 @@ function TextField({ label, value, onChange, multiline, hint }: { label: string;
 }
 
 /**
- * An entry's connection (DAT-1995), picked from org.yaml's: shown only with
+ * An entry's connection, picked from org.yaml's: shown only with
  * two or more, since with one there is nothing to pick. Hidden, the stored
  * value rides along in the fields unchanged.
  */

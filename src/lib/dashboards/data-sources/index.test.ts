@@ -72,7 +72,7 @@ describe('fetchToolWidgetData', () => {
       expect(error.stack).not.toContain('FIRSTLINE');
     });
 
-    // With no stored config the deployment's own org reads the env, never the resolver (DAT-1755).
+    // With no stored config the deployment's own org reads the env, never the resolver.
     it('Linear, read from the env', async () => {
       vi.stubEnv('LINEAR_API_KEY', 'zz_key_FIRSTLINE\nSECONDLINE');
       vi.stubGlobal('fetch', headerCheckingFetch);

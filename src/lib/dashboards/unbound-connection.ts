@@ -19,7 +19,7 @@ export const UNBOUND_TYPE_PATTERN = /^[a-z0-9_]{1,40}$/;
 
 /**
  * The id, in `unbound:snowflake:(default)`, an import stores for SQL that ran on
- * its org's Snowflake default with no record of which connection (DAT-1749). It
+ * its org's Snowflake default with no record of which connection. It
  * names no connection, so the badge can't name one either.
  */
 export const UNKNOWN_SNOWFLAKE_DEFAULT = '(default)';

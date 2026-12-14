@@ -151,7 +151,7 @@ describe('bootstrapOrgConfigPack', () => {
     expect(saveOrgConfigIfLatest.mock.calls[0][1]).toMatchObject({ evalsYaml: '' });
   });
 
-  it('keeps the eval KPIs a default move pinned while the pack ships the file it pinned (DAT-1778)', async () => {
+  it('keeps the eval KPIs a default move pinned while the pack ships the file it pinned', async () => {
     const orgYaml = 'org:\n  allowedEmailDomains: [acme.com]\n';
     const kpi = 'cases:\n  - id: arr\n    question: ARR?\n    expect:\n      kpis:\n        - { name: ARR, column: ARR, referenceSql: SELECT 1 }\n';
     const pinned = kpi.replace('SELECT 1 }', 'SELECT 1, connection: finance }');

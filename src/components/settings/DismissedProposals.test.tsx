@@ -102,7 +102,7 @@ describe('DismissedProposals', () => {
     expect(onChanged).not.toHaveBeenCalled();
   });
 
-  it('lists the issues of a refused save, with where each is (DAT-1617)', async () => {
+  it('lists the issues of a refused save, with where each is', async () => {
     const message = 'llm.baseUrl resolves to a private address (10.0.0.5), which this org may not use';
     reply = { status: 400, body: { error: 'Invalid org config', issues: [{ file: 'org.yaml', path: 'llm.baseUrl', line: 3, message }] } };
     render(<DismissedProposals />);

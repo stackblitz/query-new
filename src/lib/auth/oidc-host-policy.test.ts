@@ -6,11 +6,11 @@ import { hostPolicyForOrg } from '@/lib/orgs/platform';
 import type { AuthProvider } from '@/lib/org-config/schema';
 import { buildProviders, configLoginProviders, envLoginProviders } from './providers';
 
-// Requests go to the global fetch stubbed below, after the guard's lookup (DAT-1738).
+// Requests go to the global fetch stubbed below, after the guard's lookup.
 vi.mock('@/lib/net/pinned-fetch', () => import('@/lib/net/__fixtures__/pinned-fetch'));
 
 /**
- * DAT-1591: an oidc method from org config sends discovery, the token request
+ * An oidc method from org config sends discovery, the token request
  * and userinfo through the org's host policy. Run by Auth.js itself: a refused
  * issuer never gets a request, the deployment's org may use a private one.
  */

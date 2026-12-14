@@ -85,7 +85,7 @@ describe('DatabasesList', () => {
     expect(screen.getByRole('link', { name: /Add database/ }).getAttribute('href')).toBe('/settings/admin/databases/add-database');
   });
 
-  it('shows a banner naming each failing connection, its engine, since when and why (DAT-1562)', async () => {
+  it('shows a banner naming each failing connection, its engine, since when and why', async () => {
     const [finance, app, old, lake] = listed.connections as Record<string, Record<string, unknown>>[];
     const failing = (failingSince: string, lastQueryError: string) => ({ ...health, consecutiveFailures: 3, failingSince, lastQueryError });
     listed = {
@@ -112,7 +112,7 @@ describe('DatabasesList', () => {
     expect(screen.queryByRole('alert', { name: 'Failing databases' })).toBeNull();
   });
 
-  it('shows the table count of the last refresh and the queries in the last 7 days (DAT-1665)', async () => {
+  it('shows the table count of the last refresh and the queries in the last 7 days', async () => {
     const [finance, app, old, lake] = listed.connections as Record<string, Record<string, unknown>>[];
     listed = {
       ...listed,
@@ -130,7 +130,7 @@ describe('DatabasesList', () => {
     expect(within(row('Old')).queryByText(/in 7 days|tables/)).toBeNull();
   });
 
-  it("tests a row's saved settings, toasts the outcome and reloads its status (DAT-1665)", async () => {
+  it("tests a row's saved settings, toasts the outcome and reloads its status", async () => {
     render(<DatabasesList />);
     await screen.findByText('App', { selector: 'span.font-medium' });
     const gets = () => requests.filter((r) => r.url === '/api/admin/databases' && r.method === 'GET').length;
@@ -160,7 +160,7 @@ describe('DatabasesList', () => {
     expect(await screen.findByText('Too many connection tests. Wait a minute.')).toBeTruthy();
   });
 
-  it('badges a connection whose health check is off, next to Default (DAT-1759)', async () => {
+  it('badges a connection whose health check is off, next to Default', async () => {
     const [finance, app, ...rest] = listed.connections as Record<string, unknown>[];
     listed = { ...listed, connections: [{ ...finance, healthCheck: false }, { ...app, healthCheck: true }, ...rest] };
     render(<DatabasesList />);
@@ -182,7 +182,7 @@ describe('DatabasesList', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('"Lake" is now the default.'));
   });
 
-  it('offers Make default for a database of any engine (DAT-1687)', async () => {
+  it('offers Make default for a database of any engine', async () => {
     render(<DatabasesList />);
     await screen.findByText('App', { selector: 'span.font-medium' });
     fireEvent.click(within(await openMenu('App')).getByRole('menuitem', { name: 'Make default' }));
@@ -223,7 +223,7 @@ describe('DatabasesList', () => {
     expect(actions()[0]).toEqual({ method: 'DELETE', url: '/api/admin/databases/app_db?expectedVersion=7', body: undefined });
   });
 
-  it('lists what depends on it in the confirm, and offers to delete the secrets saved for it (DAT-1665)', async () => {
+  it('lists what depends on it in the confirm, and offers to delete the secrets saved for it', async () => {
     impact = { status: 200, body: { savedSql: { artifacts: 0, widgets: 11, scheduledQueries: 2, workflowApps: 1 }, evalCases: ['arr'], secrets: ['DB_APP_DB_PASSWORD'] } };
     actionResponse = { status: 200, body: { version: 8, deletedSecrets: ['DB_APP_DB_PASSWORD'] } };
     render(<DatabasesList />);
@@ -272,11 +272,11 @@ describe('DatabasesList', () => {
     expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy();
   });
 
-  it("says while the one-time widget unbind still waits on the org's connections, next to the unreadable-section error (DAT-1757)", async () => {
+  it("says while the one-time widget unbind still waits on the org's connections, next to the unreadable-section error", async () => {
     listed = { ...listed, error: 'connections.finance: Required', unbindPending: true };
     render(<DatabasesList />);
     expect(await screen.findByText(/Dashboard widgets here haven.t been checked yet/)).toBeTruthy();
-    // A save that makes them read runs it (DAT-1815): no restart to wait for.
+    // A save that makes them read runs it: no restart to wait for.
     expect(screen.getByText(/The check runs when the fixed connections are saved\.$/)).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain('connections.finance: Required');
   });
@@ -299,7 +299,7 @@ describe('DatabasesList', () => {
     expect(screen.getByRole('link', { name: 'PostgreSQL' }).getAttribute('href')).toBe('/settings/admin/databases/add-database?type=postgres');
   });
 
-  it("searches the empty state's engines by alias (DAT-1665)", async () => {
+  it("searches the empty state's engines by alias", async () => {
     listed = { ...listed, connections: [] };
     render(<DatabasesList />);
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Search engines' }), { target: { value: 'Neon' } });

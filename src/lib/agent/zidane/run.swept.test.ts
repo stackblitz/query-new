@@ -3,7 +3,7 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * A run's process that outlives the stale-run sweep (DAT-1478): the sweep has
+ * A run's process that outlives the stale-run sweep: the sweep has
  * already failed the run and started the session's next queued run, so the
  * late process must neither overwrite the sweep's failure nor start a second
  * run. A cancelled run still hands its queue on. The database is a recording

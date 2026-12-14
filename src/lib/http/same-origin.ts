@@ -1,8 +1,8 @@
 export const CROSS_SITE_REFUSED = 'Cross-site request refused';
 
 /**
- * Whether a cookie-authenticated request may have come from our own pages
- * (DAT-1404). SameSite=Lax stops cross-site POSTs, not ones from a sibling
+ * Whether a cookie-authenticated request may have come from our own pages.
+ * SameSite=Lax stops cross-site POSTs, not ones from a sibling
  * subdomain, so mutating API requests are checked here:
  *
  * 1. `Sec-Fetch-Site: cross-site` is refused; `same-origin` is allowed.

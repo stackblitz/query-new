@@ -3,8 +3,8 @@ import { NextRequest } from 'next/server';
 import type { SessionAccess } from '@/lib/sessions/access';
 
 /**
- * GET /api/download/query: the connections the session's SQL editor offers
- * (DAT-1679), for whoever may download on the session. Session access and the
+ * GET /api/download/query: the connections the session's SQL editor offers,
+ * for whoever may download on the session. Session access and the
  * org's connections are mocked.
  */
 

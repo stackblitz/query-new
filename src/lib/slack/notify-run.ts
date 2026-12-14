@@ -28,7 +28,7 @@ export async function notifyRunComplete(runId: string): Promise<void> {
     const claimed = await runCrossOrg('a run\'s org is read from its row', () => db
       .update(runs)
       .set({ notifyOnComplete: false })
-      // No DM (nor its LLM summary) for a suspended or deleted org's run (DAT-1439).
+      // No DM (nor its LLM summary) for a suspended or deleted org's run.
       .where(and(eq(runs.id, runId), eq(runs.notifyOnComplete, true), orgActiveCondition(runs.orgId)))
       .returning({
         id: runs.id,

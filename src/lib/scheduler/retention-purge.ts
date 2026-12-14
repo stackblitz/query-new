@@ -8,7 +8,7 @@ import { RETENTION_DAYS, type RetentionSection } from '@/lib/org-config/schema';
 import { EVALS_PIN_ACTION } from '@/lib/org-config/store';
 import { RAN } from '@/lib/warehouse/warehouse-limits';
 
-// Retention (DAT-1401): the hourly scheduler pass (maybeRunRetentionPurge, under
+// Retention: the hourly scheduler pass (maybeRunRetentionPurge, under
 // an advisory lock so one replica purges) deletes each org's query history and
 // audit events older than its org.yaml `retention` setting.
 //
@@ -21,9 +21,9 @@ import { RAN } from '@/lib/warehouse/warehouse-limits';
 // most PURGE_MAX_BATCHES per table and org per pass: a large backlog (the
 // first purge after deploy) drains over a few hours instead of one long pass.
 //
-// The monthly warehouse budget counts every query of the month, purged or not
-// (DAT-1429): each query history batch adds what it deletes to the org's daily
-// totals (warehouse_query_daily_usage, per day and connection since DAT-1654)
+// The monthly warehouse budget counts every query of the month, purged or not:
+// each query history batch adds what it deletes to the org's daily
+// totals (warehouse_query_daily_usage, per day and connection)
 // in the same statement, so a row is in
 // exactly one of the two whatever fails, and a re-run or a concurrent run adds
 // only the rows its own DELETE removed. The totals are kept for this month and
@@ -31,19 +31,19 @@ import { RAN } from '@/lib/warehouse/warehouse-limits';
 // replica still on an older build) aren't in them and can't be recovered.
 //
 // It also deletes each org's run_starts older than a day, whatever its
-// retention setting: they exist only for the hourly run count (DAT-1450). So
+// retention setting: they exist only for the hourly run count. So
 // are its slack_event_claims, which only need to outlast Slack's retries and
-// the webhook's five-minute replay window (DAT-1941).
+// the webhook's five-minute replay window.
 //
-// In-app eval runs (eval_runs, DAT-1519) are kept as long as query history:
+// In-app eval runs (eval_runs) are kept as long as query history:
 // their results hold the SQL and answers of their runs. A run's case results
-// go with it (ON DELETE CASCADE), and, just before, its cases' sessions
-// (DAT-1525), whose messages, runs and run events cascade; their claude_calls
-// stay, unlinked, as when a session is deleted (DAT-1448). See
+// go with it (ON DELETE CASCADE), and, just before, its cases' sessions,
+// whose messages, runs and run events cascade; their claude_calls
+// stay, unlinked, as when a session is deleted. See
 // deleteExpiredEvalSessions for which sessions count as eval sessions.
 //
 // One audit event outlives the cutoff: the eval KPI pin recorded for the org's
-// latest config version (EVALS_PIN_ACTION, DAT-1778), which the pack sync reads
+// latest config version (EVALS_PIN_ACTION), which the pack sync reads
 // to keep the pin. Purged as usual once a later version replaces it.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -103,7 +103,7 @@ export async function deleteExpiredBatch(table: PurgedTable, orgId: string, cuto
     rolled_up AS (
       INSERT INTO ${warehouseQueryDailyUsage} AS u (org_id, day, connection_id, query_count, duration_ms, bytes_processed)
       -- '' for no connection: the totals' connection_id is in their primary key, so not null.
-      -- sum() of bytes is null when no row reported any (DAT-1960): not reported, not zero.
+      -- sum() of bytes is null when no row reported any: not reported, not zero.
       SELECT ${orgId}::uuid, (created_at AT TIME ZONE 'UTC')::date, coalesce(connection_id, ''), count(*), sum(duration_ms), sum(bytes_processed)
       FROM deleted WHERE ${RAN}
       GROUP BY 2, 3
@@ -324,7 +324,7 @@ async function recordPurge(
  */
 export async function runRetentionPurge(now: Date = new Date(), only?: string[]): Promise<OrgPurgeResult[]> {
   // org-scope: the hourly pass visits every org; each purge is scoped to its own org_id.
-  // Suspended and deleted orgs included (DAT-1439): retention is a promise to
+  // Suspended and deleted orgs included: retention is a promise to
   // keep their data no longer, suspension doesn't pause it, and a purge spends
   // no LLM tokens or warehouse time.
   const orgs = await runCrossOrg('retention purge: lists every org', () => {

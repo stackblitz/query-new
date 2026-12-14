@@ -1,7 +1,7 @@
 import { getTrustedRequestAppUrlFrom } from '@/lib/request-url';
 
 /**
- * OAuth 2.1 for the remote MCP server (DAT-2160), per the MCP authorization
+ * OAuth 2.1 for the remote MCP server, per the MCP authorization
  * spec: Claude's web, desktop and mobile apps discover the authorization
  * server from /mcp's 401, register themselves (RFC 7591), send the user to
  * /oauth/authorize to sign in and approve, and get a grant that acts as that

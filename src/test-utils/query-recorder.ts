@@ -6,7 +6,7 @@ import { PgDialect } from 'drizzle-orm/pg-core';
  * calls in order, tables by name, conditions as SQL text, with their bound
  * params kept apart. Each awaited query resolves to the next queued rows, or
  * none. For tests that assert two inputs make the same queries, e.g. that an
- * answer can't be told apart by the work done (DAT-1459).
+ * answer can't be told apart by the work done.
  *
  *   vi.mock('@/lib/db', async () => ({ db: (await import('@/test-utils/query-recorder')).recordingDb }));
  */

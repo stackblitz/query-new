@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 
 /**
- * The session stream reconnects when it ends (DAT-1844): after a 5xx or a
+ * The session stream reconnects when it ends: after a 5xx or a
  * network error with a doubling delay (2s, 4s, … up to 30s), reset once a
  * connect delivers its first event (an OK that closes empty still counts as a
  * failure); after a 401/403/404 it stops, since asking again won't help.

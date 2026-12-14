@@ -114,7 +114,7 @@ export async function GET() {
       ),
     );
 
-  // Others' apps the user bookmarked (DAT-1669), shown in My Apps with their
+  // Others' apps the user bookmarked, shown in My Apps with their
   // own. Only the ones they can still open, by getWorkflowRole's rule: one
   // made private keeps its bookmark, hidden until it's shared again.
   const bookmarkRows = await db

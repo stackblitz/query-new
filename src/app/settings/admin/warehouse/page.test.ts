@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-// DAT-1560: Settings → Warehouse became Settings → Databases; both old paths land there.
+// Settings → Warehouse became Settings → Databases; both old paths land there.
 const redirect = vi.hoisted(() => vi.fn((to: string) => { throw new Error(`NEXT_REDIRECT ${to}`); }));
 vi.mock('next/navigation', () => ({ redirect }));
 

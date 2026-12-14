@@ -5,7 +5,7 @@ vi.mock('@/lib/db', () => ({ db: {} }));
 
 const { addDashboardWidgetSchema, dashboardTools, updateDashboardWidgetSchema } = await import('./dashboard');
 
-// DAT-1905: a fractional position was stored, and PATCH (DAT-1900) then refused every resize of the widget.
+// A fractional position was stored, and PATCH then refused every resize of the widget.
 describe('a widget position given to the agent tools', () => {
   const add = (position: unknown) => addDashboardWidgetSchema.safeParse({ dashboard_id: 'd', type: 'kpi', title: 't', config: {}, position });
   const update = (position: unknown) => updateDashboardWidgetSchema.safeParse({ widget_id: 'w', position });

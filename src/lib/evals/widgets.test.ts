@@ -173,7 +173,7 @@ describe('extractWidgetWrites merges updates into the widget they target', () =>
     expect(grade.score).toBe(1);
   });
 
-  it('merges a colour-only config update into the chart, as update_dashboard_widget does (DAT-1653)', () => {
+  it('merges a colour-only config update into the chart, as update_dashboard_widget does', () => {
     const aggregate = { label: 'Total ARR', query: ARR_SQL, values: { ARR: 120 } };
     const [w] = extractWidgetWrites(trace([
       { ...calls[0], input: { type: 'chart', query: ARR_SQL, config: { chart_type: 'line', x_axis: 'month', y_axis: 'arr', aggregate } } },
@@ -239,7 +239,7 @@ describe('extractWidgetWrites merges updates into the widget they target', () =>
     expect(w.config).toEqual({ type: 'area', xAxis: 'month' });
   });
 
-  it('stores an added chart config with canonical keys, as the tool does, update or not (DAT-1715)', () => {
+  it('stores an added chart config with canonical keys, as the tool does, update or not', () => {
     const [w] = extractWidgetWrites(trace([
       { ...calls[0], input: { type: 'chart', config: { chart_type: 'pie', x_axis: 'plan', show_total: true } } },
     ]));

@@ -5,7 +5,7 @@ import { organizations, platformOrgLimits } from '@/lib/db/schema';
 import { insertAuditEvents } from '@/lib/audit';
 import { LimitsSectionSchema, type LimitsSection } from '@/lib/org-config/schema';
 
-// Per-org limit overrides set by platform admins (DAT-1427), in
+// Per-org limit overrides set by platform admins, in
 // platform_org_limits rather than the org config, so nothing an org's admins
 // can save, import or restore reaches them. For each org.yaml `limits` key,
 // the lower of the org's own value and the override applies; for an org other

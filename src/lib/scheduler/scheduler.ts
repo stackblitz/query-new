@@ -139,7 +139,7 @@ export async function maybeSendRecertificationReminders(now: Date = new Date()):
   });
 }
 
-/** Deletes query history and audit events past each org's retention, once per UTC hour (DAT-1401). */
+/** Deletes query history and audit events past each org's retention, once per UTC hour. */
 export async function maybeRunRetentionPurge(now: Date = new Date()): Promise<void> {
   await runPeriodicPass({
     now,
@@ -154,7 +154,7 @@ export async function maybeRunRetentionPurge(now: Date = new Date()): Promise<vo
   });
 }
 
-/** Hard-deletes orgs deleted more than ORG_DELETION_RETENTION_DAYS ago, once per UTC hour (DAT-1303). */
+/** Hard-deletes orgs deleted more than ORG_DELETION_RETENTION_DAYS ago, once per UTC hour. */
 export async function maybeRunOrgDeletionPurge(now: Date = new Date()): Promise<void> {
   await runPeriodicPass({
     now,
@@ -169,7 +169,7 @@ export async function maybeRunOrgDeletionPurge(now: Date = new Date()): Promise<
   });
 }
 
-/** Finishes account deletions' audit log rewrites that failed or never ran, once per UTC hour (DAT-1453). */
+/** Finishes account deletions' audit log rewrites that failed or never ran, once per UTC hour. */
 export async function maybeRunAuditRewriteSweep(now: Date = new Date()): Promise<void> {
   await runPeriodicPass({
     now,
@@ -186,7 +186,7 @@ export async function maybeRunAuditRewriteSweep(now: Date = new Date()): Promise
 
 /**
  * Starts the scheduled eval runs that are due (evals.yaml settings.schedule) and
- * sends the regression notices a restart cut short, once per UTC hour (DAT-1522):
+ * sends the regression notices a restart cut short, once per UTC hour:
  * each org picks its own hour, so the pass looks every hour.
  */
 export async function maybeRunEvalSchedules(now: Date = new Date()): Promise<void> {
@@ -203,7 +203,7 @@ export async function maybeRunEvalSchedules(now: Date = new Date()): Promise<voi
   });
 }
 
-/** Writes the impersonation.stop rows of Exits that could only record their stop in revoked_tokens, once per UTC hour (DAT-1856). */
+/** Writes the impersonation.stop rows of Exits that could only record their stop in revoked_tokens, once per UTC hour. */
 export async function maybeRunImpersonationStopSweep(now: Date = new Date()): Promise<void> {
   await runPeriodicPass({
     now,

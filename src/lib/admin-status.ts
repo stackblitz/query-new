@@ -1,11 +1,11 @@
 import type { SupportStop } from '@/lib/platform/support';
 
-/** A platform admin's support session in another org (DAT-1433), as the server verified it. */
+/** A platform admin's support session in another org, as the server verified it. */
 export interface SupportStatus {
   orgId: string;
   orgName: string | null;
   expiresAt: string;
-  /** Set once it stopped server-side (DAT-1482, DAT-1489): its requests are refused until the admin leaves. */
+  /** Set once it stopped server-side: its requests are refused until the admin leaves. */
   stopped?: SupportStop;
 }
 
@@ -59,18 +59,18 @@ export async function fetchImpersonation(fetchImpl: typeof fetch = fetch): Promi
 /**
  * What Exit's request came to. Not ok: a non-2xx answer (a 401/403 from
  * requireAdmin, a 5xx) or no answer at all, so the cookie may still be set
- * and reloading would just show the impersonation again (DAT-1904). Ok: the
+ * and reloading would just show the impersonation again. Ok: the
  * server cleared the cookie, with unrecordedUntil set if it couldn't record
- * the stop (DAT-1876).
+ * the stop.
  */
 export type ExitOutcome = { ok: false } | { ok: true; unrecordedUntil: Date | null };
 
-/** What both Exit buttons say when the request failed (DAT-1904). */
+/** What both Exit buttons say when the request failed. */
 export const EXIT_FAILED_NOTICE = 'Exit failed, try again';
 
 /**
  * Exit (DELETE /api/admin/impersonate). unrecordedUntil is when the token
- * expires if the server couldn't record the stop (DAT-1876): live views open in
+ * expires if the server couldn't record the stop: live views open in
  * other tabs and copies of the cookie are honoured elsewhere until then, so the
  * admin is told before the page reloads. Never throws.
  */
@@ -96,7 +96,7 @@ export async function exitImpersonation(fetchImpl: typeof fetch = fetch): Promis
 /**
  * An impersonation's cookie is the browser's, but a start, switch or exit
  * reloads only the tab it was made in: the others' banners re-check when it is
- * announced here (DAT-1824 for exits, DAT-1855 for starts and switches). The
+ * announced here. The
  * name predates starts being announced; it is kept so tabs still running an
  * older build hear them too.
  */

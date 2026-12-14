@@ -39,13 +39,13 @@ describe.runIf(process.env.ORG_DATA_KEYS_DB_TESTS === '1')('org data keys agains
     createdOrgs.push(o.id);
     return o.id;
   }
-  // Names are still unique across orgs (the name-only primary key, until DAT-1541 step 2).
+  // Names are still unique across orgs (the name-only primary key, until step 2 drops it).
   const secretName = () => `ODK_${crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
   const rowOf = async (name: string) => (await db.select().from(orgSecrets).where(eq(orgSecrets.name, name)))[0];
   const keysOf = (orgId: string) => db.select().from(orgDataKeys).where(eq(orgDataKeys.orgId, orgId));
   type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
   /**
-   * DAT-1541 step 2 (DAT-1543), where names can repeat across orgs: the
+   * Step 2 of per-org secret names, where names can repeat across orgs: the
    * name-only primary key dropped, in a transaction rolled back afterwards.
    */
   async function afterStep2(run: (tx: Tx) => Promise<void>): Promise<void> {
@@ -294,7 +294,7 @@ describe.runIf(process.env.ORG_DATA_KEYS_DB_TESTS === '1')('org data keys agains
     expect(n).toBe(8);
   });
 
-  // DAT-1541 step 1: saves and lookups go by (org_id, name); the name-only key stays.
+  // Step 1 of per-org secret names: saves and lookups go by (org_id, name); the name-only key stays.
   it.each(['on', 'off'])("with ORG_DATA_KEYS=%s, a name another org holds is refused without saying so, and each org's saves touch its own row", async (dataKeys) => {
     vi.stubEnv('ORG_DATA_KEYS', dataKeys);
     const [a, b] = [await newOrg(), await newOrg()];
@@ -318,7 +318,7 @@ describe.runIf(process.env.ORG_DATA_KEYS_DB_TESTS === '1')('org data keys agains
     expect(n).toBe(2);
   });
 
-  // DAT-1542: a v1 ciphertext binds only the name, so after step 2 it must
+  // A v1 ciphertext binds only the name, so after step 2 it must
   // still not be in two orgs' rows of that name.
   it("after step 2, another org's v1 ciphertext can't be put in an org's row of the same name, while v2 names repeat", async () => {
     const [a, b] = [await newOrg(), await newOrg()];
@@ -355,8 +355,8 @@ describe.runIf(process.env.ORG_DATA_KEYS_DB_TESTS === '1')('org data keys agains
     });
   });
 
-  // The statements a build from before step 1 runs (secrets.ts on main before
-  // DAT-1541): they need the name-only primary key, which step 1 keeps.
+  // The statements a build from before step 1 runs (secrets.ts as it was
+  // then): they need the name-only primary key, which step 1 keeps.
   it("an older build's add and rotate (ON CONFLICT on name alone) still work", async () => {
     const [org, other] = [await newOrg(), await newOrg()];
     const name = secretName();

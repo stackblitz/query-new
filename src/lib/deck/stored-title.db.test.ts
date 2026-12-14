@@ -11,7 +11,7 @@ vi.mock('@/lib/deck/access', async (importOriginal) => ({
 }));
 
 /**
- * Duplicate and version restore (DAT-1858) against a real, migrated Postgres:
+ * Duplicate and version restore against a real, migrated Postgres:
  * both copy a stored title and subtitle, which a deck or snapshot saved before
  * the caps may hold blank or over-long. The copy stores 'Untitled deck' for a
  * blank title, truncates an over-long one (in the deck and its session) and

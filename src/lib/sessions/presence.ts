@@ -6,7 +6,7 @@ import { SESSION_PRESENCE_CHANNEL, keepListening, subscribeToSessionPresence } f
 import { PresenceStore, type PresenceClient, type PresenceKey } from './presence-store';
 
 /**
- * Session presence across replicas (DAT-981). Every replica keeps the whole
+ * Session presence across replicas. Every replica keeps the whole
  * picture in memory: a heartbeat is applied where it lands and broadcast on
  * SESSION_PRESENCE_CHANNEL, and every replica (that one included) applies what
  * it hears. Nothing is stored: a replica that starts listening late, or misses

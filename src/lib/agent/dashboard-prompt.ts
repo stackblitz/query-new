@@ -79,10 +79,10 @@ IMPORTANT: When calling add_dashboard_widget, you MUST use dashboard_id: "${dash
 
 /**
  * Build the editing context block for focused widget editing.
- * Only a widget of the run's dashboard, in the run's org, is read (DAT-1926): the block quotes its SQL and
+ * Only a widget of the run's dashboard, in the run's org, is read: the block quotes its SQL and
  * config, so a widget id alone must not reach another dashboard's or org's.
  * `engineOf`: the engine of the connection a widget records (null: none), else the default's. A widget's SQL
- * refreshes there (DAT-1688), so the block names it where it said Snowflake (DAT-1793).
+ * refreshes there, so the block names it where it said Snowflake.
  */
 export async function loadWidgetEditContext(
   dashboardId: string,
@@ -188,10 +188,10 @@ function lines(entries: [boolean, string][]): string {
   return entries.filter(([on]) => on).map(([, line]) => line).join('\n');
 }
 
-// The prompt names the default connection's engine where it used to say Snowflake
-// (DAT-1648): "Snowflake" for a Snowflake default or none stored, so those prompts
+// The prompt names the default connection's engine where it used to say Snowflake:
+// "Snowflake" for a Snowflake default or none stored, so those prompts
 // are unchanged (golden.test.ts). With one connection, widget SQL runs there; with
-// two or more, on the connection each call names (DAT-1688).
+// two or more, on the connection each call names.
 const sourcesHeading = (warehouse: string) => `NON-${warehouse.toUpperCase()} DATA SOURCES`;
 
 // Without a pack connector's own example.

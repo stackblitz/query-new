@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
  * A table wider than the reading column grows past it, centred, up to the
  * chat pane's width (`--chat-pane-width`, set by MessageList), and only
  * scrolls beyond that: widening the window shows the whole table, which is
- * how people screenshot answers for reports (DAT-1728). Without the variable
+ * how people screenshot answers for reports. Without the variable
  * (other panes) it stays within the column as before.
  */
 export function AnswerTable({

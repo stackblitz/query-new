@@ -3,7 +3,7 @@ import { redactSecrets } from '@/lib/warehouse/checks';
 
 // Takes the secrets a tool read out of the error it throws, where the error leaves the connector
 // (executeTool, a dashboard widget's refresh): fetch's own errors quote a header value, so a key
-// with a line break in it would reach the model, the run's record or the widget (DAT-1742, DAT-1755).
+// with a line break in it would reach the model, the run's record or the widget.
 
 // The values connectorSecret returned inside the current withoutReadSecrets call: from the org
 // config's resolver or the deployment's env, which never goes through the resolver.

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-/** Create paper (DAT-1962): pick the questions, say what to stress, and open the paper query is drafting. */
+/** Create paper: pick the questions, say what to stress, and open the paper query is drafting. */
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));

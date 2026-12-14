@@ -6,7 +6,7 @@ import { connectionDialect } from './dialect-hints';
 import type { ConnectionType, SqlDialect, WarehouseAdapter, WarehouseClient } from './types';
 import type { WarehouseContext } from '@/lib/warehouse/adapters/snowflake/resolve';
 
-// The connections an agent run's SQL tools reach (DAT-1559, W.9): every enabled
+// The connections an agent run's SQL tools reach (W.9): every enabled
 // connection of the org, of any engine. Snowflake ones keep the pooled logins of
 // snowflake/resolve.ts (the run's default client is reused); the others connect
 // through their adapter under the org's host policy, once per run, and close
@@ -16,12 +16,12 @@ import type { WarehouseContext } from '@/lib/warehouse/adapters/snowflake/resolv
 // One connection failing never fails the others: client() rejects with a
 // ConnectionToolError naming it, which the tool returns as its error. It never
 // quotes the connect error, whose text can name hosts, ports and logins: the
-// adapter's code is logged instead (DAT-1780). A
+// adapter's code is logged instead. A
 // connection that fails to connect is tried once per run; the next run tries
 // again. One that connected and later dropped is reopened on its next call.
 //
 // A conversation can be limited to the connections picked in the composer's
-// Sources (DAT-1667): the run's list holds only those, and a call naming
+// Sources: the run's list holds only those, and a call naming
 // another is refused with a ConnectionToolError saying so.
 
 /** A connection as the run's tools and prompt see it: no settings, no secrets. */
@@ -34,7 +34,7 @@ export interface RunConnection {
   default: boolean;
   /**
    * The schemas, datasets or databases the agent answers from: a connection other than the org's default lists its
-   * catalog's answer surface when it has one (DAT-1952), else, as the default always does, its settings' (empty when
+   * catalog's answer surface when it has one, else, as the default always does, its settings' (empty when
    * the engine's default).
    */
   scope: string[];
@@ -54,7 +54,7 @@ type OrgConnectionsSection = Partial<Pick<OrgYaml, 'connections' | 'warehouse'>>
 const MAX_PICKED_CONNECTIONS = 50;
 
 /**
- * The connection ids a message picked in the composer's Sources (DAT-1667), as
+ * The connection ids a message picked in the composer's Sources, as
  * /api/chat receives them: undefined for none (the run gets every connection),
  * null when the value isn't a list of connection ids (the route answers 400).
  */
@@ -91,18 +91,18 @@ function effectivePicks(org: OrgConnectionsSection | undefined, picked: readonly
 
 // A narrowed org (withPickedConnections) → how many connections the org has enabled, for the prompt's wording.
 const narrowedFrom = new WeakMap<object, number>();
-// A narrowed org whose picks leave out the org's default, or whose org has none enabled (DAT-1846).
+// A narrowed org whose picks leave out the org's default, or whose org has none enabled.
 const withoutOrgDefault = new WeakSet<object>();
-// A narrowed org → the org's own section, for the prompt to place the catalog and the cubes on its connections (DAT-1812).
+// A narrowed org → the org's own section, for the prompt to place the catalog and the cubes on its connections.
 const narrowedOrg = new WeakMap<object, OrgConnectionsSection>();
 
 /**
- * `cfg` as a conversation limited to `picked` sees it (DAT-1667), for the run's
+ * `cfg` as a conversation limited to `picked` sees it, for the run's
  * prompt: only the picked connections, the first of them the default when the
  * org's default isn't picked (as it is the run's, RunConnections.defaultConnection),
  * so one picked connection reads like a single-connection org. `cfg` itself when
  * nothing limits it (effectivePicks). No connection when no pick is an enabled
- * connection, as the run's tools have none then (DAT-1993).
+ * connection, as the run's tools have none then.
  */
 export function withPickedConnections<T extends { org: OrgConnectionsSection }>(cfg: T | undefined, picked: readonly string[] | undefined): T | undefined {
   const picks = effectivePicks(cfg?.org, picked);
@@ -127,7 +127,7 @@ export function pickedFromCount(org: OrgConnectionsSection | undefined): number 
  * For an org from withPickedConnections: whether its picks leave out the org's default (the org may have none
  * enabled), so check_data_availability, which reads only that one, refuses (RunConnections.orgDefaultRefusal) unless
  * the promoted default has its own catalog (pickedDefaultCatalog).
- * Its promoted default is a pick, not the org's (DAT-1846). False for any other org.
+ * Its promoted default is a pick, not the org's. False for any other org.
  */
 export function pickedWithoutOrgDefault(org: OrgConnectionsSection | undefined): boolean {
   return org !== undefined && withoutOrgDefault.has(org);
@@ -135,9 +135,9 @@ export function pickedWithoutOrgDefault(org: OrgConnectionsSection | undefined):
 
 /**
  * For an org from withPickedConnections whose picks leave out the org's default: its promoted default, the first
- * pick, with that connection's own catalog (connections.<id>.answerCatalog, DAT-1952) when it sets an answer surface.
+ * pick, with that connection's own catalog (connections.<id>.answerCatalog) when it sets an answer surface.
  * The prompt then describes that catalog, and check_data_availability checks it, as they do the top-level catalog for
- * the org's default (DAT-1984). Undefined for any other org.
+ * the org's default. Undefined for any other org.
  */
 export function pickedDefaultCatalog(org: OrgConnectionsSection | undefined): { id: string; catalog: ConnectionCatalog } | undefined {
   if (!pickedWithoutOrgDefault(org)) return undefined;
@@ -206,9 +206,9 @@ export function runConnectionList(org: OrgConnectionsSection | undefined): RunCo
 }
 
 /**
- * The dialect saved SQL on connection `id` of `list` is written in (DAT-1647): its connection's. None recorded: the
+ * The dialect saved SQL on connection `id` of `list` is written in: its connection's. None recorded: the
  * default's, except that until the one-time pin of such SQL has run (`unsetFollowsDefault` false) it is Snowflake SQL,
- * which a default of another engine refuses to run (DAT-1739). Snowflake for an id `list` doesn't have.
+ * which a default of another engine refuses to run. Snowflake for an id `list` doesn't have.
  */
 export function savedSqlDialectIn(
   list: readonly Pick<RunConnection, 'id' | 'dialect' | 'default'>[],
@@ -222,7 +222,7 @@ export function savedSqlDialectIn(
 /**
  * Whether SQL on the run's connection `id` runs on another client than `runClient`, the run's Snowflake client (the
  * org default's, resolveRunClient): a non-default Snowflake connection, which a run limited to picks that leave the
- * org's default out has as its own (DAT-1797). Its client is then RunConnections.client(id).
+ * org's default out has as its own. Its client is then RunConnections.client(id).
  */
 export function runSnowflakeIsAnother(
   list: readonly Pick<RunConnection, 'id' | 'type' | 'default'>[],
@@ -257,7 +257,7 @@ export interface ConnectedClient {
 
 const FIX_HINT = 'An org admin can fix it in Settings → Databases.';
 
-/** A conversation limited to the connections picked in the composer (DAT-1667). */
+/** A conversation limited to the connections picked in the composer. */
 export interface RunConnectionsLimit {
   /** The ids the conversation picked, as sent. */
   picked: readonly string[];
@@ -265,7 +265,7 @@ export interface RunConnectionsLimit {
   unpicked: readonly string[];
   /** The org's default connection, when it is enabled: check_data_availability reads only it. */
   orgDefault?: string;
-  /** Picks that leave out the org's default: whether the first, the run's default then, has its own catalog, which check_data_availability checks instead (DAT-1984). */
+  /** Picks that leave out the org's default: whether the first, the run's default then, has its own catalog, which check_data_availability checks instead. */
   pickedDefaultCatalog?: boolean;
 }
 
@@ -301,8 +301,8 @@ export class RunConnections {
 
   /**
    * Why a tool that reads only the org's default connection (check_data_availability) can't run, in the words
-   * a call naming it gets (DAT-1796): for a limited run that didn't pick it, unless the run's default, its first
-   * pick, has its own catalog to check instead (DAT-1984). Undefined when it may run.
+   * a call naming it gets: for a limited run that didn't pick it, unless the run's default, its first
+   * pick, has its own catalog to check instead. Undefined when it may run.
    */
   get orgDefaultRefusal(): string | undefined {
     if (!this.limit || this.list.some((c) => c.default)) return undefined;
@@ -313,7 +313,7 @@ export class RunConnections {
     return this.notPicked(`"${this.limit.orgDefault}"`);
   }
 
-  /** Picks that leave out the org's default, the first with its own catalog: check_data_availability checks that pick without `connection` (DAT-1984). */
+  /** Picks that leave out the org's default, the first with its own catalog: check_data_availability checks that pick without `connection`. */
   get pickedDefaultCatalog(): boolean {
     return this.limit?.pickedDefaultCatalog === true;
   }
@@ -321,7 +321,7 @@ export class RunConnections {
   /**
    * Why a tool that saves SQL on the run's connection (an alert, a paper block) can't, in the words the SQL tools
    * refuse with: a limited run none of whose picks is an enabled connection any more. The run's connection id then
-   * falls back to the org's default client (run.ts), a database the user left out (DAT-1813). Undefined otherwise.
+   * falls back to the org's default client (run.ts), a database the user left out. Undefined otherwise.
    */
   get stalePicksRefusal(): string | undefined {
     return this.limit && this.list.length === 0 ? this.noPickLeft(this.limit) : undefined;
@@ -356,7 +356,7 @@ export class RunConnections {
     try {
       return { connection, client: await this.other(connection) };
     } catch {
-      // Not the connect error's text (DAT-1780): the tools hand this message to the agent and the run's transcript.
+      // Not the connect error's text: the tools hand this message to the agent and the run's transcript.
       // Its code was logged when the connect failed (connectOther).
       throw new ConnectionToolError(`${name(connection)} is unavailable: it could not connect. ${FIX_HINT}`);
     }
@@ -438,9 +438,9 @@ async function connectErrorCode(type: ConnectionType, error: unknown): Promise<s
 export interface LoadRunConnectionsOptions {
   /** Stand-ins for an engine's adapter (tests: a local server the host policy would refuse). */
   adapters?: Partial<Record<ConnectionType, WarehouseAdapter<never>>>;
-  /** The connection ids the conversation picked in the composer (DAT-1667); none: every enabled connection. */
+  /** The connection ids the conversation picked in the composer; none: every enabled connection. */
   picked?: readonly string[];
-  /** The run's: a Snowflake login the run waits on stops being waited on when the run stops (DAT-1740). */
+  /** The run's: a Snowflake login the run waits on stops being waited on when the run stops. */
   signal?: AbortSignal;
 }
 
@@ -477,7 +477,7 @@ export function loadRunConnections(
       return connection && new SnowflakeClient(connection, true, id);
     },
     async connectOther(id) {
-      // Saved SQL on these connections connects the same way (DAT-1668).
+      // Saved SQL on these connections connects the same way.
       const { connectOtherEngine } = await import('./saved-sql');
       return (await connectOtherEngine(ctx.orgId, id, options.adapters)).client;
     },

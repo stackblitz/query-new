@@ -28,7 +28,7 @@ export const RECERTIFICATION_REMINDER_TYPE = 'certification_due';
  */
 export async function sendRecertificationReminders(now: Date = new Date(), only?: string[]): Promise<number> {
   // org-scope: the daily pass finds the orgs with certified dashboards; each is then reminded in its own org.
-  // A suspended or deleted org is skipped (DAT-1439); its reminders go out once it is active again.
+  // A suspended or deleted org is skipped; its reminders go out once it is active again.
   const orgs = await runCrossOrg('daily pass over every org', () => db
     .selectDistinct({ orgId: dashboards.orgId })
     .from(dashboards)

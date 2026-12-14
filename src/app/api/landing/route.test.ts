@@ -8,7 +8,7 @@ import { OrgYamlSchema, SemanticYamlSchema } from '@/lib/org-config/schema';
 vi.mock('@/lib/db/ensure-profile', () => ({
   ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })),
 }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -233,7 +233,7 @@ describe('GET /api/landing on an install without a pack', () => {
     expect((await get()).setup).toEqual([]);
   });
 
-  // DAT-1420: the deployment env's LLM is its own org's alone.
+  // The deployment env's LLM is its own org's alone.
   it("keeps another org's LLM step open on the deployment's env key, and on a section without apiKeyRef", async () => {
     signIn('admin@acme.com');
     acting.orgId = '00000000-0000-0000-0000-0000000000b2';

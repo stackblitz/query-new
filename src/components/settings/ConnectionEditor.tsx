@@ -54,7 +54,7 @@ interface Loaded {
   first: boolean;
   /** Queries run on the SNOWFLAKE_* env today, as connection "warehouse": the first one added keeps that id. */
   envFallback: boolean;
-  /** The org's connections with no description: adding one makes two, and each then needs one (DAT-1665). */
+  /** The org's connections with no description: adding one makes two, and each then needs one. */
   undescribed: { id: string; label: string }[];
 }
 
@@ -211,7 +211,7 @@ function EnginePicker({ onPick }: { onPick: (type: ConnectionType) => void }) {
 }
 
 /**
- * Settings → Databases' add and edit form (W.10, DAT-1560): every engine's
+ * Settings → Databases' add and edit form (W.10): every engine's
  * fields come from its form definition (CONNECTION_FORMS), so there is no
  * per-engine UI. "Test connection" runs on the unsaved values
  * (POST /api/admin/databases/test-connection); Save is enabled after a passing
@@ -222,16 +222,16 @@ function EnginePicker({ onPick }: { onPick: (type: ConnectionType) => void }) {
  * the form never gets a secret back. Its input is uncontrolled, like
  * OrgSecretInput's, so the value never lands in the DOM's value attribute.
  *
- * Below `sm` the add flow is a stepper (DAT-1664): Engine, Connect, Test,
+ * Below `sm` the add flow is a stepper: Engine, Connect, Test,
  * Describe. The steps not shown stay mounted, hidden, so what was entered
  * (typed secrets included) survives moving back and forth, and a refusal
  * sends the admin to the step with the field at fault.
  *
- * The engine's setup guide (DAT-1662) sits beside the Connect fields, folded
+ * The engine's setup guide sits beside the Connect fields, folded
  * under them below `sm`, its SQL naming what the fields hold (setupGuideFor).
  *
  * A new connection's fields can be filled from a pasted connection string,
- * URL or key file (DAT-1635, the form's `parse`): the secret in it becomes the
+ * URL or key file (the form's `parse`): the secret in it becomes the
  * typed secret, never a field's value, and the box is cleared once read.
  */
 export function ConnectionEditor({
@@ -499,7 +499,7 @@ export function ConnectionEditor({
     }
   };
 
-  /** Fills the description from the saved connection's schema (DAT-1663); nothing is saved until the form is. */
+  /** Fills the description from the saved connection's schema; nothing is saved until the form is. */
   const handleDraftDescription = async () => {
     if (!editing) return;
     setDrafting(true);

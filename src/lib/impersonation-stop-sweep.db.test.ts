@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 /**
- * The impersonation stop sweep (DAT-1856) against a real, migrated Postgres:
- * an Exit whose impersonation.stop row failed to write (DAT-1838, recorded in
+ * The impersonation stop sweep against a real, migrated Postgres:
+ * an Exit whose impersonation.stop row failed to write (recorded in
  * revoked_tokens only) gets that row from the next sweep, in the org it
  * started in, and the record is kept until then; records that keep failing
- * don't hold back newer ones (DAT-1899). Runs only with
+ * don't hold back newer ones. Runs only with
  * IMPERSONATION_STOP_DB_TESTS=1 and DATABASE_URL.
  */
 
@@ -70,7 +70,7 @@ describe.runIf(process.env.IMPERSONATION_STOP_DB_TESTS === '1')('impersonation s
 
   beforeAll(async () => {
     process.env.AUTH_SECRET ??= 'dat-1856-test-secret';
-    const [o] = await db.insert(organizations).values({ slug: `dat-1856-${run}`, name: 'DAT-1856' }).returning({ id: organizations.id });
+    const [o] = await db.insert(organizations).values({ slug: `stop-sweep-${run}`, name: 'Stop sweep' }).returning({ id: organizations.id });
     org = o.id;
   });
 
@@ -97,7 +97,7 @@ describe.runIf(process.env.IMPERSONATION_STOP_DB_TESTS === '1')('impersonation s
       mocks.cookies.clear();
       errors.mockRestore();
     }
-    // The fallback (DAT-1838): stopped, but no stop row.
+    // The fallback: stopped, but no stop row.
     expect(await stopRows(id)).toEqual([]);
     expect(await impersonationStopRecorded(id)).toBe(true);
 
@@ -152,7 +152,7 @@ describe.runIf(process.env.IMPERSONATION_STOP_DB_TESTS === '1')('impersonation s
     expect(await stopRows(live)).toEqual([]);
   });
 
-  it('writes a newer record\'s stop row on the next pass when a full batch of older records keeps failing (DAT-1899)', async () => {
+  it('writes a newer record\'s stop row on the next pass when a full batch of older records keeps failing', async () => {
     // 500 records older than the newer one, whose stop row writes always fail.
     const failing = Array.from({ length: 500 }, () => startId());
     const base = Date.now() - 10 * 60 * 1000;
@@ -187,10 +187,10 @@ describe.runIf(process.env.IMPERSONATION_STOP_DB_TESTS === '1')('impersonation s
     expect(kept).toHaveLength(500);
   }, 60_000);
 
-  it('keeps a copied cookie refused when the sweep races between impersonationStopped\'s two reads (DAT-1856)', async () => {
+  it('keeps a copied cookie refused when the sweep races between impersonationStopped\'s two reads', async () => {
     const id = startId();
     await insertStart(id);
-    // Exit's fallback (DAT-1838): the stop is in revoked_tokens, no row yet.
+    // Exit's fallback: the stop is in revoked_tokens, no row yet.
     await recordImpersonationStop(id, Math.floor(Date.now() / 1000) + 600);
     const token = { target: TARGET, actor: ADMIN, orgId: org, sid: 'sid-1', startId: id, exp: Math.floor(Date.now() / 1000) + 600 };
 

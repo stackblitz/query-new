@@ -1,10 +1,10 @@
 import type { GradeResult } from './types';
 
-// The stored shape of in-app eval runs (eval_runs, eval_case_results; DAT-1519).
+// The stored shape of in-app eval runs (eval_runs, eval_case_results).
 // Kept free of runtime imports: the schema imports it.
 
 /**
- * `scheduled`: evals.yaml's settings.schedule (DAT-1522). `harness`: a pack's
+ * `scheduled`: evals.yaml's settings.schedule. `harness`: a pack's
  * TypeScript eval suite (`npm run eval`, run by hand or on a schedule) recorded its
  * finished run in the deployment's org; such a run has a pack and no config version.
  */

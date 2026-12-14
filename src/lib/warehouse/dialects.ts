@@ -491,7 +491,7 @@ const mariadb: Dialect = { ...mysql, name: 'mariadb', label: 'MariaDB', formatte
 // '<name>' ] ]`. Most (TABLES and its kinds, VIEWS, SEMANTIC DIMENSIONS, FACTS and METRICS, SCHEMAS, DATABASES, STREAMS,
 // TASKS, ALERTS, DBT PROJECTS) fail past 10,000 rows without a LIMIT, so a cap's LIMIT keeps them working; OBJECTS and
 // SEMANTIC VIEWS return at most 10,000 rows either way.
-// Every other SHOW is sent as written (DAT-1911): COLUMNS, PARAMETERS, FUNCTIONS, PRIMARY KEYS, ... have no LIMIT
+// Every other SHOW is sent as written: COLUMNS, PARAMETERS, FUNCTIONS, PRIMARY KEYS, ... have no LIMIT
 // clause, and GRANTS' optional one has no 10,000-row bound to stay under, so it needs none.
 const SNOWFLAKE_SHOW_LIMITED = [
   'OBJECTS',
@@ -518,7 +518,7 @@ const SNOWFLAKE_SHOW_LIMITED = [
 ].flatMap((what) => [`SHOW ${what}`, `SHOW TERSE ${what}`]);
 
 // The rules of the guard and lexer the app's Snowflake path ran until
-// DAT-1621: this guard refuses with a reason and is stricter in places
+// This guard refuses with a reason and is stricter in places
 // (marked); snowflake-dialect.test.ts holds it to refusing everything that one
 // refused (its verdicts are frozen in __golden__/snowflake-previous-guard.json).
 // Backslash escapes in '...' always; // comments; $...$ strings without tags;
@@ -577,7 +577,7 @@ const upper = (name: string) => name.toUpperCase();
 const lower = (name: string) => name.toLowerCase();
 const asWritten = (name: string) => name;
 
-// How each engine folds an unquoted name (DAT-1795): Snowflake upper-cases,
+// How each engine folds an unquoted name: Snowflake upper-cases,
 // Postgres and Redshift lower-case, Databricks (Unity Catalog) stores names
 // lower-case. BigQuery, ClickHouse and MySQL/MariaDB (lower_case_table_names=0)
 // compare table names case-sensitively and DuckDB keeps the case a table was

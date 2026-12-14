@@ -23,7 +23,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
  *
  * A process that outlives even this finds its run already failed and leaves
  * the session's queue to the sweep (sweptBeforeHandOff in zidane/run.ts), which
- * starts it here (DAT-1478).
+ * starts it here.
  */
 const STUCK_RUNNING_MS = 2 * MAX_RUNTIME_MS;
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -251,8 +251,8 @@ async function endSweptRunStream(tx: Tx, runId: string, sessionId: string, error
 }
 
 /**
- * Ends the stream of each cancelled run whose process died after its Stop
- * (DAT-1491), as that process's own run end would have. A Stop that found the
+ * Ends the stream of each cancelled run whose process died after its Stop,
+ * as that process's own run end would have. A Stop that found the
  * run's heartbeat fresh left the stream to the process (run-cancel.ts), and
  * nothing else would end it if the process then died, or if the Stop's own
  * stream end failed. The process beats whatever the run's status, so a stale
@@ -320,7 +320,7 @@ async function notifySweptQueues(sessionIds: string[]): Promise<void> {
 
 /**
  * Drops the plan links that a stuck, dead or dead cancelled run's steps got to
- * the reply and charts it never saved (DAT-1488), as its own failRun would
+ * the reply and charts it never saved, as its own failRun would
  * (releasePlanLinks in zidane/run.ts), once per session, in the run's org.
  * Stuck and dead: claimed and running, so they may have linked. Pending and queued runs
  * never ran. A session with a live run keeps its links (clearDeadRunLinks).
@@ -339,7 +339,7 @@ async function releaseDeadRunPlanLinks(handOffs: Array<{ sessionId: string; orgI
 
 /**
  * Starts the next queued run of each session whose stuck or dead run the sweep
- * failed (DAT-1478), or whose dead cancelled run's stream it ended, once per session,
+ * failed, or whose dead cancelled run's stream it ended, once per session,
  * as the run's own end does in its process.
  * Not pending or queued runs: a swept one never held the session's slot
  * (admitRun only counts 'running'), so failing it frees nothing, like

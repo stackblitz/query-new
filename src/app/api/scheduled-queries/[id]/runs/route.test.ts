@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server';
 /**
  * GET /api/scheduled-queries/[id]/runs: each run says whether its result, and a report run's check result, was cut at
  * the row cap, read off the notes stored in its error (storedTruncation), so the history says "more than" the count
- * it stored (DAT-1934). The DB is mocked.
+ * it stored. The DB is mocked.
  */
 
 /** db.select() results in call order: the ownership check, then the runs. */

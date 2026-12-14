@@ -9,7 +9,7 @@ let orgId = SINGLE_ORG_ID;
 vi.mock('@/lib/db/ensure-profile', () => ({
   ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })),
 }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -111,7 +111,7 @@ describe('POST /api/admin/org-config/validate', () => {
     ]);
   });
 
-  it("checks that evals.yaml's cases name a connection the stored org.yaml has (DAT-1776)", async () => {
+  it("checks that evals.yaml's cases name a connection the stored org.yaml has", async () => {
     const onConnection = (id: string) => `cases:\n  - id: arr\n    question: What is our ARR?\n    expect:\n      kpis:\n        - { name: ARR, column: ARR, referenceSql: "SELECT 1 AS arr", connection: ${id} }\n`;
     // Nothing stored: the deployment's org runs on its env fallback, "warehouse".
     expect(await (await post({ file: 'evals.yaml', content: onConnection('warehouse') })).json()).toEqual({ version: 3, issues: [] });

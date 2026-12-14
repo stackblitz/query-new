@@ -6,8 +6,8 @@ import { getEmailDomainError, isAllowedSignInEmail, normalizeEmail } from '@/lib
 import { isDeploymentMemberEmail } from './membership';
 import { isMultiTenant } from './platform';
 
-// Who an invite by email reaches (DAT-1459). Multi-tenant, anyone can create an
-// org (DAT-1371), so an invite must not tell its sender whether an address has
+// Who an invite by email reaches. Multi-tenant, anyone can create an
+// org, so an invite must not tell its sender whether an address has
 // an account elsewhere: "no account" and "not a member" give the same answer
 // after the same work.
 
@@ -63,7 +63,7 @@ export async function resolveInvitee(email: string, orgId: string): Promise<{ id
   } else {
     // Single-tenant, isDeploymentMemberEmail admits every address (nobody
     // outside the policy can sign in to be in the org), so an invite checks the
-    // policy itself: else it creates a profile that can never sign in (DAT-1462).
+    // policy itself: else it creates a profile that can never sign in.
     // Nothing here is another tenant's, so saying which domains may is fine.
     const { getAuthSettings } = await import('@/lib/auth/config');
     const { allowedEmailDomains, allowedEmails } = await getAuthSettings(SINGLE_ORG_ID);
@@ -77,7 +77,7 @@ export async function resolveInvitee(email: string, orgId: string): Promise<{ id
 /**
  * Writes a share grant to `profileId` (from a lookup above) in `grant`, in a
  * transaction holding the profile FOR KEY SHARE, only while the account isn't
- * deleted; null, with nothing written, once it is (DAT-1580). The lookup alone
+ * deleted; null, with nothing written, once it is. The lookup alone
  * doesn't do: the account may be deleted before the grant writes, and its
  * profile is kept as a tombstone, so the FK still holds. Account deletion
  * locks the row FOR UPDATE before deleting share grants, so a grant either

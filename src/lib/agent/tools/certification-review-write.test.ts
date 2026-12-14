@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 /**
- * The certification review's pre-audit write (updateReviewOnRunDashboard, DAT-1950): dashboard_certification_reviews
+ * The certification review's pre-audit write (updateReviewOnRunDashboard): dashboard_certification_reviews
  * has no org_id, so the write names the run's dashboard, and that dashboard only while it is in the run's org. Runs
  * drizzle's real query builder against a client that records the statement and answers `rows`;
  * certification-widget-write.db.test.ts runs it against Postgres.

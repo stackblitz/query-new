@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * The <editing_widget> block of a dashboard run names the engine the edited
- * widget's SQL refreshes on (DAT-1793): its connection's, else the default's.
+ * widget's SQL refreshes on: its connection's, else the default's.
  * It said "Snowflake query" whatever the engine. The database is a stub; the
  * agent answers.
  */
@@ -119,7 +119,7 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
-describe("the edited widget's engine (DAT-1793)", () => {
+describe("the edited widget's engine", () => {
   it("is the default's with one connection: PostgreSQL, and Snowflake as before", async () => {
     const pg = await editWidget(postgres(true), null);
     expect(pg).toContain('Data source: None (PostgreSQL query or inline data)');

@@ -43,7 +43,7 @@ describe('normalizeReportConfig', () => {
   });
 });
 
-describe('thresholdNumber (DAT-1907)', () => {
+describe('thresholdNumber', () => {
   it('reads numbers and decimal text, as exact NUMBER and NUMERIC columns arrive', () => {
     expect([3, -1.5, BigInt('9007199254740993'), '42', '-0.25', ' 7 ', '1.5e3'].map(thresholdNumber)).toEqual([3, -1.5, 9007199254740992, 42, -0.25, 7, 1500]);
   });

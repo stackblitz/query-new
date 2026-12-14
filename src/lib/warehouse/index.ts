@@ -1,4 +1,4 @@
-// Database adapters (DAT-1549), Snowflake's included. Adapters live in
+// Database adapters, Snowflake's included. Adapters live in
 // ./adapters, their settings schemas in ./settings (org.yaml `connections`
 // validates with them, W.6), and ./connections resolves an org's connections;
 // nothing here is wired into the agent tools or the settings UI yet (W.9, W.10).

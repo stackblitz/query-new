@@ -26,7 +26,7 @@ vi.mock('@/lib/db', () => ({
 const limits = vi.hoisted(() => ({ admit: vi.fn(async (_orgId: string) => {}), note: vi.fn() }));
 vi.mock('./warehouse-limits', () => ({ admitWarehouseQuery: limits.admit, noteWarehouseQueryDuration: limits.note }));
 
-// The rules themselves are table-access.test.ts's; here, only that every query path checks them first (DAT-2132).
+// The rules themselves are table-access.test.ts's; here, only that every query path checks them first.
 const access = vi.hoisted(() => ({ assert: vi.fn(async (_log: unknown, _sql: string) => {}) }));
 vi.mock('./table-access', async (importOriginal) => ({ ...(await importOriginal<typeof import('./table-access')>()), assertTableAccess: access.assert }));
 
@@ -246,7 +246,7 @@ describe('a refused query', () => {
   });
 });
 
-// DAT-1944: a failed query is recorded under its engine's own code (WarehouseClient.errorCode), as its adapter
+// A failed query is recorded under its engine's own code (WarehouseClient.errorCode), as its adapter
 // reads it. Snowflake's queryErrorCode, which history used for every engine, read most of these differently.
 describe("a failed query on each engine", () => {
   // As the adapters throw them: our wrapper with the driver's error as the cause; Databricks' own DatabricksError.
@@ -316,7 +316,7 @@ describe("a failed query on each engine", () => {
   });
 });
 
-// DAT-1960: run_sql and saved SQL record the bytes an engine's usage reports (BigQuery, ClickHouse); others have none.
+// run_sql and saved SQL record the bytes an engine's usage reports (BigQuery, ClickHouse); others have none.
 describe("a query's bytes, through the callers", () => {
   const client = (usage: QueryUsage) => ({ runQuery: vi.fn(async () => ({ columns: ['n'], rows: [{ n: 1 }], truncated: false, usage })), errorCode: () => 'no code' });
   const deadline = { timeoutMs: 10_000 };
@@ -334,7 +334,7 @@ describe("a query's bytes, through the callers", () => {
   });
 });
 
-// DAT-2132: every path that runs SQL for someone goes through withQueryLog, which checks the org's tableAccess rules
+// Every path that runs SQL for someone goes through withQueryLog, which checks the org's tableAccess rules
 // for the query's user and connection before the query reaches the database, and records a refusal like the read-only guard's.
 describe('table access by role, through the callers', () => {
   const refusal = () => new TableAccessRefusedError('the member role may not read RAW.PII.USERS on connection "marketing" (tableAccess denies RAW.*.*)');

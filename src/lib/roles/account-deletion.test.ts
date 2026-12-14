@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * The sweep of pending audit log rewrites (DAT-1453), against a stand-in
+ * The sweep of pending audit log rewrites, against a stand-in
  * database: due records are rewritten and deleted; a failure backs off on its
  * own record and doesn't stop the rest. The real-database path is in
  * account-deletion.db.test.ts.
@@ -204,7 +204,7 @@ describe('runPendingAuditRewrites', () => {
     expect(ran.find((q) => q.sql.includes('WITH batch'))!.sql).not.toMatch(/a\.created_at <= \$\d+::timestamptz AND a\.created_at >/);
   });
 
-  // A sign-in's actor (DAT-2068), as src/lib/auth/audit.ts writes it.
+  // A sign-in's actor, as src/lib/auth/audit.ts writes it.
   const hashedActor = (email: string) => `sha256:${createHash('sha256').update(email).digest('hex')}`;
 
   it("also rewrites rows after the cutoff up to the grace's end, by actor or a share's member only: requests in flight that looked the account up", async () => {
@@ -291,7 +291,7 @@ describe('runPendingAuditRewrites', () => {
   });
 });
 
-describe("the Bolt connections' rewrite (DAT-1923)", () => {
+describe("the Bolt connections' rewrite", () => {
   const email = 'p-1@example.test';
   const connection = (by: string, at = '2026-11-16T09:00:00.000Z') => ({
     tokens: { access_token: 'a', token_type: 'Bearer', refresh_token: 'r' },

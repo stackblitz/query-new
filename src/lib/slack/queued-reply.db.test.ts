@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq, inArray } from 'drizzle-orm';
 
 /**
- * DAT-1421 against a real, migrated Postgres: a Slack reply's answer is posted
+ * Against a real, migrated Postgres: a Slack reply's answer is posted
  * once however many terminal calls race for it, and a failed post is retried a
  * bounded number of times; a requeued steer batch refused by the org's limits
  * writes no runs, and one that partly fits queues only what fits. The unit

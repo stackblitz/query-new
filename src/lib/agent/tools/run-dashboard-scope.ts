@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { dashboardCertificationReviews, dashboards, dashboardWidgets } from '@/lib/db/schema';
 
 /**
- * The run's dashboard, only while it is in the run's org (DAT-1947, DAT-2001): widgets and reviews have no org_id,
+ * The run's dashboard, only while it is in the run's org: widgets and reviews have no org_id,
  * so their writes reach the org through the dashboard. Shared by the dashboard and certification tools; it lives
  * here because certification.ts imports dashboard.ts.
  */

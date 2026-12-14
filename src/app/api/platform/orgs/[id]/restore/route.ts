@@ -6,7 +6,7 @@ import { requirePlatformAdmin } from '@/lib/platform/admins';
 const OrgId = z.uuid();
 
 /**
- * Platform admins: undo an org's deletion before its purge (DAT-1303). The
+ * Platform admins: undo an org's deletion before its purge. The
  * org's owners can't do it themselves: a deleted org can't be signed in to.
  */
 export async function POST(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

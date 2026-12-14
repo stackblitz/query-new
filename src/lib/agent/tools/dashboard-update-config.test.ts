@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * update_dashboard_widget with a config (DAT-1632): the config the agent sends
+ * update_dashboard_widget with a config: the config the agent sends
  * is merged into the stored one, so fields it leaves out (an aggregate from the
  * UI or a certification proposal, series colours, annotations, the rows a
  * refresh filled in) survive the edit; null removes a field. The DB is mocked:
@@ -239,7 +239,7 @@ describe('add_dashboard_widget chart config', () => {
   it('keeps the chart fields it was given beyond type, axes and colours', async () => {
     selects.push([{ id: DASHBOARD }], [{ maxOrder: 0 }]);
     const { data: _d, ...config } = stored;
-    // Its grains' SQL is test-run before it is saved (DAT-1788).
+    // Its grains' SQL is test-run before it is saved.
     const snowflake = { runQuery: async () => ({ columns: ['D', 'N'], rows: dayRows, truncated: false, usage: { durationMs: 1 } }) } as never;
     await executeAddDashboardWidget({ dashboard_id: DASHBOARD, type: 'chart', title: 'T', config, data: dayRows, position: { x: 0, y: 0, w: 6, h: 4 } } as never, ORG, undefined, undefined, { snowflake });
     expect(inserted[0].config).toEqual(stored);

@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * DAT-1580 against a real, migrated Postgres: a share made while its member
+ * Against a real, migrated Postgres: a share made while its member
  * deletes their account. Each share route looks the member up, then writes the
  * grant; the member's deletion commits in between. The grant must not land on
  * the deleted profile (kept as a tombstone, so the FK alone doesn't stop it),
@@ -32,7 +32,7 @@ vi.mock('@/lib/audit', async (importOriginal) => {
 });
 vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: async () => authUser.current }));
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: async () => scope.orgId }));
-// The test emails' domain, as a sign-in domain of the org's: the workflow route checks it (getWorkflowRole, DAT-1932).
+// The test emails' domain, as a sign-in domain of the org's: the workflow route checks it (getWorkflowRole).
 vi.mock('@/lib/auth/config', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/config')>()),
   getAllowedEmailDomains: async () => ['example.test'],

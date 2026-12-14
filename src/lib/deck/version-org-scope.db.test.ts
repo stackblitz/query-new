@@ -6,7 +6,7 @@ vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: async () => ({ id: sc
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: async () => scope.orgId }));
 
 /**
- * Deck versions and the caller's org (DAT-1940) against a real, migrated
+ * Deck versions and the caller's org against a real, migrated
  * Postgres, with the real resolveDeckAccess: the owner of a deck in one org,
  * signed in to another, is refused its version list, a version and a restore,
  * and restoreDeckVersion called with the other org leaves the deck untouched.

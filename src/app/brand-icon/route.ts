@@ -23,7 +23,7 @@ type Served = { orgId: string; cacheControl: string };
 
 /**
  * Whose icon: without ?org=, the deployment's, public because the sign-in page
- * shows it (until the org is resolved before sign-in, DAT-1291). Another org's
+ * shows it (until the org is resolved before sign-in). Another org's
  * (?org=<id>, src/lib/org-config/request-branding.ts) only in multi-tenant mode
  * and to a signed-in user who acts in it, the org their pages are drawn with:
  * an impersonating admin their own, never the target's, and never a suspended

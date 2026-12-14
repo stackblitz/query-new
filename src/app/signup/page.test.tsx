@@ -2,8 +2,8 @@ import { isValidElement, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthSettings } from '@/lib/auth/config';
 
-// /signup and /login's "Create an account" (DAT-1371): multi-tenant with
-// SIGN_UP=open only (DAT-1460), and only the methods that can prove an address.
+// /signup and /login's "Create an account": multi-tenant with
+// SIGN_UP=open only, and only the methods that can prove an address.
 // Single-org installs are unchanged.
 
 vi.mock('next/navigation', () => ({
@@ -74,7 +74,7 @@ describe('single-org install', () => {
   });
 });
 
-describe('multi-tenant, sign-up closed (no SIGN_UP=open, DAT-1460)', () => {
+describe('multi-tenant, sign-up closed (no SIGN_UP=open)', () => {
   beforeEach(() => {
     vi.stubEnv('MULTI_TENANT', 'true');
   });

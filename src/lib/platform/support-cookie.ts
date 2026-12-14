@@ -1,4 +1,4 @@
-// Platform support sessions (DAT-1433, src/lib/platform/support.ts): the names
+// Platform support sessions (src/lib/platform/support.ts): the names
 // the proxy needs too, kept apart so it doesn't pull in the DB client.
 
 /** The httpOnly cookie holding a support token (src/lib/impersonation-token.ts). */

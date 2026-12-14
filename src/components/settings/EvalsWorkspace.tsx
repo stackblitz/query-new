@@ -34,10 +34,10 @@ import { EvalRunDetail, EvalStatusChip } from './EvalRunDetail';
 import { RepoCasesPanel } from './EvalRepoCases';
 import { formatLogDate } from './useAdminLogList';
 
-// Settings → Admin → Evals (DAT-1520): the cases of the org's evals.yaml to
+// Settings → Admin → Evals: the cases of the org's evals.yaml to
 // pick and run (POST /api/admin/evals/runs), the org's runs newest first, and
 // one run's results, live while it runs. The runs go through the in-app
-// runner (DAT-1519): each case is an agent run that counts toward the org's
+// runner: each case is an agent run that counts toward the org's
 // limits, so starting one asks first.
 
 const HISTORY_PAGE = 20;
@@ -55,7 +55,7 @@ interface Pending {
   count: number;
 }
 
-/** `repoCases`: the deployment org, which also sees its pack's repo eval cases (DAT-1539). */
+/** `repoCases`: the deployment org, which also sees its pack's repo eval cases. */
 export function EvalsWorkspace({ repoCases = false }: { repoCases?: boolean }) {
   const [cases, setCases] = useState<EvalCasesResponse | null>(null);
   const [casesError, setCasesError] = useState<string | null>(null);

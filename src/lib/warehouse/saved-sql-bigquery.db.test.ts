@@ -33,7 +33,7 @@ vi.mock('@/lib/warehouse/adapters/bigquery', async (importOriginal) => {
 });
 
 /**
- * Saved SQL on a BigQuery connection (DAT-1668, DAT-1687) against
+ * Saved SQL on a BigQuery connection against
  * goccy/bigquery-emulator (project qn-test, dataset marts, table fct_orders, as
  * adapters/bigquery.db.test.ts loads it) and a real, migrated Postgres for the
  * app: an org whose only database, and so its default, is BigQuery. The agent
@@ -130,7 +130,7 @@ describe.runIf(process.env.SAVED_SQL_ENGINES_DB_TESTS === '1' && process.env.BIG
   });
 
   it('saves a widget on the BigQuery default, refreshes it there, and downloads its CSV', async () => {
-    // The run's connections, as a dashboard run loads them: the widget's SQL is test-run on them before it is saved (DAT-1788).
+    // The run's connections, as a dashboard run loads them: the widget's SQL is test-run on them before it is saved.
     const org = { connections: await getOrgSection(orgId, 'connections'), warehouse: await getOrgSection(orgId, 'warehouse') };
     const runs = loadRunConnections({ purpose: 'agent-run', orgId, requesterId: userId, ownerId: userId }, org, null);
     const { widget_id: widgetId } = await executeAddDashboardWidget(

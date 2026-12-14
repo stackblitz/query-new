@@ -14,7 +14,7 @@ import type { LimitsSection } from '@/lib/org-config/schema';
 import { REFUSED_BY_LIMIT, WarehouseLimitError } from './query-errors';
 
 /**
- * Per-org caps on warehouse queries (DAT-1269 slice 2): a runaway guard on the
+ * Per-org caps on warehouse queries: a runaway guard on the
  * org's own warehouse (a script looping on MCP, a dashboard left refreshing),
  * not billing. They count warehouse_query_log, so they cover exactly what Query
  * history shows: every query that passes a QueryLogContext to withQueryLog,
@@ -37,7 +37,7 @@ import { REFUSED_BY_LIMIT, WarehouseLimitError } from './query-errors';
 
 /** The caps with a platform default: rolling windows, a runaway guard. */
 type RollingWarehouseLimitName = 'warehouseQueriesPerHour' | 'warehouseQuerySecondsPerDay';
-/** Plus the monthly query-time budget (DAT-1426), which an org sets for itself and has no default. */
+/** Plus the monthly query-time budget, which an org sets for itself and has no default. */
 export type WarehouseLimitName = RollingWarehouseLimitName | 'warehouseQuerySecondsPerMonth';
 
 /** null = no limit. */
@@ -125,8 +125,8 @@ const utcDate = (d: Date) => sql`${d.toISOString().slice(0, 10)}::date`;
 /**
  * Query time on the org's days this month before today, read once a day
  * (closedDaysThisMonth): what the query history still holds, on the same index,
- * plus the daily totals of what the retention purge has deleted from it
- * (DAT-1429). The purge moves each row from one to the other in one statement,
+ * plus the daily totals of what the retention purge has deleted from it.
+ * The purge moves each row from one to the other in one statement,
  * and this is one statement too, so it sees each row in exactly one of them.
  * Exported for its EXPLAIN test.
  */

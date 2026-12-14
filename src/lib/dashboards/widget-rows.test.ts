@@ -6,8 +6,8 @@ import type snowflake from 'snowflake-sdk';
 
 /**
  * Dashboard widget refresh and validate_dashboard_widgets (and so certification's pre-audit, which runs it) on
- * Snowflake's adapter runQuery (DAT-1640): what each widget gets, against a stand-in for snowflake-sdk's Connection whose values come from the pinned SDK's
- * own Column, as in tools/snowflake.test.ts (DAT-1619): the wire text Snowflake sends, converted as the SDK does for
+ * Snowflake's adapter runQuery: what each widget gets, against a stand-in for snowflake-sdk's Connection whose values come from the pinned SDK's
+ * own Column, as in tools/snowflake.test.ts: the wire text Snowflake sends, converted as the SDK does for
  * name-keyed rows (executeQuery) or arrays with fetchAsString (the adapter). The app database, the warehouse login
  * and the limit check are mocked; the refresh, the validation and the client are real.
  */
@@ -161,7 +161,7 @@ const widget = <C extends object>(id: string, type: string, over: { query?: stri
 });
 const KPI = widget('kpi', 'kpi', { query: 'SELECT this.n, last.n FROM periods', config: { label: 'Signups', value: 0 } });
 const KPI_SUM = widget('kpi-sum', 'kpi', { query: 'SELECT a.id, b.id, ratio, f, at, b FROM accounts', config: { label: 'Ratio', value: 0, metric: { aggregation: 'sum', column: 'RATIO' } } });
-// Field mappings name the second series ID_2's way, as query_snowflake has returned it since DAT-1619.
+// Field mappings name the second series ID_2's way, as query_snowflake returns it.
 const CHART = widget('chart', 'chart', {
   query: 'SELECT day, a.n, b.n FROM daily',
   config: { type: 'line', xAxis: 'DAY', yAxis: ['N', 'N_2'], data: [], aggregate: { label: 'Total', query: 'SELECT SUM(ratio) AS total FROM totals' } },
@@ -194,8 +194,8 @@ beforeEach(() => {
 
 // ── Refresh ─────────────────────────────────────────────────
 
-describe('refreshDashboardWidgets on Snowflake: each widget on the adapter (DAT-1640)', () => {
-  // Before DAT-1640, the SDK's name-keyed row gave both KPI cells the second N, and the chart's N series b.n.
+describe('refreshDashboardWidgets on Snowflake: each widget on the adapter', () => {
+  // Before the adapter, the SDK's name-keyed row gave both KPI cells the second N, and the chart's N series b.n.
   const ACCOUNT_AFTER = { ID: '9007199254740993', ID_2: 7, RATIO: '176366.841428571429', F: 'NaN', AT: '2024-01-01 00:00:00.000', B: 'q80=' };
   const AFTER = {
     kpi: { label: 'Signups', value: 120, comparisonValue: 100 },
@@ -267,7 +267,7 @@ describe('refreshDashboardWidgets on Snowflake: each widget on the adapter (DAT-
 
 // ── Validation (and certification's pre-audit) ──────────────
 
-describe('validate_dashboard_widgets on Snowflake: on the adapter (DAT-1640)', () => {
+describe('validate_dashboard_widgets on Snowflake: on the adapter', () => {
   const LOG = { orgId: ORG, userId: 'u-1', purpose: 'certification', connectionId: null } as const;
   const validate = async (widgets: unknown[]) => {
     state.selects = [[{ id: 'd1', orgId: ORG, filterDefinitions: [], filterValues: {} }], widgets];

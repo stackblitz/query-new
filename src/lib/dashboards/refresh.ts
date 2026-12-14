@@ -1,7 +1,7 @@
 /**
  * Re-run dashboard widgets' data sources and store the fresh rows: the
  * SQL query (every granularity option's and the aggregate too) on the
- * widget's connection, of any engine (DAT-1668), or the tool-backed source.
+ * widget's connection, of any engine, or the tool-backed source.
  * Used by the refresh route for whole dashboards and by
  * apply_certification_proposal for the widgets whose SQL it just replaced.
  */
@@ -43,7 +43,7 @@ export class NoSnowflakeConnectionError extends Error {
   }
 }
 
-/** A widget's failure in refresh's own words, which any client may read (DAT-1742). */
+/** A widget's failure in refresh's own words, which any client may read. */
 class RefreshError extends Error {
   /** `logged`: what the log says, when the message quotes other errors' texts. */
   constructor(
@@ -63,7 +63,7 @@ export class NotReadOnlyQueryError extends RefreshError {
 
 /**
  * One of a widget's statements (its query, a grain's or the aggregate's) bound
- * as a refresh runs it, and as validate_dashboard_widgets checks it (DAT-1652):
+ * as a refresh runs it, and as validate_dashboard_widgets checks it:
  * the widget's params over the dashboard range's, in the engine's bind style,
  * left unbound when there are none. On Snowflake (no dialect) the bound SQL must
  * pass the read-only check (NotReadOnlyQueryError); another engine's runQuery
@@ -120,26 +120,26 @@ export interface RefreshWidgetsArgs {
    */
   signal?: AbortSignal;
   /**
-   * Who reads the results (DAT-1737, DAT-1742): a widget's `error` and
+   * Who reads the results: a widget's `error` and
    * `partial_error` are queryFailure's answer. Refresh's own messages, timeouts
    * and limits are kept; the SQL's own error or a tool's is shown redacted only
    * when `showInputError`; anything else (a login, the warehouse, the app
    * database) is a generic message, with its code logged. Required, so a new
-   * caller can't get raw driver text by leaving it out (DAT-1827): the refresh
+   * caller can't get raw driver text by leaving it out: the refresh
    * route sets it per viewer, apply_certification_proposal as for an editor,
-   * since the agent's result lands in the run's transcript (DAT-1781).
+   * since the agent's result lands in the run's transcript.
    */
   clientErrors: { showInputError: boolean };
 }
 
 /**
  * The app database's failure writing a widget's refreshed rows (saveConfig): ours, not the warehouse's, which
- * already answered, so it names neither it nor the database's text (DAT-1901).
+ * already answered, so it names neither it nor the database's text.
  */
 export const REFRESH_SAVE_FAILED_MESSAGE = "Saving the widget's new rows failed on our side. Try again later.";
 
 /**
- * Writes a refreshed widget of `dashboard`, in the dashboard's org (DAT-1950): dashboard_widgets has no org_id, so a
+ * Writes a refreshed widget of `dashboard`, in the dashboard's org: dashboard_widgets has no org_id, so a
  * write by the widget's id alone would reach any dashboard's widget, in any org. A widget id of another dashboard
  * changes nothing.
  */
@@ -159,7 +159,7 @@ export async function saveRefreshedWidget(
 }
 
 /**
- * The name a widget's failure gives its connection by, "Marketing (BigQuery)" (DAT-1957, W.11), keyed by id,
+ * The name a widget's failure gives its connection by, "Marketing (BigQuery)" (W.11), keyed by id,
  * disabled ones too: only in an org with two or more enabled, as the badge shows one. With one, or the list
  * unreadable, none: the messages are as before.
  */
@@ -183,7 +183,7 @@ export async function refreshDashboardWidgets({ dashboard, requesterId, actingUs
     if (!persist) return;
     const now = new Date();
     // dataUpdatedAt even when the rows came back the same: it is how another
-    // tab tells this refresh apart from a move and drops its flags (DAT-1891).
+    // tab tells this refresh apart from a move and drops its flags.
     // Only when nothing failed: a partial write keeps the failed parts' old
     // rows, so it must not clear another tab's partial_error.
     await saveRefreshedWidget(dashboard, widgetId, { config, updatedAt: now, ...(complete ? { dataUpdatedAt: now } : {}) });
@@ -223,7 +223,7 @@ export async function refreshDashboardWidgets({ dashboard, requesterId, actingUs
   }
 
   const sqlItems = refreshable.filter((r) => r.ds?.kind === 'sql' || r.grains.length > 0);
-  // A tool-backed chart's aggregate is SQL on the widget's connection too (DAT-1804): without its
+  // A tool-backed chart's aggregate is SQL on the widget's connection too: without its
   // client, connectionFor failed it on any dashboard where no other widget shared the connection.
   const aggregateItems = refreshable.filter(
     (r) => !sqlItems.includes(r) && r.widget.type === 'chart' && !!(r.widget.config as ChartConfig | null)?.aggregate?.query,
@@ -281,7 +281,7 @@ export async function refreshDashboardWidgets({ dashboard, requesterId, actingUs
       const ids = [...new Set(needsSql.map((r) => r.connectionId))];
       const clients = await open(ids);
       // The connections the widgets' rows run on: only they can refuse the refresh whole. One only an
-      // aggregate runs on fails that figure alone, and the tool's rows still refresh (DAT-1804).
+      // aggregate runs on fails that figure alone, and the tool's rows still refresh.
       const rowIds = new Set(sqlItems.map((r) => r.connectionId));
       const unset = needsSql.filter((r) => r.connectionId === undefined);
       if (unset.length > 0) {
@@ -304,7 +304,7 @@ export async function refreshDashboardWidgets({ dashboard, requesterId, actingUs
       names = await named;
 
       if (rowIds.size > 0 && [...rowIds].every((id) => !sqlConnections.get(id))) {
-        // Each by its label, as a widget's error names it (DAT-1999); by id only when the org lists none.
+        // Each by its label, as a widget's error names it; by id only when the org lists none.
         const unusable = [...new Set([...rowIds].map((id) => {
           const resolved = resolvedIds.get(id) ?? id;
           return (resolved !== undefined && names.get(resolved)) || `"${resolved ?? 'default'}"`;
@@ -344,8 +344,8 @@ export async function refreshDashboardWidgets({ dashboard, requesterId, actingUs
 
     // What each failure came from (errorText): the warehouse running a widget's
     // SQL, the binding of its params, its tool's call, or the app database loading
-    // that tool's settings ('tool-settings', never the input's: DAT-1888), or the app
-    // database saving the widget's new rows ('save', DAT-1901). Anything
+    // that tool's settings ('tool-settings', never the input's), or the app
+    // database saving the widget's new rows ('save'). Anything
     // else, the app database's other errors included, is shown to no client. A warehouse failure keeps
     // the rule of the engine that ran it: another engine's adapter's isInputError,
     // as isSnowflakeInputError reads Snowflake's codes only.
@@ -415,7 +415,7 @@ export async function refreshDashboardWidgets({ dashboard, requesterId, actingUs
         // The read-only refusal is a RefreshError: shown as refresh's own words whatever its tag.
         tag(err, 'input');
       }
-      // The adapter's runQuery, as another engine's (DAT-1640): positional rows (a repeated name is ID_2), exact
+      // The adapter's runQuery, as another engine's: positional rows (a repeated name is ID_2), exact
       // NUMBER, the whole result up to SAVED_SQL_MAX_ROWS or SavedSqlRowLimitError, under the same 5-minute deadline.
       return runWholeOnOtherEngine({ client }, bound.sql, { params: bound.binds, log, deadline: queryDeadline('dashboard-refresh', cancel) }).catch(
         (err: unknown) => tag(err, 'warehouse'),
@@ -428,7 +428,7 @@ export async function refreshDashboardWidgets({ dashboard, requesterId, actingUs
      * sum(denominator) and a distinct count has to be recounted, so neither can be
      * derived from the plotted buckets. A failure here leaves the previous figure
      * in place rather than failing the whole widget, and comes back as `failure`
-     * (errorText's, labelled `aggregate`) for the widget's partial_error (DAT-1765).
+     * (errorText's, labelled `aggregate`) for the widget's partial_error.
      */
     async function withAggregate(
       { widget, connectionId }: Refreshable,
@@ -480,7 +480,7 @@ export async function refreshDashboardWidgets({ dashboard, requesterId, actingUs
 
     /**
      * `err` as a widget result reports it: queryFailure's answer, as clientErrors allows. A failure of the
-     * warehouse running the SQL on `connectionId` names that connection, when the org has several (DAT-1957):
+     * warehouse running the SQL on `connectionId` names that connection, when the org has several:
      * the name is the org's own label, never the driver's text.
      */
     function errorText(err: unknown, what: string, connectionId: string | undefined): string {
@@ -496,7 +496,7 @@ export async function refreshDashboardWidgets({ dashboard, requesterId, actingUs
       // Refresh's own words, and the row cap (runWholeOnOtherEngine, every engine's): the widget's to fix.
       if (err instanceof RefreshError || err instanceof SavedSqlRowLimitError) return err.message;
       const failure = typeof err === 'object' && err !== null ? failureSources.get(err) : undefined;
-      // A tool's own error, or a bind's, is the widget's to fix: shown as the SQL's is. A tool's network or upstream login failure isn't (DAT-1828).
+      // A tool's own error, or a bind's, is the widget's to fix: shown as the SQL's is. A tool's network or upstream login failure isn't.
       const isInputError = failure?.source === 'warehouse' || failure?.source === 'tool' ? failure.isInputError : () => failure?.source === 'input';
       return queryFailure(err, {
         isInputError,
@@ -538,7 +538,7 @@ export async function refreshDashboardWidgets({ dashboard, requesterId, actingUs
 
       const { config: newConfig, failure } = await withAggregate(item, buildGranularChartConfig(widget.config as ChartConfig, resultsByKey));
       if (failure) failures.push(failure);
-      // The rows came back: a failed write is the app database's, not the warehouse's (DAT-1901).
+      // The rows came back: a failed write is the app database's, not the warehouse's.
       await saveConfig(widget.id, newConfig, { complete: failures.length === 0 }).catch((err: unknown) => tag(err, 'save'));
 
       return {
@@ -562,7 +562,7 @@ export async function refreshDashboardWidgets({ dashboard, requesterId, actingUs
       if (ds.kind === 'sql' || ds.kind === 'snowflake') {
         queryResult = await runSnowflakeQuery(widget.id, connectionId, ds.query, ds.queryParams, rangeValuesFor(widget));
       } else {
-        // The app database's errors (loading the org's connectors) are not the tool's, nor the warehouse's (DAT-1888).
+        // The app database's errors (loading the org's connectors) are not the tool's, nor the warehouse's.
         queryResult = await fetchToolWidgetData(dashboard.orgId, ds, filterDefs, filterValues).catch((err: unknown) =>
           err instanceof DrizzleQueryError ? tag(err, 'tool-settings') : tag(err, 'tool', isToolInputError),
         );
@@ -573,7 +573,7 @@ export async function refreshDashboardWidgets({ dashboard, requesterId, actingUs
       if (widget.type === 'chart') {
         ({ config: newConfig, failure } = await withAggregate(item, newConfig as ChartConfig));
       }
-      // The rows came back: a failed write is the app database's, not the warehouse's (DAT-1901).
+      // The rows came back: a failed write is the app database's, not the warehouse's.
       await saveConfig(widget.id, newConfig, { complete: !failure }).catch((err: unknown) => tag(err, 'save'));
 
       return { widget_id: widget.id, config: newConfig, ...(failure ? { partial_error: failure } : {}) };

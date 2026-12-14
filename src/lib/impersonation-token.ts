@@ -9,11 +9,11 @@ import { IMPERSONATION_MAX_AGE_SECONDS } from '@/lib/admin';
  * org it was started in: it only applies while the admin acts in that org, so
  * switching orgs can't carry it into another. startId names this start: its
  * impersonation.start and impersonation.stop audit rows carry it, so a stream
- * open in another tab can see it was stopped (DAT-1799). sid is the admin's
+ * open in another tab can see it was stopped. sid is the admin's
  * sign-in (the session's sid, src/lib/auth/revoked-tokens.ts): only that
  * sign-in honours it, so a cookie that outlived its session (expired, or
  * refused, with no sign-out event to clear it) is not resumed by the next
- * sign-in (DAT-1889). Tokens without any of them are rejected.
+ * sign-in. Tokens without any of them are rejected.
  *
  * Format: base64url(json payload).base64url(HMAC-SHA256 signature)
  */
@@ -114,15 +114,15 @@ export function verifyImpersonationToken(
 }
 
 /**
- * Value of the httpOnly 'platform-support' cookie (DAT-1433): a platform
+ * Value of the httpOnly 'platform-support' cookie: a platform
  * admin's support session in another org, acting as `target`, a member of
  * `orgId`. Unlike an impersonation token it names the session, whose audit
  * rows in that org decide whether it is still on (src/lib/platform/support.ts):
  * the signature only proves the server issued it, to `actor`, for that org.
  * sid is the admin's sign-in, as in an impersonation token: only that sign-in
  * honours it, so a cookie that outlived its session (expired, or refused, with
- * no sign-out event to end it, DAT-1872) is not resumed by the next sign-in
- * (DAT-1895). Tokens without one are rejected.
+ * no sign-out event to end it) is not resumed by the next sign-in.
+ * Tokens without one are rejected.
  */
 export interface SupportToken {
   sessionId: string;

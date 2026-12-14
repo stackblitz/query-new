@@ -12,7 +12,7 @@ vi.mock('@/lib/deck/access', async (importOriginal) => ({
 }));
 
 /**
- * A deck slide's connection label (DAT-1657) against a real, migrated Postgres:
+ * A deck slide's connection label against a real, migrated Postgres:
  * duplicate, version restore and GET /api/decks/[id] carry it with the slide's
  * query, a viewer's duplicate clears both, and a snapshot taken before the
  * column restores unchanged. Runs only with DECK_DB_TESTS=1 and DATABASE_URL.

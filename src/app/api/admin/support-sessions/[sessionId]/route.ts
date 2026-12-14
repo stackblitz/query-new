@@ -7,10 +7,10 @@ import { endSupportSessionAsOrg, SUPPORT_OWNER_ONLY } from '@/lib/platform/suppo
 const EndSchema = z.strictObject({ reason: z.string().trim().max(500).optional() });
 
 /**
- * An owner ends a platform support session live in their org (DAT-1482): its
+ * An owner ends a platform support session live in their org: its
  * support.end row, with the owner as actor and their reason, refuses every
  * request under it from then on. Only a session of the owner's own org: any
- * other id is 404. Cross-site requests are refused by the proxy (DAT-1404).
+ * other id is 404. Cross-site requests are refused by the proxy.
  */
 export async function DELETE(request: Request, { params }: { params: Promise<{ sessionId: string }> }) {
   const admin = await requireAdmin();

@@ -6,7 +6,7 @@ import { resolveRunSurface } from '../run-surface';
 import { greenfieldSection, mcpPapersSection } from '../prompts/chat';
 
 /**
- * Eval runs leave no memory behind (DAT-1519): a run whose row says surface
+ * Eval runs leave no memory behind: a run whose row says surface
  * 'eval' extracts no session memory after its answer, and its memory tool
  * refuses writes; a chat run does both. The database is a recording stub; the
  * agent saves a memory and answers.
@@ -232,7 +232,7 @@ describe('memory in eval runs', () => {
     expect(memoryResult.tools).toEqual(expect.arrayContaining(['read_paper', 'edit_paper']));
   });
 
-  // It makes a real paper from the run's own session: only the web chat (a drill-down's too, DAT-1917) has a session worth saving.
+  // It makes a real paper from the run's own session: only the web chat (a drill-down's too) has a session worth saving.
   it('only a web chat or drill-down run can save its chat as a paper', async () => {
     for (const surface of ['eval', 'slack', 'mcp', 'workflow', 'dashboard', 'paper']) {
       claim.surface = surface;
@@ -246,7 +246,7 @@ describe('memory in eval runs', () => {
     }
   });
 
-  // It has no tool that makes a paper; the MCP client publishes one from the session (DAT-1868).
+  // It has no tool that makes a paper; the MCP client publishes one from the session.
   it('only an MCP run is told the client publishes its paper with from_session_id', async () => {
     claim.surface = 'mcp';
     await execute();
@@ -258,7 +258,7 @@ describe('memory in eval runs', () => {
     }
   });
 
-  // run_analysis's greenfield (DAT-1979): nothing from the user's earlier conversations, and nothing saved for later ones.
+  // run_analysis's greenfield: nothing from the user's earlier conversations, and nothing saved for later ones.
   it('a greenfield run has no memory tool, saves no memory and is told why; others keep it', async () => {
     claim.surface = 'mcp';
     await execute({ greenfield: true });

@@ -3,8 +3,8 @@ import { QUERY_DEADLINES_MS } from '@/lib/warehouse/deadlines';
 import type { SnowflakeClient } from '@/lib/warehouse/adapters/snowflake';
 
 /**
- * The agent's warehouse tools log their queries on the run's connection
- * (DAT-1628): run_sql and validate_dashboard_widgets pass
+ * The agent's warehouse tools log their queries on the run's connection:
+ * run_sql and validate_dashboard_widgets pass
  * ConnectorContext.connectionId, the connection the run's client is, into the
  * history context. The tools themselves are mocked; only what the connectors
  * hand them is checked.
@@ -25,7 +25,7 @@ const { snowflakeConnector } = await import('./snowflake');
 const { dashboardConnector } = await import('./dashboard');
 
 const conn = {} as SnowflakeClient;
-// The run's signal (DAT-1645): it reaches the queries, to cancel them when the run stops.
+// The run's signal: it reaches the queries, to cancel them when the run stops.
 const RUN_SIGNAL = new AbortController().signal;
 const CTX = { connectors: { enabled: [] } as never, orgId: 'org1', userId: 'u1', runId: 'run-1', snowflakeConnection: conn, connectionId: 'sales_eu', signal: RUN_SIGNAL };
 

@@ -5,7 +5,7 @@ import { withMustNotCall, type DashboardVariant } from '../../../../evals/harnes
 import type { EvalCase, KpiExpectation, ToolExpectations } from '../../../../evals/harness/types';
 
 /**
- * The Acme Freight eval cases (DAT-1256): the GA quality gate, on sample
+ * The Acme Freight eval cases: the GA quality gate, on sample
  * data. Every figure and fact a case is graded on comes from
  * fixtures/expected-kpis.json, which scripts/acme/expected-kpis.mjs computes
  * from the generator's output (scripts/acme/generate.mjs), so no case needs a

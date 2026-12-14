@@ -1,25 +1,25 @@
-// The org's connections in the prompt (DAT-1559, W.9; hints from DAT-1274, W.2).
+// The org's connections in the prompt (W.9; hints from W.2).
 // Two or more: a Connections section listing each with its engine, description
 // and answer surface, the rules for routing and combining across them, and each
 // engine's dialect hints. One connection of another engine than Snowflake: that
 // engine's hints, since the rest of the prompt teaches the default's SQL only in
 // places. One Snowflake connection, or none stored: nothing, so those prompts are
 // byte-identical (golden.test.ts). A conversation limited to the connections
-// picked in the composer renders from the org as it sees it (withPickedConnections,
-// DAT-1667): only those, and the section says the org has others.
+// picked in the composer renders from the org as it sees it (withPickedConnections):
+// only those, and the section says the org has others.
 //
-// Example SQL (DAT-1646): with two or more connections, each reference query
+// Example SQL: with two or more connections, each reference query
 // and the catalog's join examples say which connection they are written for,
 // where they render, and each connection's entry here lists them. A limited
 // conversation is placed by the org's own connections and told only the ones on
-// its picks (DAT-1812).
+// its picks.
 //
-// A connection's own catalog (DAT-1952): a connection other than the org's default
+// A connection's own catalog: a connection other than the org's default
 // lists its answer surface under "Answers from", then its calendar table and join
 // keys. The default's catalog is the top-level one the rest of the prompt describes; in a
-// conversation that left the org's default out, the first pick's own, when it has one (DAT-1984).
+// conversation that left the org's default out, the first pick's own, when it has one.
 //
-// Semantic views (DAT-1612, DAT-1794): a Snowflake connection's hints teach the
+// Semantic views: a Snowflake connection's hints teach the
 // SEMANTIC_VIEW syntax only where a cube is (cubeConnection: the one it names, else
 // the default when Snowflake, else the only Snowflake connection; with none
 // determined, every Snowflake connection, as before).
@@ -34,8 +34,8 @@ import type { EnabledConnectors, PromptConfig } from './types';
 /**
  * Whether check_data_availability can run in the conversation `cfg` renders for. Not in one limited to picks that
  * leave out the org's default, the only connection it reads: it refuses there, so the prompt says so instead of
- * inviting it, and doesn't describe it on the first pick, the default the narrowed config promotes (DAT-1846). Unless
- * that pick has its own catalog: the check runs on it there (DAT-1984). Nor in any run whose org hasn't the scoping
+ * inviting it, and doesn't describe it on the first pick, the default the narrowed config promotes. Unless
+ * that pick has its own catalog: the check runs on it there. Nor in any run whose org hasn't the scoping
  * connector on (its health: an answer surface it can check): the tool isn't in the run's list.
  */
 export function scopeCheckRuns(cfg: PromptConfig, connectors: EnabledConnectors): boolean {
@@ -58,7 +58,7 @@ function scope(connection: RunConnection): string[] {
 function catalogParts(cfg: PromptConfig, connection: RunConnection): string[] {
   const own = cfg ? orgConnections(orgBeforePicks(cfg.org)) : [];
   if (own.find((c) => c.default)?.id === connection.id) return [];
-  // The conversation's default when it left the org's out: the rest of the prompt describes its catalog (DAT-1984).
+  // The conversation's default when it left the org's out: the rest of the prompt describes its catalog.
   if (pickedDefaultCatalog(cfg?.org)?.id === connection.id) return [];
   const catalog = own.find((c) => c.id === connection.id)?.catalog;
   if (!catalog) return [];
@@ -70,13 +70,13 @@ function catalogParts(cfg: PromptConfig, connection: RunConnection): string[] {
 
 /**
  * The connection each kind of example SQL is written for, with two or more connections; undefined with fewer.
- * Until the catalog records a connection (W.6, DAT-1612): the catalog's join examples are the
+ * Until the catalog records a connection (W.6): the catalog's join examples are the
  * default's, the connection its table names resolve against (org-config/catalog.ts), except those naming a cube or
  * a Snowflake connection's database (joinExampleTargets). The reference queries are on
  * the primary cube, a Snowflake semantic view, on its connection (cubeConnection): with none named, several Snowflake
  * connections and none the default, no connection is named (`referenceQueries` undefined). In a conversation limited
  * to picks, each is the org's own, and undefined when not picked: the narrowed view's promoted default isn't where they
- * run (DAT-1812).
+ * run.
  */
 export function exampleConnections(cfg: PromptConfig): { joinExamples: RunConnection | undefined; referenceQueries: RunConnection | undefined } | undefined {
   const connections = runConnectionList(cfg?.org);
@@ -100,7 +100,7 @@ function cubeConnectionInView(cfg: NonNullable<PromptConfig>, cube: Cube): RunCo
 }
 
 /**
- * Where a semantic.yaml routing rule or reference query that names a connection applies (DAT-1953), as the
+ * Where a semantic.yaml routing rule or reference query that names a connection applies, as the
  * conversation `cfg` sees it: undefined when it names none, so each section places it as before; the connection when
  * the conversation has it; null when it hasn't (not picked, disabled or removed since), so it applies nowhere here.
  */
@@ -116,7 +116,7 @@ export function onConnectionLabel(cfg: PromptConfig, connection: RunConnection |
 
 /**
  * The primary cube's reference queries a conversation is shown, in order, each with the connection it runs on when the
- * prompts name connections (exampleConnections): the one it names (DAT-1953), else the cube's. One naming a connection
+ * prompts name connections (exampleConnections): the one it names, else the cube's. One naming a connection
  * the conversation doesn't have is left out.
  */
 export function referenceQueriesInView(cfg: PromptConfig): { question: string; sql: string; connection: RunConnection | undefined }[] {
@@ -179,7 +179,7 @@ function snowflakeDatabases(org: NonNullable<PromptConfig>['org']): Map<string, 
 /**
  * Whether `sql` (without comments or strings) names a database of `org`'s connections, and the picks (`cfg`'s) hold
  * every one it names: a join on a database two connections share is kept when a pick has it, one reading another
- * connection's database as well only when that one is picked too (DAT-1812).
+ * connection's database as well only when that one is picked too.
  */
 function databasesPicked(cfg: NonNullable<PromptConfig>, org: NonNullable<PromptConfig>['org'], sql: string): boolean {
   const held = (on: NonNullable<PromptConfig>['org']) => {
@@ -195,8 +195,8 @@ function databasesPicked(cfg: NonNullable<PromptConfig>, org: NonNullable<Prompt
  * The catalog's join examples a conversation is told, in catalog order, each with its target when they name
  * connections (two or more, joinExampleTargets). In one limited to picks (withPickedConnections), only those the org's
  * own connections place on a pick, or with a cube's semantic view on none when the conversation has cubes, or on none
- * for naming several connections' databases when the picks hold every one of them, labelled as the picks place it
- * (DAT-1812): the narrowed view would place the others on its promoted default, and one placed on no connection may
+ * for naming several connections' databases when the picks hold every one of them, labelled as the picks place it:
+ * the narrowed view would place the others on its promoted default, and one placed on no connection may
  * read a database two connections share, or another connection's database as well.
  */
 export function joinExamplesInView(cfg: PromptConfig): { title: string; sql: string; target: JoinExampleTarget | undefined }[] {

@@ -102,7 +102,7 @@ describe('gradeCase with expectKpis', () => {
     expect(console.warn).toHaveBeenCalledWith('[eval] kpi-case: KPI current total ARR errored — SQL compilation error');
   });
 
-  describe('one KPI whose reference query fails next to one that runs (DAT-1726)', () => {
+  describe('one KPI whose reference query fails next to one that runs', () => {
     const twoKpis: EvalCase = {
       ...kpiCase,
       expectKpis: [

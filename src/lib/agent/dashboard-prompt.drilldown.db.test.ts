@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 /**
- * loadDrilldownConnectionId against a real, migrated Postgres (DAT-1648): the
+ * loadDrilldownConnectionId against a real, migrated Postgres: the
  * drill-down prompt names the engine of the connection the seed artifact
  * recorded, else of the widget the seed message names. Only an artifact of a
  * session of the run's org, and a widget of its org, is read; a seed naming

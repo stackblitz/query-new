@@ -28,7 +28,7 @@ export const dashboardConnector: Connector = {
         const input = dashboardId ? { ...toolInput, dashboard_id: dashboardId } : toolInput;
         const args = addDashboardWidgetSchema.parse(input);
         if (!orgId) return noOrg;
-        // Its SQL is test-run before it is saved (DAT-1788), and in history as the run's.
+        // Its SQL is test-run before it is saved, and in history as the run's.
         const log = agentQueryLog({ orgId, userId, runId, dashboardId: args.dashboard_id, connectionId });
         return { type: 'data', data: await executeAddDashboardWidget(args, orgId, connectionId, connections, { snowflake: snowflakeConnection, log, signal }) };
       }

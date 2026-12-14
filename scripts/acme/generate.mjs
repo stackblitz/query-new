@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Acme Freight: a fictional freight forwarder's Snowflake warehouse, for the
- * generic eval pack (DAT-1256) and for anyone reproducing it.
+ * generic eval pack and for anyone reproducing it.
  *
  *   node scripts/acme/generate.mjs          # write data/*.csv, setup.sql, verify.sql, data.sha256
  *   node scripts/acme/generate.mjs --check  # exit 1 if setup.sql, verify.sql or data.sha256 is stale

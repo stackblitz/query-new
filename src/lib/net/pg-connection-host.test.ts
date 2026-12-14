@@ -252,7 +252,7 @@ describe('pgConfigFromUrl', () => {
     expect(pgConfigFromUrl('postgres://u@cur.acme.com/cur').password).toBeTypeOf('function');
   });
 
-  // DAT-1624: pg would fill these from the server's PGUSER / PGDATABASE (or its OS user) and send them to the URL's host.
+  // pg would fill these from the server's PGUSER / PGDATABASE (or its OS user) and send them to the URL's host.
   it.each([
     ['postgres://cur.acme.com', 'user or database'],
     ['postgres://cur.acme.com/', 'user or database'],

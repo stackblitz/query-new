@@ -299,7 +299,7 @@ describe('runQuery', () => {
     ]);
   });
 
-  // DAT-1712: /api/health's check uses no slots, and reads no job timeout (that read is a billed job).
+  // /api/health's check uses no slots, and reads no job timeout (that read is a billed job).
   it('ping is a dry run of SELECT 1 only', async () => {
     const { adapter, calls, jobs, optionReads } = adapterWith();
     const client = await adapter.connect(settings({ location: 'EU' }), SECRETS);
@@ -455,7 +455,7 @@ describe('runQuery', () => {
     expect((error as Error).message).toMatch(/^Query execution failed: Syntax error near \[redacted\]/);
     expect((error as Error).cause).toBe(leak);
     expect(bigqueryAdapter.errorCode(error)).toBe('reason invalidQuery');
-    // What query history records for it (DAT-1944): the client's own code.
+    // What query history records for it: the client's own code.
     expect(client.errorCode(error)).toBe('reason invalidQuery');
     expect(bigqueryAdapter.isInputError(error)).toBe(true);
     expectNoKeyMaterial((error as Error).message);
@@ -468,7 +468,7 @@ describe('runQuery', () => {
   });
 });
 
-// DAT-1698: a job's jobTimeoutMs overrides the project's or organization's default_query_job_timeout_ms.
+// A job's jobTimeoutMs overrides the project's or organization's default_query_job_timeout_ms.
 describe("never above the customer's default job timeout", () => {
   const jobTimeouts = (calls: Query[]) => calls.filter((c) => !c.dryRun).map((c) => c.jobTimeoutMs);
 
@@ -926,7 +926,7 @@ describe('introspection', () => {
       { schema: 'marts', name: '../../datasets' },
     ]) {
       await expect(client.describeTable(ref)).rejects.toThrow(/not found \(or not visible/);
-      // Our words naming only what it was given: the agent tool passes it on as it is (DAT-1826).
+      // Our words naming only what it was given: the agent tool passes it on as it is.
       await expect(client.describeTable(ref)).rejects.toBeInstanceOf(ObjectNameError);
     }
     expect(dataset).not.toHaveBeenCalled();
@@ -992,7 +992,7 @@ describe('introspection', () => {
     const rows = Array.from({ length: 10_005 }, (_, i) => ({ table_name: `t${String(i).padStart(5, '0')}`, table_type: 'BASE TABLE', description: null }));
     const { adapter } = adapterWith({ query: () => ({ rows }) });
     const client = await adapter.connect(settings({ datasets: ['marts'] }), SECRETS);
-    // A ListingTooLargeError, which the agent's tools hand on as it is (DAT-1826).
+    // A ListingTooLargeError, which the agent's tools hand on as it is.
     await expect(client.listTables({ pattern: 't10004' })).rejects.toMatchObject({
       name: 'ListingTooLargeError',
       message: "More than 10,000 tables in acme-analytics.marts: an incomplete list isn't returned. Describe tables by name instead, or configure fewer datasets.",
@@ -1042,7 +1042,7 @@ describe('test()', () => {
     expectNoKeyMaterial(result);
   });
 
-  // DAT-1709: whether the customer's default_query_job_timeout_ms (DAT-1698) could be read.
+  // Whether the customer's default_query_job_timeout_ms could be read.
   describe('default job timeout', () => {
     const jobTimeoutCheck = (result: { checks: { id: string }[] }) => result.checks.find((c) => c.id === 'jobTimeout');
 

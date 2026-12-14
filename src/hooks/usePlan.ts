@@ -25,7 +25,7 @@ interface State {
 }
 
 /**
- * The session's working plan (DAT-1408): loaded from GET /api/sessions/[id]/plan,
+ * The session's working plan: loaded from GET /api/sessions/[id]/plan,
  * then kept live by `applyPlan` (the `plan` events useChat hands over) and
  * `reload` (a user's edit elsewhere). Older copies never replace newer ones:
  * a reconnecting session stream replays a run's events from the start.

@@ -167,7 +167,7 @@ describe('handleReply on a mapped thread', () => {
     expect(admitRun).not.toHaveBeenCalled();
   });
 
-  it("refuses a reply over a warehouse cap with the cap's message, queueing nothing (DAT-1425)", async () => {
+  it("refuses a reply over a warehouse cap with the cap's message, queueing nothing", async () => {
     const cap = { refused: 'warehouseQuerySecondsPerDay', message: 'Your organization has used its warehouse query time for the last 24 hours.' };
     checkOrgRunLimits.mockResolvedValue(cap);
     await handleReply(reply, SINGLE_ORG_ID, 'T_ORG');
@@ -192,7 +192,7 @@ describe('handleReply on a mapped thread', () => {
     expect(notifyQueueChanged).not.toHaveBeenCalled();
   });
 
-  // DAT-1973: as a queued run reads them (loadHistoryBefore), cut at this reply's own message.
+  // As a queued run reads them (loadHistoryBefore), cut at this reply's own message.
   it("runs on the turns before its own message, without the session's discarded steers", async () => {
     const turn = (id: string, role: string, content: string, steer?: { runId: string; status: string }) => ({
       id,

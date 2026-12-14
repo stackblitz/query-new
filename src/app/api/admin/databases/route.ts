@@ -31,11 +31,11 @@ import {
   zodIssues,
 } from './shared';
 
-// Settings → Databases (W.10, DAT-1560). GET: the org's connections with their
+// Settings → Databases (W.10). GET: the org's connections with their
 // state (connection_state: last test, last refresh and its table count,
-// health) and their queries in the last 7 days (DAT-1665), never their
+// health) and their queries in the last 7 days, never their
 // settings, and whether the one-time widget unbind still waits on the org's
-// connections (DAT-1757). POST: add a connection. Admin-only, on the real
+// connections. POST: add a connection. Admin-only, on the real
 // session email.
 
 const USAGE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -95,13 +95,13 @@ const CreateBodySchema = z.strictObject({
   type: ConnectionTypeSchema,
   label: z.string(),
   description: z.string().optional(),
-  /** false: /api/health skips it (DAT-1751). */
+  /** false: /api/health skips it. */
   healthCheck: z.boolean().optional(),
   values: FormValuesSchema,
   secrets: TypedSecretsSchema,
   /**
    * Descriptions for the org's connections that have none, by id: once this one
-   * makes two, each needs one, so the add form asks for them (DAT-1665).
+   * makes two, each needs one, so the add form asks for them.
    */
   descriptions: z.record(z.string(), z.string()).optional(),
 });

@@ -158,7 +158,7 @@ describe('orgExportStream', () => {
   });
 });
 
-describe('orgExportStream with files (DAT-1801)', () => {
+describe('orgExportStream with files', () => {
   const withFiles: OrgExportRecord[] = [
     manifest,
     { type: 'custom_font', data: { id: 'f1', data: 'Rk9OVA==' }, file: { bytes: 4 } },
@@ -186,7 +186,7 @@ describe('orgExportStream with files (DAT-1801)', () => {
   });
 });
 
-describe("orgExportRecords: uploaded files' bytes (DAT-1801)", () => {
+describe("orgExportRecords: uploaded files' bytes", () => {
   const COLORS = { ink: '#000', muted: '#111', faint: '#222', accent: '#333', warm: '#444', rule: '#555', background: '#fff' };
   const described = { mediaType: 'image/png' };
   // As the page queries return them: without the bytes.
@@ -290,7 +290,7 @@ describe("orgExportRecords: uploaded files' bytes (DAT-1801)", () => {
     expect(one('end').files).toEqual({ included: 2, bytes: 6, skipped: { too_large: 1, total_limit: 1 } });
   });
 
-  // DAT-1970: a paper's images, and a deck version's images and logo the export doesn't already hold.
+  // A paper's images, and a deck version's images and logo the export doesn't already hold.
   const PAPER = { id: 'p1', orgId: ORG, title: 'Paper' };
   const paperAsset = (id: string) => ({ id, paperId: 'p1', orgId: ORG, contentType: 'image/png', sha256: 'abc', bytes: 3, source: 'upload' });
   const snapAsset = (id: string) => ({ id, media_type: 'image/png', caption: null, alt_text: null, source_note: null });

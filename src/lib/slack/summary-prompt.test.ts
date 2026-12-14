@@ -68,7 +68,7 @@ Data (2 rows; first line is the column names, then one JSON array per row):
   };
   const th = { metric: 'row_count', triggered: true, actual: 3, operator: 'gt', value: '0' };
 
-  // DAT-1934: a result cut at the row cap has more rows than it kept; the model is told so, not given them as the total.
+  // A result cut at the row cap has more rows than it kept; the model is told so, not given them as the total.
   it('tells the model a cut result has more than 100,000 rows, and its row_count value too', () => {
     const out = buildSummaryPrompt({ ...base, rowCount: 100_000, truncated: true, analysisInstructions: null, threshold: { ...th, actual: 100_000 } });
     expect(out).toContain('\nRow count: more than 100,000 (the result was cut at its first 100,000 rows: say it has more than 100,000 rows, never exactly 100,000)\n');

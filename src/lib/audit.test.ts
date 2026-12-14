@@ -66,7 +66,7 @@ describe('recordRunAuditEvent', () => {
     expect(insert.values).toHaveBeenCalledWith([{ orgId: 'org-a', actorEmail: 'ann@acme.com', action: 'paper.create', target: 'p-1', metadata: { via: 'agent' } }]);
   });
 
-  // DAT-1971: the same row recordUserAuditEvent writes for the admin's web requests.
+  // The same row recordUserAuditEvent writes for the admin's web requests.
   it('records the admin who started the run while impersonating as the actor, and the run user as actingAs', async () => {
     profileRows.rows = [{ id: 'u-admin', email: 'admin@acme.com' }, { id: 'u-ann', email: 'ann@acme.com' }];
     await recordRunAuditEvent({ userId: 'u-ann', actingUserId: 'u-admin' }, { orgId: 'org-a', action: 'scheduled_query.create', target: 'sq-1', metadata: { via: 'agent' } });

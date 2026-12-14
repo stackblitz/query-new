@@ -2,7 +2,7 @@ import { getTableName, type Table } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * DAT-1971: a certification loop an admin starts while impersonating (Certify)
+ * A certification loop an admin starts while impersonating (Certify)
  * records them on each of its runs, the steps the loop starts by itself
  * included, so the audit events those runs' tools record name the admin. The
  * DB is mocked: each select answers from its table's queue, and the runs

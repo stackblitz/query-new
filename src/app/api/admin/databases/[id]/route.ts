@@ -31,7 +31,7 @@ import {
   zodIssues,
 } from '../shared';
 
-// Settings → Databases → one connection (W.10, DAT-1560): GET its settings as
+// Settings → Databases → one connection (W.10): GET its settings as
 // the form edits them (secret fields hold "secret:NAME" references, never a
 // value) and its connection_state, PUT an edit, PATCH make default / disable / enable, DELETE. Each
 // change is a new org config version, audited as connection.update or
@@ -64,7 +64,7 @@ export async function GET(_request: Request, { params }: Params) {
     version: row.version,
     packOwned: row.createdBy === PACK_ACTOR,
     connection: summary,
-    /** connection_state: last test, last refresh (DAT-1665), health; null when not read. */
+    /** connection_state: last test, last refresh, health; null when not read. */
     state,
     values: settingsToFormValues(CONNECTION_FORMS[connection.type], settings as Record<string, unknown>),
   });
@@ -74,7 +74,7 @@ const UpdateBodySchema = z.strictObject({
   expectedVersion: ExpectedVersionSchema,
   label: z.string(),
   description: z.string().optional(),
-  /** false: /api/health skips it (DAT-1751); absent turns the check back on. */
+  /** false: /api/health skips it; absent turns the check back on. */
   healthCheck: z.boolean().optional(),
   values: FormValuesSchema,
   secrets: TypedSecretsSchema,
@@ -168,7 +168,7 @@ export async function PATCH(request: Request, { params }: Params) {
     enabled === undefined ? setDefaultConnectionInOrgYaml(row.orgYaml, id) : setConnectionEnabledInOrgYaml(row.orgYaml, id, enabled),
   );
   if (orgYaml instanceof NextResponse) return orgYaml;
-  // The save pins saved SQL with no connection to the outgoing default (store.ts, DAT-1687).
+  // The save pins saved SQL with no connection to the outgoing default (store.ts).
   const saved = await saveEdit(admin, row, orgYaml, { action: 'connection.update', target: id, metadata: change });
   return saved instanceof NextResponse ? saved : NextResponse.json({ version: saved.version });
 }
@@ -179,7 +179,7 @@ export async function PATCH(request: Request, { params }: Params) {
  * fixed once saved. Its secrets stay too, unless `deleteSecrets=1`: then the
  * ones saved for it (secretsSavedFor: named DB_<ID>_…, referenced nowhere
  * else) are deleted in the save's transaction, so a refused or stale delete
- * deletes none (DAT-1665).
+ * deletes none.
  */
 export async function DELETE(request: Request, { params }: Params) {
   const admin = await requireAdmin();

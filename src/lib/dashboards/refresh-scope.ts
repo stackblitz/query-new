@@ -189,7 +189,7 @@ export type WidgetRefreshBaseline = Record<
  * A canonical fingerprint of the data a refresh writes into a widget's config
  * (a KPI's figures, a table's rows, a chart's series). A layout move or a title
  * edit leaves it unchanged, so it tells another viewer's data write apart from a
- * move that merely bumped updated_at (DAT-1881).
+ * move that merely bumped updated_at.
  */
 export function widgetDataFingerprint(w: DashboardWidget): string {
   return canonical(w.config ?? null);
@@ -214,9 +214,9 @@ function buildVersionedErrors<R extends { widget_id: string }>(
 /**
  * Whether someone's refresh wrote the widget's rows after the one this flag
  * came from. A newer data_updated_at says so even when the rows came back the
- * same (DAT-1891); a move or a partly failed refresh bumps only updated_at. A row an older build refreshed
+ * same; a move or a partly failed refresh bumps only updated_at. A row an older build refreshed
  * leaves data_updated_at as it was, so a newer updated_at carrying different
- * data still counts (DAT-1833), and a move, same data, doesn't (DAT-1881).
+ * data still counts, and a move, same data, doesn't.
  */
 function rewrittenSince(w: DashboardWidget, entry: VersionedErrors[string]): boolean {
   if (entry.updatedAt === undefined) return false;
@@ -230,7 +230,7 @@ function rewrittenSince(w: DashboardWidget, entry: VersionedErrors[string]): boo
 /**
  * Set `field` on each widget with an error, until the widget is edited or
  * another viewer's refresh has rewritten the rows this flag was about
- * (DAT-1833, rewrittenSince). Errors aren't stored on the row.
+ * (rewrittenSince). Errors aren't stored on the row.
  */
 function applyVersionedErrors(
   widgets: DashboardWidget[],
@@ -265,7 +265,7 @@ export function buildPartialErrors(
   return buildVersionedErrors(results, widget_versions, (r) => r.partial_error, baseline);
 }
 
-/** Flag the widgets whose last refresh failed in part, until they're edited (DAT-1765) or written again (DAT-1833). */
+/** Flag the widgets whose last refresh failed in part, until they're edited or written again. */
 export function applyPartialErrors(widgets: DashboardWidget[], errors: PartialErrors): DashboardWidget[] {
   return applyVersionedErrors(widgets, errors, 'partial_error');
 }
@@ -290,7 +290,7 @@ export function buildRefreshErrors(
   return buildVersionedErrors(results, widget_versions, (r) => r.error, baseline);
 }
 
-/** Flag the widgets a shared refresh failed whole, until a refresh succeeds, anyone's (DAT-1833), or they're edited (DAT-1784). */
+/** Flag the widgets a shared refresh failed whole, until a refresh succeeds, anyone's, or they're edited. */
 export function applyRefreshErrors(widgets: DashboardWidget[], errors: RefreshErrors): DashboardWidget[] {
   return applyVersionedErrors(widgets, errors, 'stale_error');
 }

@@ -183,7 +183,7 @@ describe("auditing Bolt's write tools", () => {
     expect(JSON.stringify(audit.rows)).not.toMatch(/secret/);
   });
 
-  // DAT-1971: in a run an admin started while impersonating, the admin is the actor and the user actingAs.
+  // In a run an admin started while impersonating, the admin is the actor and the user actingAs.
   it('records the impersonating admin as the actor and the run\'s user as actingAs', async () => {
     audit.profiles = [{ id: 'user-1', email: 'ana@acme.com' }, { id: 'admin-1', email: 'root@acme.com' }];
     callBoltTool.mockImplementationOnce(reaching(false, { ok: true, data: 'ok' }));

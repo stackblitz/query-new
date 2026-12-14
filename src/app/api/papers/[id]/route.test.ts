@@ -89,9 +89,9 @@ describe('GET /api/papers/[id]', () => {
     expect(await detail()).toMatchObject({ session_id: SESSION_ID, owner: { id: 'owner-1', email: 'owner@acme.com' }, labels: [LABEL] });
   });
 
-  // An account in no org (DAT-1371) was answered 403 (NoOrgError) here, so it
-  // couldn't open a public paper a signed-out visitor can (DAT-1873).
-  describe('for an account in no org (DAT-1873)', () => {
+  // An account in no org was answered 403 (NoOrgError) here, so it
+  // couldn't open a public paper a signed-out visitor can.
+  describe('for an account in no org', () => {
     it("reads a public paper's public view, as signed out", async () => {
       h.user = { id: 'u3' };
       vi.mocked(resolveOrgId).mockRejectedValueOnce(new NoOrgError());

@@ -7,7 +7,7 @@ import { CHECK_RESULT_TRUNCATED_NOTE, RESULT_TRUNCATED_NOTE } from './truncated-
 import { sdkConnection, type WireAnswer, type WireColumn } from '@/lib/warehouse/__fixtures__/snowflake-sdk';
 
 // A scheduled query's check and report on Snowflake, on SnowflakeClient.runQuery
-// capped at SAVED_SQL_MAX_ROWS (DAT-1642), against a stand-in for snowflake-sdk's
+// capped at SAVED_SQL_MAX_ROWS, against a stand-in for snowflake-sdk's
 // Connection whose values come from the pinned SDK's own Column
 // (__fixtures__/snowflake-sdk.ts). What the run stores (its 50-row snapshot and
 // columns), what its threshold reads and what the Slack post gets (allRows, its
@@ -126,7 +126,7 @@ beforeEach(() => {
   vi.mocked(emailNotifications).mockClear();
 });
 
-describe('executeCheck on Snowflake: what a run stores, alerts on and posts on the adapter (DAT-1642)', () => {
+describe('executeCheck on Snowflake: what a run stores, alerts on and posts on the adapter', () => {
   const COLUMNS: WireColumn[] = [
     { name: 'ID', type: 'fixed' },
     { name: 'ID', type: 'fixed' },
@@ -242,7 +242,7 @@ describe('executeCheck on Snowflake: what a run stores, alerts on and posts on t
 
     // More than the cap already settles a row_count threshold below it (review on #878): `row_count gt 0` alerts, as it
     // did when Snowflake read the result whole, rather than fail every tick. Its value is more than the cap, not the
-    // kept rows' count (DAT-1934): the alert, and the email made of it, say so.
+    // kept rows' count: the alert, and the email made of it, say so.
     it('alerts on a row_count threshold below the cap, which the cut result already passes, saying its value is more than the cap', async () => {
       connect(() => many);
       const payload = await run({ thresholdMetric: 'row_count', thresholdColumn: null, thresholdOperator: 'gt', thresholdValue: '0' });

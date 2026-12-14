@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { RepoCatalog } from '@/lib/evals/catalog';
 import { deploymentRepoCatalog } from '@/lib/evals/repo-cases';
 
-// Shared by the repo eval case routes (DAT-1537).
+// Shared by the repo eval case routes.
 
 /**
  * The deployment pack's catalog for the admin's org, or the response to

@@ -61,7 +61,7 @@ export type LoginProvider =
       issuer: string
       clientId: string
       clientSecret: string
-      /** Set when org config picked the issuer: its discovery, token and userinfo requests go through it (DAT-1591). */
+      /** Set when org config picked the issuer: its discovery, token and userinfo requests go through it. */
       hostPolicy?: HostPolicy
     }
   | { type: "trusted-header"; emailHeader: string }
@@ -382,10 +382,10 @@ export function tokenEmail(
 
 /**
  * Version stamped on every JWT at sign-in. Bump to invalidate every session
- * issued before it. 2 = DAT-1162: end of the email-only credentials login,
+ * issued before it. 2: end of the email-only credentials login,
  * whose sessions would otherwise keep refreshing (signIn never re-runs).
- * 3 = DAT-1870: every session carries the sid it signed in with, which
- * sign-out records. A cookie from before DAT-1837 had none, so signing it out
+ * 3: every session carries the sid it signed in with, which
+ * sign-out records. A cookie from before sids had none, so signing it out
  * recorded nothing, and each copy that refreshed since took a sid of its own,
  * which signing out the original doesn't name.
  */
@@ -395,7 +395,7 @@ export const AUTH_TOKEN_VERSION = 3
  * The jwt callback. Returns null (no session) for a token minted before
  * AUTH_TOKEN_VERSION or whose email may no longer sign in (isAllowedSignInEmail);
  * that is re-checked on every refresh, not only at sign-in. With `multiTenant`
- * (DAT-1371) any account keeps its session: the token was only
+ * any account keeps its session: the token was only
  * minted through the signIn gate, and which org it may act in is decided per
  * request (src/lib/orgs/context.ts), the domain policy included. Only /api/auth/*
  * responses delete the cookie: server-side auth() drops the deletion, and

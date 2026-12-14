@@ -40,7 +40,7 @@ const REFRESH_WAIT_MS = 30_000;
 
 /**
  * The org secret the connection lives in. Per org: org_secrets is still keyed
- * by name alone (DAT-1541), so a shared name would let only one org connect.
+ * by name alone, so a shared name would let only one org connect.
  */
 export function boltSecretName(orgId: string): string {
   return `${BOLT_OAUTH_SECRET_PREFIX}${orgId}`;

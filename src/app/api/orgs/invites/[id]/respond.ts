@@ -7,7 +7,7 @@ import { AccessChangeError } from '@/lib/roles/manage';
 // another org (src/lib/roles/org-members.ts has the rules). The invite is
 // found by its id and the user's email, so nobody can answer another's.
 // Cross-site POSTs are refused before this, by the proxy's same-origin check
-// for every /api route (DAT-1404).
+// for every /api route.
 
 export async function respondToInvite(
   params: Promise<{ id: string }>,

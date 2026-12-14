@@ -29,7 +29,7 @@ import {
 } from './eval-run-api';
 import { formatLogDate } from './useAdminLogList';
 
-// Settings → Admin → Evals: one run's results (DAT-1520). A queued or running
+// Settings → Admin → Evals: one run's results. A queued or running
 // run is re-read every EVAL_POLL_MS until it ends (there is no push), so this
 // is also the live progress view. Each case is compared with its latest
 // earlier pass or fail in a completed run (evalCaseBaselines).

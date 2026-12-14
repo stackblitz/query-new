@@ -102,7 +102,7 @@ describe('createRunQueryLog().connection', () => {
   });
 });
 
-describe('createRunQueryLog().statementConnections (DAT-1679)', () => {
+describe('createRunQueryLog().statementConnections', () => {
   const ran = (...queries: [string, string | undefined][]) => {
     const log = createRunQueryLog();
     for (const [sql, c] of queries) log.record(sql, LIMIT, { columns: ['A'], row_count: 1 }, c);
@@ -131,7 +131,7 @@ describe('createRunQueryLog().statementConnections (DAT-1679)', () => {
   });
 });
 
-describe('createRunQueryLog().sources (DAT-1561)', () => {
+describe('createRunQueryLog().sources', () => {
   const ran = (...queries: [string, string | undefined][]) => {
     const log = createRunQueryLog();
     for (const [sql, c] of queries) log.record(sql, LIMIT, { columns: ['A'], row_count: 1 }, c);
@@ -232,7 +232,7 @@ describe('run artifacts', () => {
   });
 });
 
-// DAT-1558 (W.8): a query is its connection and its SQL.
+// W.8: a query is its connection and its SQL.
 describe('run artifacts on connections', () => {
   const RESULT = { columns: ['MONTH', 'ARR'], row_count: 2 };
 

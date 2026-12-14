@@ -273,7 +273,7 @@ export function useChat(options: UseChatOptions = {}) {
   // an existing session waits for its load: the caller may render the header
   // before that, and the route refuses no-grant viewers. A failed load clears it.
   const [canDownload, setCanDownload] = useState(!options.initialSessionId);
-  // The composer's Sources (DAT-1956): the connection ids this session's
+  // The composer's Sources: the connection ids this session's
   // messages are limited to; none = every connection. Here rather than in the
   // composer because the session outlives it (the home page swaps its composer
   // for the conversation's on the first send). Each message carries them, so a
@@ -297,7 +297,7 @@ export function useChat(options: UseChatOptions = {}) {
   // Sends from this chat, numbered, and the send each optimistic message (user
   // message, reply placeholder) belongs to. A reload replaces the thread with
   // history that can't hold a send made after it was requested, so it keeps
-  // that send's messages (DAT-1908).
+  // that send's messages.
   const sendCountRef = useRef(0);
   const sendOfMessageRef = useRef(new Map<string, number>());
   // Steer events already applied. The session stream replays a run from the
@@ -498,7 +498,7 @@ export function useChat(options: UseChatOptions = {}) {
         let sawDone = false;
         // A stream that ends or fails to read before `done` (a proxy or
         // server closing it, a network drop) resumes after the last event we
-        // handled; the run goes on server-side either way (DAT-1883).
+        // handled; the run goes on server-side either way.
         while (!sawDone) {
           // A 5xx, 408 or 429, or a network error, retries with the session
           // stream's backoff; 401/403/404 mean signed out, access gone or not
@@ -729,7 +729,7 @@ export function useChat(options: UseChatOptions = {}) {
       // the status of the runs this chat was waiting on instead. Not awaited,
       // so a slow answer doesn't hold up the stream's events.
       // - Our queued run may have started and finished: nothing would hand off
-      //   and the chat stays on Queued (DAT-1884).
+      //   and the chat stays on Queued.
       // - The run we watched (observedRunIdRef, cleared only by its done or
       //   Stop) may have ended: left set, it reads as live, holding the loading
       //   state and keeping its unfinished reply after the reload. It's often a

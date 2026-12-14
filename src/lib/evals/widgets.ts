@@ -32,7 +32,7 @@ function widgetIdOf(call: EvalTrace['toolCalls'][number], input: Record<string, 
  * one widget patched three times read to the judge as three untitled, typeless
  * widgets, and a literal date fixed in a later update still failed
  * sqlMustNotMatch. An update whose widget can't be matched stays its own entry.
- * Its config merges into the stored one as the tool does (DAT-1632): a
+ * Its config merges into the stored one as the tool does: a
  * colour-only update keeps the chart's type, axes and aggregate, a chart
  * drops its refreshed grain rows and aggregate figures once its bindings or
  * time range change, and a kpi or table drops its refreshed value or rows once

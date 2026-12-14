@@ -18,7 +18,7 @@ const linkDigest = (id: string) => createHash('sha256').update(id).digest('hex')
 
 // Omitted (or null) keeps the link until it is revoked. Anything else must
 // leave the link live for at least a day: 0 or a negative count would create
-// one that is already expired, and a non-number an invalid date (DAT-1929).
+// one that is already expired, and a non-number an invalid date.
 const SHARE_LINK_MAX_EXPIRY_DAYS = 365;
 const ExpiresInDaysSchema = z.number().int().min(1).max(SHARE_LINK_MAX_EXPIRY_DAYS).nullish();
 

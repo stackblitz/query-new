@@ -3,8 +3,8 @@
 // helper (row-limit.ts) read the masked text, so a ';' or a keyword inside a
 // string or comment is never mistaken for code, and code is never mistaken
 // for a string. That second direction is the dangerous one: the guard must
-// never hide text the engine will run. The Snowflake guard before DAT-1621
-// had its own lexer; reusing it here was unsafe (DAT-1557).
+// never hide text the engine will run. The previous Snowflake guard
+// had its own lexer; reusing it here was unsafe.
 //
 // Where an engine's lexing depends on a server setting (backslash escapes in
 // Postgres and MySQL strings, nested comments, dollar quoting), the dialect

@@ -46,7 +46,7 @@ describe('token audit events', () => {
   });
 });
 
-describe('while acting as another user (DAT-1481)', () => {
+describe('while acting as another user', () => {
   const IMPERSONATED = { ...USER, isImpersonating: true, realEmail: 'admin@acme.com', realUserId: 'admin-9' };
   const SUPPORT = { ...IMPERSONATED, realEmail: 'ops@example.com', supportSessionId: 'ss-1' };
 

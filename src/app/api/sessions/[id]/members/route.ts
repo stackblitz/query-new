@@ -102,7 +102,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   }
   const { email } = target;
 
-  // Multi-tenant, another org's chat reaches only its members (DAT-1459).
+  // Multi-tenant, another org's chat reaches only its members.
   const invitedProfile = await resolveInvitee(email, orgId);
   if (invitedProfile && 'refused' in invitedProfile) return NextResponse.json({ error: invitedProfile.refused }, { status: 400 });
   if (!invitedProfile) return NextResponse.json({ error: NOT_A_MEMBER }, { status: 404 });

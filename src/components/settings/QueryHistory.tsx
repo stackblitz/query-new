@@ -10,10 +10,10 @@ import { EXPORT_TITLE, exportUrl, formatLogDate, useAdminLogList } from './useAd
 // Settings → Admin → Query history, over /api/admin/query-history: the
 // warehouse queries run in the org, newest first, with their full SQL. In an
 // org with two or more connections, each row names its connection and the
-// list filters by one (DAT-1958); with one, neither shows, as ConnectionBadge.
+// list filters by one; with one, neither shows, as ConnectionBadge.
 // The filter also offers connections that are disabled, or removed but still
-// named by history (DAT-1974), so it counts those too, and the rows name their
-// connection from the same list (DAT-1998).
+// named by history, so it counts those too, and the rows name their
+// connection from the same list.
 
 interface QueryRow {
   id: string;

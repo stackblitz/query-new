@@ -21,7 +21,7 @@ import { connectionUsageByOrg, connectionUsageRows, type ConnectionUsageRow } fr
 import { REFUSED_BY_LIMIT } from '@/lib/warehouse/query-errors';
 import { parseStoredOverrides } from './limits';
 
-// The platform console's reads and writes across orgs (DAT-1302). Only for
+// The platform console's reads and writes across orgs. Only for
 // platform admins (./admins.ts); every route that calls these checks that first.
 
 export interface OrgUsageWindow {
@@ -36,12 +36,12 @@ export interface PlatformOrg {
   name: string;
   status: OrgStatus;
   createdAt: string;
-  /** Set when status is 'deleted' (DAT-1303): when, and when its purge runs. */
+  /** Set when status is 'deleted': when, and when its purge runs. */
   deletedAt: string | null;
   purgeAfter: string | null;
   members: number;
   usage: { last24h: OrgUsageWindow; last30d: OrgUsageWindow };
-  /** Warehouse queries, query time and bytes per connection over the last 30 days (DAT-1960), most queries first. */
+  /** Warehouse queries, query time and bytes per connection over the last 30 days, most queries first. */
   warehouseConnections: ConnectionUsageRow[];
   overrides: LimitsSection;
   /** The deployment's own org: it can't be suspended from the console. */
@@ -62,7 +62,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * warehouse queries except refusals (warehouse-limits.ts). One query per
  * table, each a range scan of its (org_id, created_at) index for the listed orgs.
  * Warehouse queries over 30 days add the days the retention purge moved out of
- * query history (DAT-1987): with a short retention, history alone undercounts.
+ * query history: with a short retention, history alone undercounts.
  * Per connection, warehouse usage is counted as Settings → Databases and the
  * Usage page count it (connectionUsageByOrg): purged days included.
  */
@@ -195,11 +195,11 @@ export async function getPlatformOrg(orgId: string): Promise<{ id: string; name:
 export type OrgStatusChange = 'changed' | 'unchanged' | 'not-found' | 'deployment' | 'deleted';
 
 /**
- * Suspends or reactivates an org (DAT-1405 stops a suspended one at every
+ * Suspends or reactivates an org (a suspended one is stopped at every
  * entry point) and audits it in that org, where its owners read it, in one
  * transaction. The deployment's own org is never suspended from here: every
  * profile belongs to it, and suspending it would lock everyone out. A deleted
- * org is never touched (DAT-1440): only restoreOrg brings one back, with its
+ * org is never touched: only restoreOrg brings one back, with its
  * window, purge lock and owner checks.
  */
 export async function setOrgStatus(

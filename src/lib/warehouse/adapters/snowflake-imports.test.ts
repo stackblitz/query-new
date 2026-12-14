@@ -3,12 +3,12 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Guard (DAT-1605): the app reaches Snowflake through the adapter. Only the
+ * Guard: the app reaches Snowflake through the adapter. Only the
  * adapter and the connection code it wraps (adapters/snowflake/: login, pool,
  * queries, Test connection) import snowflake-sdk or name its Connection; the
  * eval harness keeps its own until W.13. Tests are exempt (they build stand-ins).
  * The query log, warehouse limits, query errors and bind parameters serve every
- * engine and live in src/lib/warehouse, so the guard covers them (DAT-1620).
+ * engine and live in src/lib/warehouse, so the guard covers them.
  */
 
 const ROOT = path.join(__dirname, '../../../..');
@@ -36,7 +36,7 @@ describe('snowflake-sdk outside the Snowflake adapter', () => {
   });
 });
 
-describe('src/lib/snowflake (DAT-1620)', () => {
+describe('src/lib/snowflake', () => {
   it('is gone: its code lives under src/lib/warehouse, and nothing imports or mocks the old path', () => {
     const files = ['src', 'evals'].flatMap((dir) => sourceFiles(path.join(ROOT, dir), { tests: true })).map(relative);
     expect(files.filter((file) => file.startsWith('src/lib/snowflake/'))).toEqual([]);
@@ -46,7 +46,7 @@ describe('src/lib/snowflake (DAT-1620)', () => {
   });
 });
 
-describe('neutral types outside the Snowflake adapter (DAT-1620)', () => {
+describe('neutral types outside the Snowflake adapter', () => {
   // This file names them in its own patterns.
   const files = ['src', 'evals'].flatMap((dir) => sourceFiles(path.join(ROOT, dir), { tests: true })).map(relative).filter((file) => file !== relative(__filename));
   const outsideAdapter = files.filter((file) => !ALLOWED[0].test(file));

@@ -9,10 +9,10 @@ import { Button } from '@/components/ui/button';
 import type { ReviewIssue } from '@/lib/onboarding/review';
 import type { RefreshChange, RefreshChangeGroup } from '@/lib/onboarding/types';
 
-// A ready refresh draft (DAT-1298): what the warehouse has that the config
+// A ready refresh draft: what the warehouse has that the config
 // doesn't, one change per item. The admin unticks what to leave out, checks
 // the result and saves it; everything else in the config stays as written.
-// What is left out is remembered as dismissed (DAT-1336): later refreshes
+// What is left out is remembered as dismissed: later refreshes
 // don't propose it again until it is brought back.
 
 interface Review {

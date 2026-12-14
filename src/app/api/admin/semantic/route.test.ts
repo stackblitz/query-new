@@ -11,7 +11,7 @@ import type { OrgConfigVersionRow } from '@/lib/org-config/store';
 vi.mock('@/lib/db/ensure-profile', () => ({
   ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })),
 }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -134,7 +134,7 @@ describe('admin semantic route', () => {
     expect(store.saveOrgConfigIfLatest).not.toHaveBeenCalled();
   });
 
-  it("answers 400 with the issues when the save's own checks refuse the stored org.yaml (DAT-1617)", async () => {
+  it("answers 400 with the issues when the save's own checks refuse the stored org.yaml", async () => {
     // A tenant's llm.baseUrl saved before the host policy: strict validation passes, the save refuses.
     const issue = { file: 'org.yaml' as const, path: 'llm.baseUrl', line: 3, message: 'llm.baseUrl resolves to a private address (10.0.0.5), which this org may not use' };
     vi.mocked(store.saveOrgConfigIfLatest).mockRejectedValue(new OrgConfigError([issue]));
@@ -218,7 +218,7 @@ describe('admin semantic route', () => {
     expect(parse(vi.mocked(store.saveOrgConfigIfLatest).mock.calls[1][1].semanticYaml!).metrics).toEqual([]);
   });
 
-  it("lists org.yaml's connections, and saves a routing rule's connection if it names one of them (DAT-1995)", async () => {
+  it("lists org.yaml's connections, and saves a routing rule's connection if it names one of them", async () => {
     expect((await (await GET()).json()).connections).toEqual([]);
     const semanticYaml = `${SEMANTIC_YAML}routingRules:\n  - when: signups\n    prefer: public.users\n`;
     vi.mocked(store.getLatestOrgConfigVersion).mockResolvedValue(row({ orgYaml: TWO_CONNECTIONS, semanticYaml }));

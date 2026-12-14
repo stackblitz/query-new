@@ -12,12 +12,12 @@ type Row = EncryptedSecret & { name: string; orgId: string };
  * In-memory stand-in for app.org_secrets; the real table is exercised by the
  * migration (org-data-keys.db.test.ts). Keyed by (org_id, name), the upsert's
  * arbiter; a name still can't be in two orgs (the name-only primary key, until
- * DAT-1541 step 2).
+ * step 2 drops it).
  */
 const rows = new Map<string, Row>();
 const keyOf = (orgId: unknown, name: unknown) => `${orgId}/${name}`;
 const nameTaken = (name: string) => [...rows.values()].some((r) => r.name === name);
-/** The unique key another org's row of the same name violates: the name-only primary key, until DAT-1541 step 2. */
+/** The unique key another org's row of the same name violates: the name-only primary key, until step 2 drops it. */
 let nameKey = 'org_secrets_pkey';
 /** What drizzle throws for a unique violation on that key. */
 const pkeyViolation = () => Object.assign(new Error('Failed query'), { cause: { code: '23505', constraint: nameKey } });
@@ -175,7 +175,7 @@ describe('setOrgSecret', () => {
     expect(upsertTargets).toEqual([['org_id', 'name'], ['org_id', 'name']]);
   });
 
-  // Until DAT-1541 step 2 drops the name-only primary key.
+  // Until step 2 of per-org secret names drops the name-only primary key.
   it("refuses a name another org holds, without saying another org has it, and leaves that org's secret alone", async () => {
     await setOrgSecret(ORG, 'SF_TOKEN', 'org-a value', 'a');
     for (const opts of [{}, { createOnly: true }]) {
@@ -188,7 +188,7 @@ describe('setOrgSecret', () => {
     expect(audits).toHaveLength(1);
   });
 
-  // After step 2, another org's v1 row of the name trips org_secrets_v1_name_key instead (DAT-1542).
+  // After step 2, another org's v1 row of the name trips org_secrets_v1_name_key instead.
   it("refuses a name another org holds as v1 once only org_secrets_v1_name_key stops it, the same way", async () => {
     nameKey = 'org_secrets_v1_name_key';
     await setOrgSecret(ORG, 'SF_TOKEN', 'org-a value', 'a');

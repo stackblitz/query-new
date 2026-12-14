@@ -9,7 +9,7 @@ import { changesFor, parseReviewBody, reviewDraft, reviewRefresh, sectionsFor } 
 import { companyDetailsFrom } from '@/lib/onboarding/review';
 import { getDraft } from '@/lib/onboarding/store';
 
-// Reviewing a ready draft (DAT-1252): GET loads its sections against the
+// Reviewing a ready draft: GET loads its sections against the
 // current config plus the company details (a refresh draft: its changes the
 // config doesn't hold yet); POST validates a review without saving it
 // (POST ./apply saves). Admin-only, checked on the real session email

@@ -21,7 +21,7 @@ vi.mock('@/lib/warehouse/adapters/snowflake/resolve', async (importOriginal) => 
 }));
 
 /**
- * POST /api/download/query's connection check (DAT-1558, W.8) against a real,
+ * POST /api/download/query's connection check (W.8) against a real,
  * migrated Postgres, through the real config store: a posted connection id must
  * be an enabled connection of the caller's org. Another org's connection, an
  * unknown or a disabled one is refused before any warehouse is resolved. Runs

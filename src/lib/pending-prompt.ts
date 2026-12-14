@@ -4,7 +4,7 @@ export interface PendingPrompt {
   title?: string;
   /** Carries "notify me when done" across the homepage → /dashboard/[id] hop. */
   notifyOnComplete?: boolean;
-  /** The composer's Sources picks (DAT-1956), for the dashboard chat's first message; none = every connection. */
+  /** The composer's Sources picks, for the dashboard chat's first message; none = every connection. */
   connectionIds?: string[];
 }
 

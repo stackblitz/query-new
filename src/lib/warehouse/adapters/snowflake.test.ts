@@ -191,7 +191,7 @@ describe('connect', () => {
     expect(destroy).toHaveBeenCalledOnce();
   });
 
-  // DAT-1718: as the other adapters' errors (redactSecrets).
+  // As the other adapters' errors (redactSecrets).
   it('takes the secret out of a failed login, keeping the SDK error as the cause', async () => {
     const sdk = Object.assign(new Error(`Invalid token ${TOKEN}`), { code: '390144' });
     const createConnection = vi.fn(async () => {
@@ -214,7 +214,7 @@ describe('runQuery', () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
-  it('refuses with the shared guard, which says why (DAT-1621)', async () => {
+  it('refuses with the shared guard, which says why', async () => {
     const { client, execute } = await clientFor(() => ({}));
     await expect(client.runQuery('SELECT SYSTEM$WAIT(60)', options)).rejects.toThrow(
       new SqlRefusedError('it calls SYSTEM$WAIT(), which is not allowed'),
@@ -248,7 +248,7 @@ describe('runQuery', () => {
     expect(result.truncated).toBe(false);
   });
 
-  // DAT-1911: DESCRIBE TABLE t\nLIMIT 3 is a syntax error to Snowflake.
+  // DESCRIBE TABLE t\nLIMIT 3 is a syntax error to Snowflake.
   it('sends DESCRIBE and a SHOW without a LIMIT clause as written, and still fetches no more than maxRows + 1', async () => {
     for (const sql of ['DESCRIBE TABLE t', 'SHOW COLUMNS IN TABLE t']) {
       const { client, execute, streamed } = await clientFor(() => ({ columns: [{ name: 'name' }], rows: [['A'], ['B'], ['C']] }));
@@ -340,14 +340,14 @@ describe('runQuery', () => {
     const error = await client.runQuery('SELECT x FROM t', options).catch((e: unknown) => e);
     expect((error as Error).message).toBe("Query execution failed: SQL compilation error: invalid identifier 'X'");
     expect(snowflakeErrorCode(error)).toBe('SQLSTATE 42000');
-    // What query history records for it (DAT-1944): the client's own code, as before.
+    // What query history records for it: the client's own code, as before.
     expect(client.errorCode(error)).toBe('SQLSTATE 42000');
     expect(isSnowflakeInputError(error)).toBe(true);
     expect(isSnowflakeInputError(new Error('x', { cause: sqlError('Warehouse suspended', '57P03') }))).toBe(false);
     expect(snowflakeErrorCode(new QueryRefusedError())).toBe('refused');
   });
 
-  it('takes the login\'s secret out of a failed query, keeping its cause (DAT-1718)', async () => {
+  it('takes the login\'s secret out of a failed query, keeping its cause', async () => {
     const { client } = await clientFor(() => ({ error: sqlError(`SQL compilation error: invalid identifier '${TOKEN}'`, '42000') }));
     const error = (await client.runQuery('SELECT x FROM t', options).catch((e: unknown) => e)) as Error;
     expect(error.message).toBe("Query execution failed: SQL compilation error: invalid identifier '[redacted]'");
@@ -355,14 +355,14 @@ describe('runQuery', () => {
     expect(isSnowflakeInputError(error)).toBe(true);
   });
 
-  it('takes the login\'s secret out of a failed listTables or describeTable (DAT-1718)', async () => {
+  it('takes the login\'s secret out of a failed listTables or describeTable', async () => {
     const { client } = await clientFor(() => ({ error: sqlError(`Object '${TOKEN}' does not exist`, '02000') }));
     await expect(client.listTables()).rejects.toThrow("Object '[redacted]' does not exist");
     await expect(client.describeTable({ schema: 'MARTS', name: 'T' })).rejects.not.toThrow(TOKEN);
   });
 });
 
-// /api/health's check (DAT-1712, DAT-1620).
+// /api/health's check.
 describe('ping', () => {
   it('sends exactly SELECT 1, with no statement parameters and no SHOW PARAMETERS first', async () => {
     const { connection, execute, shown } = fakeConnection(() => ({ columns: [{ name: '1' }], rows: [{ 1: 1 }] }));
@@ -420,7 +420,7 @@ describe('listTables and describeTable', () => {
     expect(tables.map((t) => t.name)).toEqual(['FCT_ORDERS', 'FCT_ORDERS']);
   });
 
-  // DAT-1938: a SHOW returns at most 10,000 rows and drops the rest without an error.
+  // A SHOW returns at most 10,000 rows and drops the rest without an error.
   const many = (count: number) =>
     Array.from({ length: count }, (_, i) => ({ database_name: 'ANALYTICS', schema_name: 'MARTS', name: `T${String(i).padStart(5, '0')}`, kind: 'TABLE', rows: 1 }));
   /** SHOW OBJECTS over `all` as Snowflake answers it: 10,000 rows at most, in name order; with FROM, from that name on (`inclusive`) or after it. */
@@ -440,7 +440,7 @@ describe('listTables and describeTable', () => {
   it.each([
     ['after it', false],
     ['at it, the name repeated', true],
-  ])("reads a schema past SHOW's 10,000 rows with LIMIT … FROM the last name, the next page starting %s (DAT-1938)", async (_label, inclusive) => {
+  ])("reads a schema past SHOW's 10,000 rows with LIMIT … FROM the last name, the next page starting %s", async (_label, inclusive) => {
     const { client, execute } = await snowflakeClientFor(paged(many(10_005), { inclusive }));
     const tables = await client.listTables({ sqlSchema: 'marts' });
     expect(shows(execute)).toEqual(['SHOW OBJECTS IN SCHEMA marts', "SHOW OBJECTS IN SCHEMA marts LIMIT 10000 FROM 'T09999'"]);
@@ -602,7 +602,7 @@ describe('listTables and describeTable', () => {
       ]);
     });
 
-    it("flags a schema's count as a lower bound past listTables' 5 pages, and only that one (DAT-1997)", async () => {
+    it("flags a schema's count as a lower bound past listTables' 5 pages, and only that one", async () => {
       const { client } = await snowflakeClientFor((sql) => {
         if (sql === 'SHOW SCHEMAS IN DATABASE') return { rows: schemaRows };
         if (sql.startsWith('SHOW OBJECTS IN SCHEMA "MARTS"')) return paged(many(60_000))(sql);
@@ -619,7 +619,7 @@ describe('listTables and describeTable', () => {
       });
     });
 
-    it("says the list isn't complete when SHOW SCHEMAS returns SHOW's 10,000 rows (DAT-1997)", async () => {
+    it("says the list isn't complete when SHOW SCHEMAS returns SHOW's 10,000 rows", async () => {
       const full = Array.from({ length: 10_000 }, (_, i) => ({ database_name: 'ANALYTICS', name: `S${String(i).padStart(5, '0')}` }));
       const { client } = await clientFor((sql) => (sql === 'SHOW SCHEMAS IN DATABASE' ? { rows: full } : { rows: [object('S00000', 'T')] }));
       const { schemas, complete } = await client.listSchemas();
@@ -692,7 +692,7 @@ describe('snapshot', () => {
     return { connection: { execute, destroy: vi.fn((callback: () => void) => callback()) }, statements, parameters, shown };
   }
 
-  // DAT-1700: the lower of STATEMENT_TIMEOUT_SECONDS and the session's own, read once per connection (DAT-1675).
+  // The lower of STATEMENT_TIMEOUT_SECONDS and the session's own, read once per connection.
   it.each([
     ['a lower limit the customer set wins', '30', 30],
     ['a higher one is capped at 60', '600', 60],
@@ -732,7 +732,7 @@ describe('snapshot', () => {
     expect(fake.parameters).toEqual(fake.statements.map(() => ({ STATEMENT_TIMEOUT_IN_SECONDS: 60 })));
   });
 
-  // DAT-1720: frozen before the other engines' snapshots were added; Snowflake's must not move.
+  // Frozen before the other engines' snapshots were added; Snowflake's must not move.
   it("is unchanged: Acme's statements and snapshot match the golden", async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const fake = acmeConnection();
@@ -750,7 +750,7 @@ describe('snapshot', () => {
   });
 });
 
-// DAT-1644: every Snowflake caller is on the client's runQuery, listTables and describeTable.
+// Every Snowflake caller is on the client's runQuery, listTables and describeTable.
 describe('SnowflakeClient', () => {
   it("has no client.app: the app's previous queries (SnowflakeAppQueries) are gone", async () => {
     const client = pooledSnowflakeClient(fakeConnection(() => ({})).connection as never);
@@ -759,13 +759,13 @@ describe('SnowflakeClient', () => {
   });
 });
 
-// DAT-1645: catalog lookups under a deadline, cancelled on Snowflake as runQuery's are.
+// Catalog lookups under a deadline, cancelled on Snowflake as runQuery's are.
 describe('catalog lookups under a deadline', () => {
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  // The catalog lookups (DAT-1676): the agent's list_tables and describe_table, and the adapter's own.
+  // The catalog lookups: the agent's list_tables and describe_table, and the adapter's own.
   const lookups: [string, (client: SnowflakeClient, deadline: QueryDeadline) => Promise<unknown>][] = [
     ['WarehouseClient.listTables', (k, d) => k.listTables({ schemas: ['MARTS'] }, d)],
     ['WarehouseClient.describeTable', (k, d) => k.describeTable({ schema: 'MARTS', name: 'DIM_USERS' }, d)],
@@ -841,7 +841,7 @@ describe('catalog lookups under a deadline', () => {
   });
 });
 
-// DAT-1675: a limit Snowflake enforces itself, for when this process dies before its timer fires.
+// A limit Snowflake enforces itself, for when this process dies before its timer fires.
 describe('a server-side limit on every statement under a deadline', () => {
   const calls: [string, (connection: snowflake.Connection, timeoutMs: number) => Promise<unknown>][] = [
     ['client.runQuery (every query of the app on Snowflake)', (c, timeoutMs) => pooledSnowflakeClient(c).runQuery('SELECT 1', { maxRows: 5, timeoutMs })],
@@ -884,7 +884,7 @@ describe('a server-side limit on every statement under a deadline', () => {
     expect(fake.shown).toHaveBeenCalledTimes(2);
   });
 
-  // With DAT-1676: each statement of a catalog lookup under the 'metadata' deadline.
+  // Each statement of a catalog lookup under the 'metadata' deadline.
   const lookups: [string, (client: SnowflakeClient, deadline: QueryDeadline) => Promise<unknown>][] = [
     ['WarehouseClient.listTables', (k, d) => k.listTables({ schemas: ['MARTS'] }, d)],
     ['WarehouseClient.describeTable', (k, d) => k.describeTable({ schema: 'MARTS', name: 'DIM_USERS' }, d)],
@@ -1039,7 +1039,7 @@ describe('snowflakeValueToJson', () => {
     expect(snowflakeValueToJson(value, column(type, 2))).toBeNull();
   });
 
-  // DAT-1650: the pinned SDK's own Column, parsing a structured value as runQuery's stream does
+  // The pinned SDK's own Column, parsing a structured value as runQuery's stream does
   // (fetchAsString doesn't cover ARRAY, OBJECT or MAP). Before: ['2026-01-02T03:04:05.000Z'] for the
   // TIMESTAMP_NTZ element and { getMidnightSeconds: null, ... } for the TIME one.
   const PARAMS = {
@@ -1079,7 +1079,7 @@ describe('snowflakeValueToJson', () => {
   });
 });
 
-// DAT-1742: Snowflake's own STATEMENT_TIMEOUT_IN_SECONDS stopping the statement reads as a timeout on every path.
+// Snowflake's own STATEMENT_TIMEOUT_IN_SECONDS stopping the statement reads as a timeout on every path.
 describe("Snowflake's statement timeout (000630)", () => {
   const timedOut = () => ({ error: sqlError('Statement reached its statement or warehouse timeout of 60 second(s) and was canceled.', '57014', '000630') });
 

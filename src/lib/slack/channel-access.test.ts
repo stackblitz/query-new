@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SlackClient } from './client';
 
 /**
- * The channel gate a schedule's save (DAT-1964) and each of its posts
- * (DAT-1972) go through. Slack is stubbed.
+ * The channel gate a schedule's save and each of its posts
+ * go through. Slack is stubbed.
  */
 
 const slack = vi.hoisted(() => ({

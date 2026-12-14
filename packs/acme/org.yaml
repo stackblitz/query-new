@@ -2,7 +2,7 @@
 #
 # A fictional freight forwarder on the Acme Freight sample warehouse
 # (packs/acme/warehouse, built by scripts/acme/generate.mjs). It is the
-# install the generic evals run against (DAT-1256): set
+# install the generic evals run against: set
 # ORG_CONFIG_PACK=acme. Field reference: docs/ORG_CONFIG.md.
 #
 # The warehouse section points at a Snowflake account where an admin ran

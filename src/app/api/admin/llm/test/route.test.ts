@@ -6,7 +6,7 @@ import { SINGLE_ORG_ID } from '@/lib/db/schema';
 vi.mock('@/lib/db/ensure-profile', () => ({
   ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })),
 }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -130,7 +130,7 @@ describe('POST /api/admin/llm/test', () => {
     }
   });
 
-  it('refuses a base URL with credentials in it before sending or logging anything (DAT-1638)', async () => {
+  it('refuses a base URL with credentials in it before sending or logging anything', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       const llm = { ...ANTHROPIC, baseUrl: 'https://user:hunter2@evil.example.com/anthropic', apiKeyRef: 'secret:GATEWAY' };

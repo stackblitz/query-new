@@ -44,7 +44,7 @@ function withStatus(status: SteerStatus) {
   return sql`jsonb_set(${messages.metadata}, '{steer,status}', ${JSON.stringify(status)}::jsonb)`;
 }
 
-/** Why a steer is not requeued: its sender's account was deleted, so its run would be refused (drizzle/0096, DAT-1586). */
+/** Why a steer is not requeued: its sender's account was deleted, so its run would be refused (drizzle/0096). */
 export const DELETED_SENDER_STEER = 'Not sent: the account that sent this was deleted.';
 
 function discardedBecause(reason: string) {
@@ -94,7 +94,7 @@ export function historyBefore(
 
 /**
  * historyBefore, read from the session's stored messages: the earlier turns a
- * run started from /api/chat or the builder gets (DAT-1966), never the
+ * run started from /api/chat or the builder gets, never the
  * request's, so a sender cannot make the reply rest on turns nobody else sees.
  * Of the metadata, only the steer is read: a message's can carry its images.
  */
@@ -308,7 +308,7 @@ export async function settlePendingSteers(
         orgId,
         sessionId,
         userId: senderOf(msg),
-        // Who really sent it, as /api/chat records who really sent a message (DAT-1975).
+        // Who really sent it, as /api/chat records who really sent a message.
         actingUserId: msg.actingUserId ?? null,
         messageId: msg.id,
         status: 'queued',

@@ -394,7 +394,7 @@ describe('executeCheckDataAvailability — error verdict (behavior 8)', () => {
     expect(insert.calls).toHaveLength(0);
   });
 
-  // DAT-1789: the result reaches the run's events, which every viewer of the session reads.
+  // The result reaches the run's events, which every viewer of the session reads.
   it("never returns a failed SHOW's account or host: plain words for a network failure, the SQL's own error redacted, and the code logged", async () => {
     vi.stubEnv('ANSWER_SURFACE_DATABASE', 'REPORTING');
     vi.stubEnv('ANSWER_SURFACE_SCHEMAS', 'marts');
@@ -414,7 +414,7 @@ describe('executeCheckDataAvailability — error verdict (behavior 8)', () => {
     logged.mockRestore();
   });
 
-  it('stops, with no verdict and no draft, when the run is stopped during SHOW OBJECTS (DAT-1847)', async () => {
+  it('stops, with no verdict and no draft, when the run is stopped during SHOW OBJECTS', async () => {
     vi.stubEnv('ANSWER_SURFACE_DATABASE', 'REPORTING');
     vi.stubEnv('ANSWER_SURFACE_SCHEMAS', 'marts');
     const insert = fakeInsert();
@@ -427,7 +427,7 @@ describe('executeCheckDataAvailability — error verdict (behavior 8)', () => {
     expect(insert.calls).toHaveLength(0);
   });
 
-  it('gives an error verdict when SHOW OBJECTS times out and the run is not stopped (DAT-1847)', async () => {
+  it('gives an error verdict when SHOW OBJECTS times out and the run is not stopped', async () => {
     vi.stubEnv('ANSWER_SURFACE_DATABASE', 'REPORTING');
     vi.stubEnv('ANSWER_SURFACE_SCHEMAS', 'marts');
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -441,7 +441,7 @@ describe('executeCheckDataAvailability — error verdict (behavior 8)', () => {
     logged.mockRestore();
   });
 
-  // DAT-1986: a catalog saved before the save rule, a Snowflake connection's settings or the env can hold such a name.
+  // A catalog saved before the save rule, a Snowflake connection's settings or the env can hold such a name.
   it.each([
     ['database', { source: 'org-config' as const, database: 'REPORTING; DROP TABLE users; --', schemas: ['marts'] }, 'catalog.answerSurface'],
     ['schema', { source: 'org-config' as const, database: 'REPORTING', schemas: ['marts', "sales' OR '1'='1"] }, 'catalog.answerSurface'],
@@ -467,7 +467,7 @@ describe('executeCheckDataAvailability — error verdict (behavior 8)', () => {
     logged.mockRestore();
   });
 
-  // The review of DAT-1986: Snowflake takes $ in an unquoted name, as assertObjectName does.
+  // From review: Snowflake takes $ in an unquoted name, as assertObjectName does.
   it('sends SHOW for a database and schema with $ in them', async () => {
     vi.stubEnv('ANSWER_SURFACE_DATABASE', 'REPORTING');
     vi.stubEnv('ANSWER_SURFACE_SCHEMAS', 'marts');
@@ -554,7 +554,7 @@ describe('executeCheckDataAvailability — degraded enrichment (behavior 10)', (
     expect(data.degraded_reasons).toEqual(['SHOW SEMANTIC VIEWS failed: semantic views were not checked.']);
   });
 
-  // DAT-1936: a degraded check's draft must not file "Not available" as fact.
+  // A degraded check's draft must not file "Not available" as fact.
   it('drafts a request that says the check was incomplete, and why, when SHOW COLUMNS fails', async () => {
     vi.stubEnv('ANSWER_SURFACE_DATABASE', 'REPORTING');
     vi.stubEnv('ANSWER_SURFACE_SCHEMAS', 'marts,sales,marketing');
@@ -589,12 +589,12 @@ describe('executeCheckDataAvailability — degraded enrichment (behavior 10)', (
 });
 
 // ===========================================================================
-// DAT-1915 — Snowflake returns at most 10,000 rows for a SHOW and drops the
+// Snowflake returns at most 10,000 rows for a SHOW and drops the
 // rest without an error. A schema's SHOW that fills the cap may have been cut:
 // the verdict is degraded and degraded_reasons names the SHOW; one row fewer
 // is the whole schema.
 // ===========================================================================
-describe('executeCheckDataAvailability — a SHOW at Snowflake\'s 10,000-row cap (DAT-1915)', () => {
+describe('executeCheckDataAvailability — a SHOW at Snowflake\'s 10,000-row cap', () => {
   const filler = {
     objects: (i: number): Row => ({ name: `T_${i}`, schema_name: 'MARTS', kind: 'TABLE' }),
     semanticViews: (i: number): Row => ({ name: `SV_${i}`, schema_name: 'MARTS' }),
@@ -622,7 +622,7 @@ describe('executeCheckDataAvailability — a SHOW at Snowflake\'s 10,000-row cap
     expect(data).toMatchObject({ verdict: 'partial', matched: [{ table: 'DIM_CUSTOMERS' }], missing: [{ concept_or_table: 'ad spend by keyword' }], enrichment_degraded: true });
     const reason = `\`${COMMAND[slot]} IN SCHEMA REPORTING.marts\` returned 10,000 rows, the most Snowflake returns for a SHOW: anything past them was not checked.`;
     expect(data.degraded_reasons).toEqual([reason]);
-    // DAT-1936: the drafted request says the check was cut, and where.
+    // The drafted request says the check was cut, and where.
     expect(data.data_team_request?.description).toContain(`**The check was incomplete**`);
     expect(data.data_team_request?.description).toContain(`- ${reason}`);
     expect(data.data_team_request?.description).toContain('**Not found in prod marts (the check was incomplete)**');
@@ -638,7 +638,7 @@ describe('executeCheckDataAvailability — a SHOW at Snowflake\'s 10,000-row cap
     expect(data.data_team_request?.description).not.toContain('incomplete');
   });
 
-  // DAT-1936: a SHOW that then fails on a later schema threw its rows away, the cut ones too: only the failure is named.
+  // A SHOW that then fails on a later schema threw its rows away, the cut ones too: only the failure is named.
   it.each(['columns', 'semanticViews'] as const)('names only the failure when %s fills the cap for one schema and fails on the next', async (slot) => {
     vi.stubEnv('ANSWER_SURFACE_DATABASE', 'REPORTING');
     vi.stubEnv('ANSWER_SURFACE_SCHEMAS', 'marts,sales,marketing');
@@ -740,7 +740,7 @@ describe('executeCheckDataAvailability — missing config (behavior 12)', () => 
 });
 
 // ===========================================================================
-// DAT-979 — concepts also match ignoring separators, then with metrics-doc
+// Concepts also match ignoring separators, then with metrics-doc
 // synonyms, both on whole words.
 // ===========================================================================
 describe('synonymNeedles', () => {
@@ -810,7 +810,7 @@ describe('buildVerdict — separator-insensitive and synonym concept matching', 
 });
 
 // ===========================================================================
-// DAT-979 — with a dbt manifest, "not in marts but upstream" is told apart
+// With a dbt manifest, "not in marts but upstream" is told apart
 // from "doesn't exist".
 // ===========================================================================
 const MANIFEST = parseDbtManifest(
@@ -972,7 +972,7 @@ describe('buildVerdict — upstream dbt models', () => {
   });
 });
 
-// DAT-1936: a degraded check's draft says it was incomplete, even with no reason to name.
+// A degraded check's draft says it was incomplete, even with no reason to name.
 describe('buildVerdict — a degraded check', () => {
   it('drafts a degraded verdict with no named reason as incomplete all the same', () => {
     const result = buildVerdict({ question: 'q', concepts: ['web sessions'] }, emptyCatalog({ enrichmentDegraded: true }), CONFIG);
@@ -1052,10 +1052,10 @@ describe('executeCheckDataAvailability — synonyms and the dbt manifest', () =>
 });
 
 // ===========================================================================
-// Another engine's default connection (DAT-1690): the catalog from the
+// Another engine's default connection: the catalog from the
 // adapter's listTables / describeTable, and each matched table's freshness.
 // ===========================================================================
-describe('executeCheckDataAvailability — on another engine (DAT-1690)', () => {
+describe('executeCheckDataAvailability — on another engine', () => {
   const SURFACE: CatalogScope = {
     source: 'org-config',
     database: 'app',
@@ -1174,7 +1174,7 @@ describe('executeCheckDataAvailability — on another engine (DAT-1690)', () => 
     expect(data.matched[0].freshness).toEqual({ column: 'ordered_at', error: 'Not read: the query timed out.' });
   });
 
-  // DAT-1790: a MAX() reads the customer's table, unlike the lookups.
+  // A MAX() reads the customer's table, unlike the lookups.
   it("runs each freshness query, and only those, through the run's query log", async () => {
     const { client, queries } = fakeClient();
     const logged: string[] = [];
@@ -1225,7 +1225,7 @@ describe('executeCheckDataAvailability — on another engine (DAT-1690)', () => 
     logged.mockRestore();
   });
 
-  // DAT-1789: the result reaches the run's events, which every viewer of the session reads.
+  // The result reaches the run's events, which every viewer of the session reads.
   it("never returns a failed listing's host, login or driver text: plain words, and the code is logged", async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const failures = [
@@ -1258,7 +1258,7 @@ describe('executeCheckDataAvailability — on another engine (DAT-1690)', () => 
     const { client } = fakeClient({ describe: async (ref) => (ref.name === 'customers' ? Promise.reject(new Error('no access')) : { table: ref, columns: [col('ordered_at', 'date')] }) });
     const { data } = await executeCheckDataAvailability({ question: 'q', concepts: ['utm source'] }, on(client));
     expect(data).toMatchObject({ verdict: 'unavailable', enrichment_degraded: true });
-    // DAT-1936: the draft says the check was incomplete.
+    // The draft says the check was incomplete.
     expect(data.data_team_request?.description).toContain('**Not found in prod marts (the check was incomplete)**');
   });
 
@@ -1292,7 +1292,7 @@ describe('executeCheckDataAvailability — on another engine (DAT-1690)', () => 
     expect(insert.calls).toHaveLength(0);
   });
 
-  it('stops, with no verdict and no draft, when the run is stopped during the listing (DAT-1847)', async () => {
+  it('stops, with no verdict and no draft, when the run is stopped during the listing', async () => {
     const insert = fakeInsert();
     const run = new AbortController();
     const { client } = fakeClient({
@@ -1305,7 +1305,7 @@ describe('executeCheckDataAvailability — on another engine (DAT-1690)', () => 
     expect(insert.calls).toHaveLength(0);
   });
 
-  it('stops, with no verdict and no draft, when the run signal is aborted even if listTables throws a plain error (DAT-1847)', async () => {
+  it('stops, with no verdict and no draft, when the run signal is aborted even if listTables throws a plain error', async () => {
     const insert = fakeInsert();
     const run = new AbortController();
     const boom = new Error('connection reset');
@@ -1319,7 +1319,7 @@ describe('executeCheckDataAvailability — on another engine (DAT-1690)', () => 
     expect(insert.calls).toHaveLength(0);
   });
 
-  it('gives an error verdict when the listing times out and the run is not stopped (DAT-1847)', async () => {
+  it('gives an error verdict when the listing times out and the run is not stopped', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const insert = fakeInsert();
     const { client } = fakeClient({ list: async () => Promise.reject(new QueryTimeoutError('timeout', 60_000)) });

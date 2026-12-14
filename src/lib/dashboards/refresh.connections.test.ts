@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { QueryResult, RunQueryOptions } from '@/lib/warehouse/types';
 
 /**
- * refreshDashboardWidgets on the widgets' connections (DAT-1558, W.8): each
+ * refreshDashboardWidgets on the widgets' connections (W.8): each
  * distinct connection the widgets name is resolved once, every query of a
  * widget (its query, grains and aggregate) runs on the widget's, a widget
  * without one runs on the org's default, and a connection that can't be used
@@ -41,7 +41,7 @@ const resolveWarehouse = vi.hoisted(() =>
   }),
 );
 vi.mock('@/lib/warehouse/adapters/snowflake/resolve', () => ({ resolveWarehouse }));
-// SnowflakeClient.runQuery (the adapter's, DAT-1640) on the connection resolveWarehouse returned.
+// SnowflakeClient.runQuery (the adapter's) on the connection resolveWarehouse returned.
 const runQuery = vi.hoisted(() =>
   vi.fn(async (_conn: { id: string }, _sql: string, _options?: RunQueryOptions): Promise<QueryResult> => ({ columns: ['N'], rows: [{ N: 1 }], truncated: false, usage: { durationMs: 1 } })),
 );
@@ -64,7 +64,7 @@ vi.mock('@/lib/dashboards/data-sources', async (importOriginal) => ({
   fetchToolWidgetData,
 }));
 
-// The org's connections, for the names a failure gives (DAT-1957); none listed by default, as with one.
+// The org's connections, for the names a failure gives; none listed by default, as with one.
 const listPortableConnections = vi.hoisted(() => vi.fn(async (_orgId: string): Promise<{ id: string; type: string; label: string; enabled: boolean; default?: boolean }[]> => []));
 vi.mock('@/lib/warehouse/connections', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/warehouse/connections')>()),
@@ -114,7 +114,7 @@ describe('refreshDashboardWidgets on connections', () => {
     expect(results.filter((r) => 'error' in r)).toEqual([]);
     expect(ranOn()).toEqual({ 'SELECT 1': 'default', 'SELECT 2': 'finance', 'SELECT 3': 'sales', 'SELECT 4': 'sales', 'SELECT 5': 'sales', 'SELECT 6': 'finance' });
     expect(resolveWarehouse.mock.calls.map(([ctx, id]) => [ctx, id])).toEqual([[CTX, undefined], [CTX, 'finance'], [CTX, 'sales']]);
-    // History names the connection each ran on; the default's by its resolved id (DAT-1628).
+    // History names the connection each ran on; the default's by its resolved id.
     expect(Object.fromEntries(state.logged.map((r) => [r.sqlText, r.connectionId]))).toEqual({
       'SELECT 1': 'warehouse', 'SELECT 2': 'finance', 'SELECT 3': 'sales', 'SELECT 4': 'sales', 'SELECT 5': 'sales', 'SELECT 6': 'finance',
     });
@@ -139,7 +139,7 @@ describe('refreshDashboardWidgets on connections', () => {
     expect(state.updates).toBe(1);
   });
 
-  it('runs a widget on the outgoing default when a save moves the default after the widgets were read (DAT-1687)', async () => {
+  it('runs a widget on the outgoing default when a save moves the default after the widgets were read', async () => {
     state.widgets = [widget('legacy', { query: 'SELECT 1' }), widget('sales', { query: 'SELECT 2', connectionId: 'sales' })];
     // The save commits between the refresh's read of the widgets and its read of the default:
     // it pins the widget with none to the outgoing default ('finance') and the default becomes 'app_db'.
@@ -156,7 +156,7 @@ describe('refreshDashboardWidgets on connections', () => {
     expect(Object.fromEntries(state.logged.map((r) => [r.sqlText, r.connectionId]))).toEqual({ 'SELECT 1': 'finance', 'SELECT 2': 'sales' });
   });
 
-  // DAT-1804: its aggregate is the only SQL on the dashboard, so no other widget opens its connection.
+  // Its aggregate is the only SQL on the dashboard, so no other widget opens its connection.
   it("runs a tool-backed chart's aggregate on its connection when it is the dashboard's only widget", async () => {
     const toolChart = (connectionId: string | null) =>
       widget('tool-chart', { type: 'chart', connectionId, dataSource: { kind: 'tool', tool: 'list_linear_issues', args: {} }, config: { aggregate: { query: 'SELECT agg', values: { N: 0 } } } });
@@ -197,8 +197,8 @@ describe('refreshDashboardWidgets on connections', () => {
   });
 });
 
-// DAT-1737, DAT-1742: a widget's error is queryFailure's; since DAT-1827 every caller says who reads it, so none gets the driver's text.
-// DAT-1891: data_updated_at clears other tabs' flags, so a write that kept some old rows must not bump it.
+// A widget's error is queryFailure's; every caller says who reads it, so none gets the driver's text.
+// data_updated_at clears other tabs' flags, so a write that kept some old rows must not bump it.
 describe("refreshDashboardWidgets and a widget row's data_updated_at", () => {
   const grains = { granularity: { active: 'day', options: [{ key: 'day', query: 'SELECT day' }, { key: 'week', query: 'SELECT week' }] }, aggregate: { query: 'SELECT agg' } };
   /** runQuery failing the statements that name one of `failing`. */
@@ -243,12 +243,12 @@ describe("refreshDashboardWidgets and a widget row's data_updated_at", () => {
 
 describe('refreshDashboardWidgets: a failed widget', () => {
   it('requires clientErrors', () => {
-    // @ts-expect-error -- a caller that doesn't choose doesn't compile (DAT-1827).
+    // @ts-expect-error -- a caller that doesn't choose doesn't compile.
     const args: Parameters<typeof refreshDashboardWidgets>[0] = { dashboard: DASHBOARD, requesterId: 'u-1', filterDefs: [], filterValues: {}, persist: true };
     expect(args).not.toHaveProperty('clientErrors');
   });
 
-  // DAT-1901: the failed save is the app database's, with a generic message of its own, not the warehouse's.
+  // The failed save is the app database's, with a generic message of its own, not the warehouse's.
   it('maps the driver text by clientErrors, never returning it', async () => {
     const { DrizzleQueryError } = await import('drizzle-orm');
     const denied = "Query execution failed: SQL access control error: Insufficient privileges to operate on warehouse 'ZZ_SECRET_WH'";
@@ -280,7 +280,7 @@ describe('refreshDashboardWidgets: a failed widget', () => {
     }
   });
 
-  // DAT-1828: a tool's network or upstream login failure isn't the widget's to fix; its own words still are.
+  // A tool's network or upstream login failure isn't the widget's to fix; its own words still are.
   it("answers a tool's network or login failure generically, keeps its own words redacted, and logs only codes", async () => {
     const tool = widget('tool', { dataSource: { kind: 'tool', tool: 'list_linear_issues', args: {} } });
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -294,7 +294,7 @@ describe('refreshDashboardWidgets: a failed widget', () => {
       const refused = new TypeError('fetch failed', { cause: new Error('connect ECONNREFUSED 10.4.1.7:443 zz-secret', { cause: { code: 'ECONNREFUSED' } }) });
       expect(await errorFor(refused)).toBe(TOOL_FAILED_MESSAGE);
       expect(await errorFor(new ToolApiError('Linear API 401: invalid token zz-secret', 401))).toBe(TOOL_FAILED_MESSAGE);
-      // DAT-1859: an outage is the tool's, not the warehouse's, to an editor and a viewer alike.
+      // An outage is the tool's, not the warehouse's, to an editor and a viewer alike.
       expect(await errorFor(new ToolApiError('Linear API 503: zz-secret upstream unavailable', 503))).toBe('The tool is unavailable. Try again later.');
       expect(await errorFor(new ToolApiError('Linear API 503: zz-secret upstream unavailable', 503), false)).toBe('The tool is unavailable. Try again later.');
       const invalid = () => new ToolApiError('Linear API 400: Invalid filter project for account "svc@zz-secret.example.com"', 400);
@@ -311,7 +311,7 @@ describe('refreshDashboardWidgets: a failed widget', () => {
   });
 });
 
-// DAT-1957 (W.11): with two or more connections, a widget's failure names its own, by the org's label; never the driver's text.
+// W.11: with two or more connections, a widget's failure names its own, by the org's label; never the driver's text.
 describe('refreshDashboardWidgets: a failure names its connection', () => {
   const CONNECTIONS = [
     { id: 'warehouse', type: 'snowflake', label: 'Warehouse', enabled: true, default: true },
@@ -405,7 +405,7 @@ describe('refreshDashboardWidgets: a failure names its connection', () => {
     expect(await errorsBy(false)).toEqual({ tool: TOOL_FAILED_MESSAGE });
   });
 
-  // DAT-1999: the whole refusal names them as a widget's error does, by id only when the org lists none.
+  // The whole refusal names them as a widget's error does, by id only when the org lists none.
   it("refuses the refresh naming each connection that can't be used by its label, else its id", async () => {
     resolveWarehouse.mockImplementation(async (_ctx: unknown, id?: string, chosen?: { id?: string }) => {
       if (chosen) chosen.id = id ?? 'warehouse';

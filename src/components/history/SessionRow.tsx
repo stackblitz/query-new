@@ -27,7 +27,7 @@ export interface HistorySession {
   labels?: Label[];
   /** Started through the remote MCP server rather than the web app. */
   via_mcp?: boolean;
-  /** DAT-1417; see src/lib/sessions/status.ts. */
+  /** See src/lib/sessions/status.ts. */
   status?: SessionStatus | null;
   status_seen?: boolean;
   error_summary?: string | null;

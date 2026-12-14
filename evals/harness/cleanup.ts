@@ -96,7 +96,7 @@ export async function findEvalProfiles(
  * Four FKs to profiles have no ON DELETE rule and would block the delete.
  * Deleting the sessions first removes the rows inside them; any other row that
  * still points at one of these profiles is set to NULL. Their claude_calls
- * outlive runs and profiles (DAT-1448), so they are deleted outright: orphaned,
+ * outlive runs and profiles, so they are deleted outright: orphaned,
  * the Usage page would count them as real spend.
  */
 export async function deleteEvalProfiles(ids: string[]): Promise<void> {

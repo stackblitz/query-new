@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 
 /**
  * The platform console's 30-day warehouse total against a real, migrated
- * Postgres (DAT-1987): with query history kept 7 days, it counts the days the
+ * Postgres: with query history kept 7 days, it counts the days the
  * retention purge moved into the daily totals, so it matches the sum of the
  * org's connections before and after the purge, refusals in neither, and
  * another org's queries in neither. The unit suite has no database, so this

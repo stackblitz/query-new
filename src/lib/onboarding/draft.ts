@@ -127,7 +127,7 @@ const CALENDAR_TABLE = /^(DIM_DATES?|DIM_CALENDAR|DIM_DAYS?|CALENDAR|DATE_SPINE|
 
 // Each engine's built-in default schema, where an application database keeps
 // its tables: never raw data or a sandbox by its name, unlike Snowflake's
-// PUBLIC (DAT-1720). MySQL and BigQuery have none.
+// PUBLIC. MySQL and BigQuery have none.
 const ENGINE_DEFAULT_SCHEMA: Partial<Record<ConnectionType, string>> = { postgres: 'public', redshift: 'public', databricks: 'default', clickhouse: 'default', motherduck: 'main' };
 // Engines whose tables are named database.table: the snapshot's schemas are their databases.
 const TWO_PART_NAMES: ReadonlySet<ConnectionType> = new Set(['mysql', 'clickhouse']);
@@ -558,7 +558,7 @@ export function applySuggestions(draft: WorkingDraft, suggestions: DraftSuggesti
  * warehouse has it: database.schema.name, schema.name or a bare name that is
  * unique in the answer surface (or among the cubes). Null when it names nothing there.
  * Only the surface's database counts: a BigQuery dataset of another project is
- * not in it, even under the same dataset name (DAT-1720). Named schema.name,
+ * not in it, even under the same dataset name. Named schema.name,
  * or database.schema.name when that database isn't the connection's.
  */
 function knownObjects(draft: WorkingDraft): (ref: string) => string | null {

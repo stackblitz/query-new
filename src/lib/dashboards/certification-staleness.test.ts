@@ -194,7 +194,6 @@ describe('loadCertificationStaleness', () => {
     expect((await loadCertificationStaleness(dashboard, [edited], BEFORE_DUE))?.edited).toMatchObject({ changed_widgets: 1 });
   });
 
-  // DAT-1681
   it('counts a widget moved to another connection since the certified version', async () => {
     rows.set('dashboard_versions', () => [{ id: 'v4', versionNumber: 4, snapshot: snapshotOf('select count(*) from users', 'Revenue', 'finance') }]);
     expect((await loadCertificationStaleness(dashboard, [{ ...LIVE_WIDGET, connectionId: 'finance' }], BEFORE_DUE))?.edited).toBeNull();
@@ -240,7 +239,7 @@ describe('loadCertificationStaleness', () => {
   });
 });
 
-// DAT-1681: moving certified SQL to another connection revokes, by whichever path it moved.
+// Moving certified SQL to another connection revokes, by whichever path it moved.
 describe('revokeCertificationIfChanged', () => {
   const FINANCE = { ...LIVE_WIDGET, connectionId: 'finance' };
   let live: WidgetRow[];
@@ -348,7 +347,7 @@ describe('revokeCertificationIfChanged', () => {
     expect(updates).toEqual([]);
   });
 
-  // DAT-1914: the unbind revokes in its own transaction, the one that sees the widgets it just wrote.
+  // The unbind revokes in its own transaction, the one that sees the widgets it just wrote.
   it('reads and revokes with the transaction it is given', async () => {
     await certifyAsItStands();
     live = [{ ...FINANCE, connectionId: 'unbound:finance' }];
@@ -451,7 +450,6 @@ describe('recertifyRestoredVersion', () => {
     expect(updates.at(-1)).toMatchObject({ certifiedReviewId: 'r1', certifiedAt: REVIEW_CREATED_AT });
   });
 
-  // DAT-1681
   it('re-certifies from a review stored before connections were covered when the widgets run where the version did', async () => {
     rows.set('dashboard_widgets', () => [{ ...LIVE_WIDGET, connectionId: 'finance' }]);
     rows.set('dashboard_versions', () => [
@@ -468,7 +466,7 @@ describe('recertifyRestoredVersion', () => {
     expect(await recertifyRestoredVersion('d1', 'v4', 'org-1')).toBe(false);
   });
 
-  // DAT-1658: a restore that unbinds a widget whose connection is gone must not certify it again.
+  // A restore that unbinds a widget whose connection is gone must not certify it again.
   it('does not re-certify when the restore left a widget unbound', async () => {
     rows.set('dashboard_widgets', () => [{ ...LIVE_WIDGET, connectionId: 'finance' }]);
     review.contentHash = await computeCertificationContentHash('d1', 'org-1');
@@ -479,7 +477,7 @@ describe('recertifyRestoredVersion', () => {
   });
 });
 
-// DAT-1681: a review stored before the hash covered bound connections holds each widget's hash without them.
+// A review stored before the hash covered bound connections holds each widget's hash without them.
 describe('loadCertificationLapse', () => {
   const FINANCE = { ...LIVE_WIDGET, connectionId: 'finance' };
   let live: WidgetRow[];
@@ -520,7 +518,7 @@ describe('loadCertificationLapse', () => {
   });
 });
 
-// DAT-1681: a widget saved while it followed the default is snapshotted with no connection; a save that moves
+// A widget saved while it followed the default is snapshotted with no connection; a save that moves
 // the default, the one-time pin or a restore later binds the live row to the connection it ran on.
 describe('a widget the certified version stores with no connection', () => {
   const UNSET = { ...LIVE_WIDGET, connectionId: null };

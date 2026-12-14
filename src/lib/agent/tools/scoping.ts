@@ -20,7 +20,7 @@ import type { ConnectionType, JsonValue, QueryResult, SqlDialect, TableDescripti
 //   - available   — everything asked for exists in prod marts
 //   - partial     — some of it exists; a data-team request is drafted for the gap
 //   - upstream_only — none of it is in prod marts, but every missing item is
-//                   in a dbt model upstream of marts (DAT-979: only with a dbt
+//                   in a dbt model upstream of marts (only with a dbt
 //                   manifest configured); a data-team request is drafted
 //   - unavailable — none of it exists; a data-team request is drafted
 //   - error       — the catalog check itself failed (auth / no access) — NOT
@@ -32,7 +32,7 @@ import type { ConnectionType, JsonValue, QueryResult, SqlDialect, TableDescripti
 // injectable dependency on the executor's context, so it too is testable with a
 // plain fake. See tasks/dat-846-scope-prod-marts-tool/{plan,decisions}.md.
 //
-// On a default connection of another engine (DAT-1690) the catalog comes from
+// On a default connection of another engine the catalog comes from
 // the adapter's listTables / describeTable instead, the list_tables and
 // describe_table tools' path: no semantic views there, and each matched table
 // with a date or timestamp column also gets its freshness (that column's
@@ -41,8 +41,8 @@ import type { ConnectionType, JsonValue, QueryResult, SqlDialect, TableDescripti
 // The lookups are metadata, like list_tables and describe_table: not in the
 // org's query history, nor counted against its warehouse limits. A freshness
 // MAX() reads the customer's table (a billed scan on BigQuery), so it goes
-// through both, as the run's own run_sql does (AdapterCatalog.queryLog,
-// DAT-1790): one a limit refuses says so in its freshness, and the verdict
+// through both, as the run's own run_sql does (AdapterCatalog.queryLog):
+// one a limit refuses says so in its freshness, and the verdict
 // stands.
 // ===========================================================================
 
@@ -52,14 +52,14 @@ import type { ConnectionType, JsonValue, QueryResult, SqlDialect, TableDescripti
 export const DBT_NOT_CHECKED_CAVEAT =
   'Note: this reflects the answer surface only; whether an upstream (staging/intermediate) model already exists was not checked.';
 
-// With a dbt manifest (DAT-979), missing items are also looked up in the dbt
+// With a dbt manifest, missing items are also looked up in the dbt
 // models outside the marts schemas, and the ticket says so instead.
 export const DBT_CHECKED_NOTE =
   'Note: upstream (staging/intermediate) dbt models were checked against the dbt manifest; any that exist are named above.';
 
 export const UPSTREAM_REASON = 'Not in prod marts, but a dbt model upstream of marts has it (see upstream).';
 
-/** Another of the run's connections, checked instead of the default's prod marts (DAT-1791): its reasons and draft name it. */
+/** Another of the run's connections, checked instead of the default's prod marts: its reasons and draft name it. */
 export interface CheckedConnection {
   id: string;
   label: string;
@@ -148,7 +148,7 @@ export interface MatchedEntry {
   matched_via?: string;
   kind: MatchKind;
   description?: string;
-  /** Another engine's (DAT-1690): the latest value of the table's first date or timestamp column. */
+  /** Another engine's: the latest value of the table's first date or timestamp column. */
   freshness?: Freshness;
 }
 
@@ -371,7 +371,7 @@ export function buildVerdict(
   // --- Concepts: case-insensitive substring against object names / comments,
   //     then column names / comments (D30, D36 — comment scan widens recall);
   //     failing that, the same ignoring separators ("ad spend" in AD_SPEND),
-  //     then with each synonym, on whole words (DAT-979). ---
+  //     then with each synonym, on whole words. ---
   for (const concept of conceptInputs) {
     const needle = norm(concept);
     const phrase = words(concept);
@@ -437,7 +437,7 @@ export function buildVerdict(
   const result: VerdictResult = { verdict, matched, missing };
   if (catalog.enrichmentDegraded) result.enrichment_degraded = true;
   if (verdict !== 'available') {
-    // A degraded check's draft says so (DAT-1936): what reads as missing may only be past what was read.
+    // A degraded check's draft says so: what reads as missing may only be past what was read.
     const incomplete = catalog.enrichmentDegraded ? (catalog.degradedReasons ?? []) : undefined;
     result.draft = assembleDraft(input.question, matched, missing, sources.manifest !== undefined, sources.connection, incomplete);
   }
@@ -447,7 +447,7 @@ export function buildVerdict(
 /** Deterministic, ticket-ready title + markdown description (D31). Never left
  * to the model to compose — the executor persists these verbatim into the
  * draft row and returns them so the filing tool can use them unchanged.
- * `incomplete`, set for a degraded check, lists why it was (DAT-1936). */
+ * `incomplete`, set for a degraded check, lists why it was. */
 export function assembleDraft(
   question: string,
   matched: MatchedEntry[],
@@ -522,15 +522,15 @@ export type InsertDraftFn = (row: {
   expiresAt: Date;
 }) => Promise<{ id: string }>;
 
-/** Another engine's client, and what reading its catalog needs (DAT-1690). */
+/** Another engine's client, and what reading its catalog needs. */
 export interface AdapterCatalog {
   client: Pick<WarehouseClient, 'listTables' | 'describeTable' | 'runQuery' | 'isOpen'>;
-  /** The connection's engine: its adapter's rule reads a failed listing (DAT-1789). */
+  /** The connection's engine: its adapter's rule reads a failed listing. */
   type: ConnectionType;
   dialect: SqlDialect;
   /** queryDeadline('metadata', <the run's signal>): each lookup's, and the budget of all the describes, then of all the freshness queries. */
   deadline: QueryDeadline;
-  /** Runs a freshness query in the org's query history and under its warehouse limits (withQueryLog, DAT-1790); unset, unlogged. */
+  /** Runs a freshness query in the org's query history and under its warehouse limits (withQueryLog); unset, unlogged. */
   queryLog?: (sql: string, run: () => Promise<QueryResult>) => Promise<QueryResult>;
   now?: () => number;
 }
@@ -553,9 +553,9 @@ export interface CheckDataAvailabilityCtx {
   synonyms?: () => Promise<string[][]>;
   /** The dbt manifest, when one is configured: missing items are then looked up upstream of marts. */
   manifest?: () => Promise<DbtManifest>;
-  /** Another of the run's connections, checked instead of the default (DAT-1791): the verdict names it. */
+  /** Another of the run's connections, checked instead of the default: the verdict names it. */
   connection?: CheckedConnection;
-  /** Where catalogScope's database and schemas are set, named in the log when SHOW can't take one (DAT-1986). Unset: by catalogScope.source. */
+  /** Where catalogScope's database and schemas are set, named in the log when SHOW can't take one. Unset: by catalogScope.source. */
   namesFrom?: string;
 }
 
@@ -564,7 +564,7 @@ export interface CheckDataAvailabilityResult {
   matched: MatchedEntry[];
   missing: MissingEntry[];
   enrichment_degraded?: boolean;
-  /** Why enrichment_degraded is set, when the cause can be named: each SHOW that hit Snowflake's row cap (DAT-1915) or failed (DAT-1936). */
+  /** Why enrichment_degraded is set, when the cause can be named: each SHOW that hit Snowflake's row cap or failed. */
   degraded_reasons?: string[];
   /** With a manifest configured and something missing: whether it could be read for the upstream check. */
   upstream_checked?: boolean;
@@ -624,19 +624,19 @@ const defaultInsertDraft: InsertDraftFn = async (row) => {
  * latency cost, not a billing cost (D24). `command` is one of
  * `SHOW OBJECTS` / `SHOW SEMANTIC VIEWS` / `SHOW COLUMNS`, sent as written:
  * runShowOn's runQuery appends no LIMIT above Snowflake's 10,000-row SHOW
- * ceiling (RowLimitSyntax.appendLimitMax, DAT-1921), and SHOW COLUMNS has no
+ * ceiling (RowLimitSyntax.appendLimitMax), and SHOW COLUMNS has no
  * LIMIT clause.
  *
  * One schema can still hold more than that (300 tables of 40 columns), and
  * Snowflake drops the rest without an error. A schema's SHOW that returns
  * SHOW_MAX_ROWS rows may have been cut, so it is added to `capped` and the
- * verdict is degraded (DAT-1915). Only once every schema's SHOW succeeded: a
+ * verdict is degraded. Only once every schema's SHOW succeeded: a
  * later failure throws the rows away, and the caller names that instead. runShowOn reads no more than SHOW_MAX_ROWS,
  * so a runQuery result marked truncated is caught by the same count. Paging
  * with `LIMIT … FROM '<name>'` isn't an option: SHOW COLUMNS has no LIMIT.
  *
  * The names go into the SQL as written, so each must be a Snowflake name (assertObjectName, as list_tables'
- * schema filter): a catalog saved before DAT-1986's save rule, a Snowflake connection's database and schema
+ * schema filter): a catalog saved before the save rule on names, a Snowflake connection's database and schema
  * settings, or the ANSWER_SURFACE_* env may hold one that isn't. It throws here, before any SHOW is sent, as a
  * failed SHOW does; the log says where the names are set (`namesFrom`), never the name.
  */
@@ -666,7 +666,7 @@ async function runShowPerSchema(
   return rows;
 }
 
-// Code-quoted: the reason is also a line of the drafted ticket's markdown (DAT-1936).
+// Code-quoted: the reason is also a line of the drafted ticket's markdown.
 const showCapReason = (sql: string) =>
   `\`${sql}\` returned ${SHOW_MAX_ROWS.toLocaleString('en-US')} rows, the most Snowflake returns for a SHOW: anything past them was not checked.`;
 
@@ -674,9 +674,9 @@ const showCapReason = (sql: string) =>
 export const SHOW_MAX_ROWS = 10_000;
 
 /**
- * runShow on the run's Snowflake client, through its runQuery (DAT-1643): each SHOW passes the read-only guard,
- * at most SHOW_MAX_ROWS rows are read, and it has the metadata deadline and is cancelled when the run stops
- * (DAT-1676). Metadata, as list_tables' and describe_table's lookups are: not in the org's query history, nor
+ * runShow on the run's Snowflake client, through its runQuery: each SHOW passes the read-only guard,
+ * at most SHOW_MAX_ROWS rows are read, and it has the metadata deadline and is cancelled when the run stops.
+ * Metadata, as list_tables' and describe_table's lookups are: not in the org's query history, nor
  * counted against its warehouse limits.
  */
 export function runShowOn(client: Pick<WarehouseClient, 'runQuery'>, signal?: AbortSignal): (sql: string) => Promise<Array<Record<string, unknown>>> {
@@ -684,7 +684,7 @@ export function runShowOn(client: Pick<WarehouseClient, 'runQuery'>, signal?: Ab
 }
 
 // The driver's text for a login or network failure can name the host, the account or the user: the agent
-// gets plain words, or the SQL's own error redacted, and the code is logged (DAT-1789).
+// gets plain words, or the SQL's own error redacted, and the code is logged.
 const errorResult = async (error: unknown, type: ConnectionType): Promise<{ type: 'data'; data: CheckDataAvailabilityResult }> => ({
   type: 'data',
   data: { verdict: 'error', matched: [], missing: [], error: await lookupFailure(error, type, '[check_data_availability] catalog listing failed') },
@@ -709,7 +709,7 @@ export function freshnessColumn(columns: TableDescription['columns']): string | 
 }
 
 /**
- * The catalog of another engine's connection (DAT-1690), as the Snowflake
+ * The catalog of another engine's connection, as the Snowflake
  * rows buildVerdict reads: the answer-surface schemas' tables from one
  * listTables (schemas matched case-insensitively, as the SHOW path's), and,
  * with a concept no table name or description matches, each table's columns from describeTable, up to
@@ -835,7 +835,7 @@ class AdapterCatalogReader {
         this.refused = `Not read: ${error.message}`;
         return { column, error: this.refused };
       }
-      // The org's tableAccess rules keep the user from this table (DAT-2132): the reason names the table and role.
+      // The org's tableAccess rules keep the user from this table: the reason names the table and role.
       if (error instanceof TableAccessRefusedError) return { column, error: `Not read: ${error.message}` };
       // The driver's text can quote the statement or the server: the agent gets plain words.
       return { column, error: error instanceof QueryTimeoutError ? 'Not read: the query timed out.' : 'Not read: the query failed.' };
@@ -857,7 +857,7 @@ export async function executeCheckDataAvailability(
   // Why the check is degraded: each SHOW that failed or hit Snowflake's row cap, named in degraded_reasons.
   const degradedReasons: string[] = [];
   if (ctx.adapter) {
-    // Another engine (DAT-1690): the listing is authoritative, as SHOW OBJECTS is below; columns are enrichment.
+    // Another engine: the listing is authoritative, as SHOW OBJECTS is below; columns are enrichment.
     reader = new AdapterCatalogReader(ctx.adapter, config);
     let objects: CatalogSnapshot['objects'];
     try {
@@ -887,7 +887,7 @@ export async function executeCheckDataAvailability(
 
     // (2) Supplementary catalog calls, also per schema. These are enrichment: a
     // failure degrades the verdict's completeness (D17/D23) but must NOT turn it
-    // into `error`. The reason is plain words: the driver's text can name the account or user (DAT-1789).
+    // into `error`. The reason is plain words: the driver's text can name the account or user.
     let semanticViews: Array<Record<string, unknown>> = [];
     try {
       semanticViews = await runShowPerSchema(runShow, config, 'SHOW SEMANTIC VIEWS', degradedReasons, namesFrom);

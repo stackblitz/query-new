@@ -55,7 +55,7 @@ export async function readSchemaVersion(query: Query = poolQuery): Promise<Schem
 
 /**
  * Fails the start of a desktop server whose database isn't at this build's
- * schema (DAT-2093). The desktop shell migrates first (`node scripts/migrate.mjs
+ * schema. The desktop shell migrates first (`node scripts/migrate.mjs
  * --desktop`), so this only catches a newer database, or a shell that skipped
  * that step. Server mode checks nothing and queries nothing, as before: the
  * init container (or the self-host entrypoint) migrates, and during a rolling
@@ -63,7 +63,7 @@ export async function readSchemaVersion(query: Query = poolQuery): Promise<Schem
  * working for them, so a newer database is no reason to stop.
  */
 export async function checkSchemaVersionAtStartup(query?: Query): Promise<void> {
-  // Read directly until the capabilities module (DAT-2091) owns QN_MODE.
+  // Read directly until the capabilities module owns QN_MODE.
   if (process.env.QN_MODE !== 'desktop') return;
   const version = await readSchemaVersion(query);
   if (version.status === 'newer') throw new Error(schemaNewerMessage(version));

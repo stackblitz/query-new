@@ -1,6 +1,6 @@
 import { MAX_PLAN_STEPS, PLAN_STEP_STATUSES } from './types';
 
-// The agent's plan tools (DAT-1408). Built in src/lib/agent/zidane/tools.ts,
+// The agent's plan tools. Built in src/lib/agent/zidane/tools.ts,
 // for top-level interactive runs only (the modes and surfaces that get
 // ask_user); never for sub-agents.
 

@@ -6,8 +6,8 @@ import type { QueryResult, RunQueryOptions } from '@/lib/warehouse/types';
 import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 
 /**
- * POST /api/download/query on a connection of another engine than Snowflake
- * (DAT-1668): the CSV comes from that connection's adapter (runQuery, capped at
+ * POST /api/download/query on a connection of another engine than Snowflake:
+ * the CSV comes from that connection's adapter (runQuery, capped at
  * DOWNLOAD_ROW_LIMIT, under the download's deadline and the org's host policy),
  * the query goes to the org's history on that connection, the adapter says
  * which failures are the SQL's, and the client is closed. Session access, the
@@ -73,7 +73,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
-describe('POST /api/download/query on another engine (DAT-1668)', () => {
+describe('POST /api/download/query on another engine', () => {
   it("downloads the CSV from the connection's adapter, capped and under the download's deadline", async () => {
     const res = await download();
 
@@ -94,7 +94,7 @@ describe('POST /api/download/query on another engine (DAT-1668)', () => {
     expect(res.headers.get('X-Row-Count')).toBe('1');
   });
 
-  // DAT-1718: queryFailure with the adapter's rule; any other driver text stays out of the response.
+  // queryFailure with the adapter's rule; any other driver text stays out of the response.
   it("is a 400 with the engine's message when the adapter says the SQL failed, a generic 502 otherwise", async () => {
     // As the Postgres adapter reads it: the driver's SQLSTATE, on the wrapped error's cause.
     isInputError.mockImplementation((error) => (error as { cause?: { code?: string } }).cause?.code === '42703');
@@ -132,7 +132,7 @@ describe('POST /api/download/query on another engine (DAT-1668)', () => {
   });
 
   // A chat answer from before #657 records no connection. Its SQL is Snowflake's, so the download
-  // runs where the one-time pin (DAT-1739) sends saved SQL with no connection, never on the new engine.
+  // runs where the one-time pin sends saved SQL with no connection, never on the new engine.
   describe('an answer that records no connection, on a Postgres default', () => {
     const SNOWFLAKE = (id: string, isDefault: boolean) =>
       `  ${id}:\n    type: snowflake\n    label: ${id}\n    description: Marts.\n    default: ${isDefault}\n    account: acme-xy12345\n    username: SVC\n    warehouse: WH\n    database: D\n    schema: S\n    auth: { mode: pat, secretRef: secret:SF_TOKEN }\n`;

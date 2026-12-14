@@ -11,7 +11,7 @@ const revokeCertificationIfChanged = vi.hoisted(() => vi.fn(async (..._args: unk
 vi.mock('./certification', () => ({ revokeCertificationIfChanged }));
 
 /**
- * What the one-time unbind (DAT-1711) judges a widget against, without
+ * What the one-time unbind judges a widget against, without
  * Postgres: the org's own connections, disabled ones and the app's own
  * `warehouse` included, are kept; an id the org has no connection for is
  * unbound. The real-Postgres run is unbind-foreign-connections.db.test.ts.
@@ -113,7 +113,7 @@ describe('parseUnbindArgs', () => {
   });
 });
 
-// DAT-1914: a widget's connection is certified content (DAT-1681), so the unbind revokes in its own transaction.
+// A widget's connection is certified content, so the unbind revokes in its own transaction.
 describe('the unbind of a certified dashboard\'s widget', () => {
   const dialect = new PgDialect();
   const ORG = TENANT;

@@ -5,7 +5,7 @@ const SHOWN_WARNINGS = 5;
 
 /**
  * Shows the warnings a dashboard write returned (duplicate, restore: each widget
- * left unbound from its connection, DAT-1658), in the import note's format.
+ * left unbound from its connection), in the import note's format.
  * Otherwise the widget fails only at its next refresh, which reads as a data bug.
  * The toast stays until dismissed: it names widgets to fix, too long to read in 4s.
  * It names the first SHOWN_WARNINGS and counts the rest: sonner puts the close

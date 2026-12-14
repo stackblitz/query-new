@@ -189,7 +189,7 @@ export async function updateAppFiles(
 // Query execution (shared by save_app_query's test run and the app bridge)
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** A Snowflake client, or another engine's (DAT-1668): its adapter's runQuery, with binds in its dialect. */
+/** A Snowflake client, or another engine's: its adapter's runQuery, with binds in its dialect. */
 export type AppQueryClient = SnowflakeClient | Pick<OtherEngineClient, 'client' | 'dialect'>;
 
 export async function runAppQuery(
@@ -211,7 +211,7 @@ export async function runAppQuery(
  * warehouse connection. Cancelled on the warehouse at `deadline` or when its
  * signal aborts.
  *
- * Snowflake runs it on the adapter's runQuery (DAT-1641), as query_snowflake:
+ * Snowflake runs it on the adapter's runQuery, as query_snowflake:
  * its read-only guard, a LIMIT appended after the query (never a subquery, so
  * its ORDER BY holds) or its own cap kept, and a fetch stopped at limit + 1
  * rows, which tells `truncated`. Rows are built by position under unique
@@ -265,7 +265,7 @@ export async function executeReadAppFiles(userId: string, orgId: string, args: {
   const selected = args.paths?.length
     ? Object.fromEntries(args.paths.filter((p) => p in files).map((p) => [p, files[p]]))
     : files;
-  // As GET /api/workflows/[id]/app: a viewer's run may read the app, not its queries' SQL (DAT-1965).
+  // As GET /api/workflows/[id]/app: a viewer's run may read the app, not its queries' SQL.
   // can_edit tells the model why the SQL is blank and that its writes will be refused.
   const queries = (row?.appQueries ?? {}) as AppQueries;
   const canEdit = role === 'owner' || role === 'editor';
@@ -273,7 +273,7 @@ export async function executeReadAppFiles(userId: string, orgId: string, args: {
 }
 
 /**
- * The connection save_app_query test-runs and saves on (DAT-1688): with two or more connections,
+ * The connection save_app_query test-runs and saves on: with two or more connections,
  * the one the call names (its SQL's run_sql `connection`), which must be one of the run's; else
  * the run's.
  */
@@ -288,7 +288,7 @@ export async function executeSaveAppQuery(
   userId: string,
   orgId: string,
   conn: SnowflakeClient | undefined,
-  /** `connection`: with two or more connections, the one the SQL ran on (DAT-1688); ignored with one. */
+  /** `connection`: with two or more connections, the one the SQL ran on; ignored with one. */
   args: { workflow_id: string; name: string; description?: string; sql: string; params?: AppQuery['params']; connection?: unknown },
   runId?: string,
   /**
@@ -301,7 +301,7 @@ export async function executeSaveAppQuery(
   signal?: AbortSignal,
   /**
    * The run's connections (W.9): with two or more, the query is test-run and saved on the one
-   * `args.connection` names (DAT-1688); one of another engine through its adapter (DAT-1668).
+   * `args.connection` names; one of another engine through its adapter.
    */
   connections?: Pick<RunConnections, 'list' | 'client'>,
 ) {
@@ -309,11 +309,11 @@ export async function executeSaveAppQuery(
   const query: AppQuery = { description: args.description, sql: args.sql, params: args.params ?? {} };
   const ranOn = appQueryConnection(args.connection, runConnectionId, connections?.list);
   const otherEngine = connections?.list.find((c) => c.id === ranOn && c.type !== 'snowflake');
-  // Checked in the dialect of the engine it test-runs on (DAT-1689).
+  // Checked in the dialect of the engine it test-runs on.
   const invalid = validateAppQueryDefinition(args.name, query, otherEngine?.dialect);
   if (invalid) throw new Error(invalid);
   // Another Snowflake connection than the run's client's: its own pooled login, through the run's connections. The
-  // run's own too when its client is the org default's, in a run limited to picks without it (DAT-1797).
+  // run's own too when its client is the org default's, in a run limited to picks without it.
   const otherSnowflake = !otherEngine && (ranOn !== runConnectionId || runSnowflakeIsAnother(connections?.list ?? [], ranOn, conn)) ? ranOn : undefined;
   if (!conn && !otherEngine && otherSnowflake === undefined) throw new Error('No Snowflake connection is available to test this query');
   // The app runs the query where it was test-run (W.8).

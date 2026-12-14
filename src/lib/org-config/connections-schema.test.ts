@@ -50,7 +50,7 @@ const MINIMAL: Record<(typeof CONNECTION_TYPES)[number], string> = {
   mysql: 'host: db.example.com, databases: [app], user: r, auth: { mode: password, secretRef: secret:P }',
 };
 
-describe('connections in org.yaml (DAT-1556)', () => {
+describe('connections in org.yaml', () => {
   it('parses two connections of different engines, with their settings defaults', () => {
     const connections = parse(`connections:\n  finance:\n${SNOWFLAKE}\n    default: true\n  app_db:\n${POSTGRES}\n`);
     expect(connections?.finance).toMatchObject({ type: 'snowflake', label: 'Finance warehouse', default: true, enabled: true, runAs: 'service' });
@@ -94,7 +94,7 @@ describe('connections in org.yaml (DAT-1556)', () => {
     expect(parse(`connections:\n  finance:\n${SNOWFLAKE}\n    default: true\n  app_db:\n${POSTGRES}\n    enabled: false\n`)?.app_db.enabled).toBe(false);
   });
 
-  it('takes healthCheck: false on any connection, and carries it into the connection list (DAT-1751)', () => {
+  it('takes healthCheck: false on any connection, and carries it into the connection list', () => {
     const connections = parse(`connections:\n  finance:\n${SNOWFLAKE}\n    default: true\n    healthCheck: false\n  app_db:\n${POSTGRES}\n`);
     expect(connections?.finance.healthCheck).toBe(false);
     expect(connections?.app_db.healthCheck).toBeUndefined();
@@ -107,7 +107,7 @@ describe('connections in org.yaml (DAT-1556)', () => {
     ]);
   });
 
-  describe('controlPlane (DAT-1758)', () => {
+  describe('controlPlane', () => {
     const NEON = '    controlPlane: { provider: neon, apiKeyRef: secret:NEON_API_KEY, projectId: shiny-wind-028834, endpointId: ep-little-smoke-851426 }';
     const pgDefault = (controlPlane: string) => `connections:\n  app_db:\n${POSTGRES}\n    default: true\n${controlPlane}\n`;
 
@@ -286,7 +286,7 @@ describe('connections in org.yaml (DAT-1556)', () => {
       });
     });
 
-    describe('Aurora (DAT-1968)', () => {
+    describe('Aurora', () => {
       const AURORA =
         '    controlPlane: { provider: aurora, accessKeyIdRef: secret:AWS_KEY_ID, secretAccessKeyRef: secret:AWS_SECRET, region: eu-west-1, dbClusterIdentifier: analytics-cluster }';
       const mysqlDefault = (controlPlane: string) =>
@@ -426,7 +426,7 @@ ${SNOWFLAKE}
     expect(new Set(dropped)).toEqual(new Set(['org.yaml:connections.finance.sshTunnel']));
   });
 
-  it("takes an answerCatalog on a connection other than the default, carried into the list apart from its settings; refuses one on the default when saving, reads it (DAT-1952)", () => {
+  it("takes an answerCatalog on a connection other than the default, carried into the list apart from its settings; refuses one on the default when saving, reads it", () => {
     const catalog = '    answerCatalog:\n      answerSurface: { database: app, schemas: [marts] }\n      joins: [{ from: orders.user_id, to: users.id }]\n';
     const connections = parse(`connections:\n  finance:\n${SNOWFLAKE}\n    default: true\n  app_db:\n${POSTGRES}\n${catalog}`);
     const [, appDb] = orgConnections({ connections });
@@ -443,7 +443,7 @@ ${SNOWFLAKE}
     expect(stored.sections.connections).toMatchObject({ finance: { default: true, answerCatalog: { answerSurface: { database: 'app' } } } });
   });
 
-  it("takes every top-level catalog key that describes a database, checked as there; the org-wide ones stay top-level only (DAT-1952)", () => {
+  it("takes every top-level catalog key that describes a database, checked as there; the org-wide ones stay top-level only", () => {
     // Make default moves the first set both ways (connection-yaml.ts): a new top-level catalog key goes in one or the other.
     expect(new Set([...CONNECTION_CATALOG_KEYS, 'dataFlow', 'joinExamples', 'upstreamSources'])).toEqual(new Set(CATALOG_SECTION_KEYS));
     expect(CONNECTION_CATALOG_KEYS).toHaveLength(CATALOG_SECTION_KEYS.length - 3);
@@ -473,7 +473,7 @@ ${SNOWFLAKE}
     expect(issuesOf(withCatalog('      dataFlow: raw -> marts\n'))).toEqual([expect.objectContaining({ path: 'connections.app_db.answerCatalog.dataFlow', message: 'Unknown key "dataFlow"' })]);
   });
 
-  it("refuses a Snowflake answerCatalog's database or schema that isn't a Snowflake name when saving, at its path; reads a stored one (DAT-1986)", () => {
+  it("refuses a Snowflake answerCatalog's database or schema that isn't a Snowflake name when saving, at its path; reads a stored one", () => {
     const catalog = '    answerCatalog:\n      answerSurface: { database: MY$DB, schemas: [MY$SCHEMA, "marts; drop"] }\n      excludeSchemas: ["x\'y"]\n';
     const orgYaml = `connections:\n  app_db:\n${POSTGRES}\n    default: true\n  finance:\n${SNOWFLAKE}\n${catalog}`;
     expect(issuesOf(orgYaml)).toEqual([
@@ -483,7 +483,7 @@ ${SNOWFLAKE}
     expect(stored.sections.connections).toMatchObject({ finance: { answerCatalog: { answerSurface: { schemas: ['MY$SCHEMA', 'marts; drop'] } } } });
   });
 
-  it("checks no other name of a Snowflake answerCatalog: the keys DAT-1952 moved there never reach SQL (DAT-1986)", () => {
+  it("checks no other name of a Snowflake answerCatalog: the keys moved there never reach SQL", () => {
     const catalog = [
       '    answerCatalog:',
       '      answerSurface: { database: FIN, defaultSchema: "my-schema", schemas: [MARTS] }',
@@ -498,7 +498,7 @@ ${SNOWFLAKE}
     expect(issuesOf(`connections:\n  app_db:\n${POSTGRES}\n    default: true\n  finance:\n${SNOWFLAKE}\n${catalog}`)).toEqual([]);
   });
 
-  it("checks no name of another engine's answerCatalog: it never reaches SQL (DAT-1986)", () => {
+  it("checks no name of another engine's answerCatalog: it never reaches SQL", () => {
     const catalog = '    answerCatalog:\n      answerSurface: { database: app, schemas: [marts, "sales v2"] }\n';
     expect(issuesOf(`connections:\n  finance:\n${SNOWFLAKE}\n    default: true\n  app_db:\n${POSTGRES}\n${catalog}`)).toEqual([]);
   });
@@ -552,7 +552,7 @@ ${SNOWFLAKE}
     });
   });
 
-  describe('a host or account that holds more than a host (DAT-1634)', () => {
+  describe('a host or account that holds more than a host', () => {
     const HOST_RULE = 'A host name or IP address only, without a scheme, user:password@, port or path: use Port, Database and a secret for the password';
     const ACCOUNT_RULE = 'Use the account identifier (e.g. "acme-xy12345" or "xy12345.us-east-1"), not a URL.';
     const withHost = (type: 'postgres' | 'mysql', host: string) =>
@@ -596,7 +596,7 @@ ${SNOWFLAKE}
         expect(stored.sections.connections).toMatchObject({ db: { type, host: 'db.example.com' } });
       });
 
-      it('still loads a stored one, without its credentials (DAT-1638), so the rest of the config keeps working; saving refuses it', () => {
+      it('still loads a stored one, without its credentials, so the rest of the config keeps working; saving refuses it', () => {
         const orgYaml = withHost(type, 'postgres://admin:hunter2@db.example.com:5432/app') + 'llm:\n  defaultModel: m\n';
         const stored = readStoredOrgConfig({ orgYaml, schemaVersion: ORG_CONFIG_SCHEMA_VERSION });
         expect(stored.sections.connections).toMatchObject({ db: { type, host: 'postgres://db.example.com:5432/app' } });
@@ -621,7 +621,7 @@ ${SNOWFLAKE}
       const orgYaml = `warehouse:\n  type: snowflake\n  account: ${JSON.stringify(account)}\n  username: U\n  warehouse: W\n  database: D\n  schema: S\n  auth: { mode: pat, secretRef: secret:T }\n`;
       expect(issuesOf(orgYaml)).toEqual([{ file: 'org.yaml', path: 'warehouse.account', line: 3, message: ACCOUNT_RULE }]);
       const stored = readStoredOrgConfig({ orgYaml, schemaVersion: ORG_CONFIG_SCHEMA_VERSION });
-      // Without its credentials (DAT-1638).
+      // Without its credentials.
       expect(stored.sections.warehouse).toMatchObject({ account: account.replace('svc:hunter2@', '') });
       expect(stored.config).not.toBeInstanceOf(OrgConfigError);
     });

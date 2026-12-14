@@ -131,7 +131,7 @@ export async function gradeTrace(evalCase: GradableCase, trace: EvalTrace, deps:
     let groundTruth: number | null = null;
     if (evalCase.referenceSql) {
       // A failed query names its error, as a KPI's does (resolveKpiTruths: the runner has already redacted it);
-      // only nowhere to run it reads skipped, so a broken fixture doesn't pass for a missing connection (DAT-1773).
+      // only nowhere to run it reads skipped, so a broken fixture doesn't pass for a missing connection.
       let detail: string;
       try {
         groundTruth = await computeGroundTruth(deps.runReferenceSql, evalCase.referenceSql);

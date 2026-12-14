@@ -82,12 +82,12 @@ describe.runIf(process.env.RETENTION_DB_TESTS === '1')('retention purge against 
   beforeAll(async () => {
     // Earlier runs on this database deleted ~300k rows of each table; until a
     // vacuum their dead index entries make one index look costlier than another
-    // and the plans below flip (DAT-1456).
+    // and the plans below flip.
     await db.execute(sql`VACUUM ${warehouseQueryLog}`);
     await db.execute(sql`VACUUM ${auditEvents}`);
     // Other orgs' query history ahead of ours, their ids sorting after any random one: as other
     // suites running in parallel leave the table, it brings org_id's correlation near 0, and with
-    // it the planner's own choice for a's batch to a Bitmap Heap Scan and a Sort (DAT-1587).
+    // it the planner's own choice for a's batch to a Bitmap Heap Scan and a Sort.
     const others = Array.from({ length: 10 }, (_, i) => `fffffff${i}-${crypto.randomUUID().slice(9)}`);
     await db.insert(organizations).values(others.map((id) => ({ id, slug: `ret-${id}`, name: 'Retention test, other org' })));
     orgs.push(...others);
@@ -129,7 +129,7 @@ describe.runIf(process.env.RETENTION_DB_TESTS === '1')('retention purge against 
   }, 60_000);
 
   // Whether the planner picks the index for a batch depends on the table's statistics (the
-  // org_id correlation, which other suites' rows move, DAT-1587); whether the index serves the
+  // org_id correlation, which other suites' rows move); whether the index serves the
   // batch in order, with no Sort, does not.
   it('can pick each batch by the (org_id, created_at, id) index, in order, and deletes it by ctid', async () => {
     const cutoff = new Date(Date.now() - 30 * 86_400_000);
@@ -142,7 +142,7 @@ describe.runIf(process.env.RETENTION_DB_TESTS === '1')('retention purge against 
     }
   });
 
-  // DAT-1525: one org's eval runs, by the partial index, and the sessions by their key.
+  // One org's eval runs, by the partial index, and the sessions by their key.
   it("finds one org's eval sessions by its own eval runs, and deletes them by ctid", async () => {
     const explained = await plan(expiredEvalSessionsDelete(a, new Date(Date.now() - 30 * 86_400_000), EVAL_SESSION_PURGE_BATCH_SIZE));
     console.log(explained);
@@ -154,7 +154,7 @@ describe.runIf(process.env.RETENTION_DB_TESTS === '1')('retention purge against 
   it('serves the admin filters and the profile FK from their indexes', async () => {
     const cases: [ReturnType<typeof sql>, string][] = [
       [sql`SELECT id FROM ${warehouseQueryLog} WHERE org_id = ${busy} AND purpose = 'certification' ORDER BY created_at DESC, id DESC LIMIT 51`, 'idx_warehouse_query_log_org_purpose_created'],
-      // DAT-1958: the connection filter, past a keyset cursor.
+      // The connection filter, past a keyset cursor.
       [sql`SELECT id FROM ${warehouseQueryLog} WHERE org_id = ${busy} AND connection_id = 'finance' AND (created_at, id) < (now() - make_interval(days => 32), 'ffffffff-ffff-4fff-bfff-ffffffffffff'::uuid) ORDER BY created_at DESC, id DESC LIMIT 51`, 'idx_warehouse_query_log_org_connection_created'],
       [sql`SELECT id FROM ${auditEvents} WHERE org_id = ${busy} AND actor_email = 'user7@example.test' ORDER BY created_at DESC, id DESC LIMIT 51`, 'idx_audit_events_org_actor_created'],
       [sql`SELECT id FROM ${auditEvents} WHERE org_id = ${busy} AND action = 'api_token.revoke' ORDER BY created_at DESC, id DESC LIMIT 51`, 'idx_audit_events_org_action_created'],
@@ -193,7 +193,7 @@ describe.runIf(process.env.RETENTION_DB_TESTS === '1')('retention purge against 
     expect((await purgeOrg(a, new Date())).queryHistoryDeleted).toBe(0);
   });
 
-  // DAT-1778: the pack sync reads the pin recorded for the latest version, however old it is.
+  // The pack sync reads the pin recorded for the latest version, however old it is.
   it("keeps the eval pin recorded for the org's latest config version past the cutoff, and only that one", async () => {
     const o = await org();
     retention.set(o, { queryHistoryDays: 30, auditLogDays: 90 });

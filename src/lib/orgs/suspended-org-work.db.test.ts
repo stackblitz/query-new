@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * DAT-1439 against a real, migrated Postgres: work admitted before an org was
+ * Against a real, migrated Postgres: work admitted before an org was
  * suspended or deleted stops. Its pending and queued runs are refused at their
  * claim, a running run's checkpoint reports it, nothing more is posted to its
  * Slack, and the org-wide jobs skip it, except the retention purge. The unit
@@ -233,7 +233,7 @@ describe.runIf(process.env.SUSPENDED_ORG_WORK_DB_TESTS === '1')('a suspended or 
       await finishedScheduledRun(active);
       await finishedScheduledRun(unlisted);
 
-      // Just these orgs: a pass over every org would claim other suites' runs (DAT-1528).
+      // Just these orgs: a pass over every org would claim other suites' runs.
       await sendPendingSlackNotifications([suspended, active]);
 
       const orgsLookedUp = hasSlack.mock.calls.map(([orgId]) => orgId);
@@ -259,7 +259,7 @@ describe.runIf(process.env.SUSPENDED_ORG_WORK_DB_TESTS === '1')('a suspended or 
         unlisted: await dueDashboard(orgs.unlisted),
       };
 
-      // Just these orgs: a pass over every org would remind other suites' owners (DAT-1528).
+      // Just these orgs: a pass over every org would remind other suites' owners.
       await sendRecertificationReminders(new Date(), [orgs.active, orgs.suspended, orgs.deleted]);
 
       const remindedOwners = async (userId: string) => (await db.select({ id: notifications.id }).from(notifications).where(eq(notifications.userId, userId))).length;
@@ -271,7 +271,7 @@ describe.runIf(process.env.SUSPENDED_ORG_WORK_DB_TESTS === '1')('a suspended or 
 
     it("scores no session of a suspended org for time saved", async () => {
       // Its own org with an LLM, not the deployment org: suspending that one, however briefly,
-      // would refuse or skip every other suite's work in it (DAT-1528).
+      // would refuse or skip every other suite's work in it.
       const orgId = await org();
       llmOrgs.add(orgId);
       const { userId, sessionId } = await seed(orgId);
@@ -289,7 +289,7 @@ describe.runIf(process.env.SUSPENDED_ORG_WORK_DB_TESTS === '1')('a suspended or 
       const suspended = await org('suspended');
       const deleted = await org('deleted');
 
-      // Just these orgs: a pass over every org would purge other suites' backdated rows (DAT-1527).
+      // Just these orgs: a pass over every org would purge other suites' backdated rows.
       const purged = (await runRetentionPurge(new Date(), [suspended, deleted])).map((r) => r.orgId);
 
       expect(purged.sort()).toEqual([suspended, deleted].sort());

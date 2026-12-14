@@ -9,7 +9,7 @@ import { QUERY_DEADLINES_MS } from './deadlines';
 import { introspectionSnapshot } from './snapshot';
 import type { IntrospectionDeadline, TableDescription, TableInfo, TableRef } from './types';
 
-// The catalog snapshot of every engine but Snowflake (DAT-1720), over a stand-in
+// The catalog snapshot of every engine but Snowflake, over a stand-in
 // client's listTables and describeTable.
 
 const TABLES: TableInfo[] = [

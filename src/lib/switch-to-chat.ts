@@ -1,4 +1,4 @@
-// "Continue in chat" mode switch (DAT-806 §2/§2b).
+// "Continue in chat" mode switch.
 //
 // Switching is navigation, not migration: dashboard chats live in regular
 // sessions, and mode is decided per-message. This helper handles the parts
@@ -63,7 +63,7 @@ export async function switchToChat(opts: SwitchToChatOptions): Promise<string> {
 
     // 5. Cleanup: only a widget-free dashboard is deleted. Retitle first so a
     //    mid-sequence tab close can't strand an orphaned "Dashboard:" label.
-    // DAT-806 item 5 (undo banner) extends this gate into a cleanup policy:
+    // A planned undo banner would extend this gate into a cleanup policy:
     // 'always' reuses the retitle block below with an unconditional (bare)
     // DELETE — the no-param route path that already exists.
     if (widgetCount === 0) {

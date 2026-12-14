@@ -5,7 +5,7 @@ import { redirectingFetch } from '@/lib/net/__fixtures__/redirecting-fetch';
 import { hostPolicyForOrg } from '@/lib/orgs/platform';
 import type { ConnectorSettings } from '../connectors/types';
 
-// Requests go to the global fetch stubbed below, after the guard's lookup (DAT-1738).
+// Requests go to the global fetch stubbed below, after the guard's lookup.
 vi.mock('@/lib/net/pinned-fetch', () => import('@/lib/net/__fixtures__/pinned-fetch'));
 
 // No org config stored: the tools read INCIDENT_IO_API_KEY.
@@ -496,7 +496,7 @@ describe('credentials', () => {
   });
 });
 
-// DAT-1887: an outage reaches tool-failure as a status, so a tool widget reports it as the tool's, not the warehouse's.
+// An outage reaches tool-failure as a status, so a tool widget reports it as the tool's, not the warehouse's.
 describe('API failures', () => {
   it("throws a 503 with its status, read as the infrastructure's", async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 503, statusText: 'Service Unavailable', text: async () => 'upstream unavailable' })));
@@ -577,7 +577,7 @@ describe('API URL', () => {
   });
 });
 
-describe('apiUrl host policy (DAT-1591)', () => {
+describe('apiUrl host policy', () => {
   const TENANT = '00000000-0000-0000-0000-0000000000b2';
   const at = (orgId: string, apiUrl = 'https://incident.acme.dev'): ConnectorSettings<'incidentIo'> => ({
     source: 'org-config',
@@ -614,7 +614,7 @@ describe('apiUrl host policy (DAT-1591)', () => {
     expect((fetchStub.mock.calls[0] as unknown[])[1]).toMatchObject({ redirect: 'error' });
     await executeListIncidents({}, at(TENANT, 'https://api.incident.io'));
     expect(calls.map((c) => c.origin)).toEqual(['https://incident.acme.dev', 'https://api.incident.io']);
-    // Checked, then resolved again by the connection's own lookup (DAT-1738).
+    // Checked, then resolved again by the connection's own lookup.
     expect(asked).toEqual(['incident.acme.dev', 'incident.acme.dev']);
   });
 

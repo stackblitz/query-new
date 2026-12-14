@@ -304,7 +304,7 @@ const VIEWER_WINDOWS: ReadonlyArray<{ column: keyof ViewerSummary; days: number 
   { column: 'mav', days: 30 },
 ];
 // No window counts a view older than the longest one, so the scan stops there
-// instead of reading the org's whole page_views history (DAT-1406).
+// instead of reading the org's whole page_views history.
 const VIEWER_LOOKBACK_DAYS = Math.max(...VIEWER_WINDOWS.map((w) => w.days));
 
 export async function getViewerSummary(orgId: string): Promise<ViewerSummary> {
@@ -925,7 +925,7 @@ function priceRow(model: string, tokens: Record<string, unknown>, prefix: string
 }
 
 // Calls inside an eval run carry surface = 'eval', on the call itself: it
-// outlives the run, which the retention purge deletes (DAT-1583). The run's
+// outlives the run, which the retention purge deletes. The run's
 // surface stands in for calls an older build recorded without one. Calls
 // outside any run (the nightly time-saved judge scoring a conversation an
 // interrupted eval left behind) can only be traced through the profile: every

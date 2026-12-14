@@ -273,7 +273,7 @@ describe('create_scheduled_query', () => {
     expect(executeCreateScheduledQuery).toHaveBeenCalledWith({ name: 'A', connection: 'product' }, expect.objectContaining({ connectionId: 'finance', connections: list }));
   });
 
-  it("hands on why it can't save when every pick is stale, so the alert isn't saved on the org's default (DAT-1813)", async () => {
+  it("hands on why it can't save when every pick is stale, so the alert isn't saved on the org's default", async () => {
     const { RunConnections } = await import('@/lib/warehouse/run-connections');
     const stale = new RunConnections([], {} as never, [], { picked: ['gone'], unpicked: ['finance'], orgDefault: 'finance' });
     executeCreateScheduledQuery.mockReset().mockResolvedValue({ type: 'data', data: { created: false } });

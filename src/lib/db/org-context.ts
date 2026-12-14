@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-// The org the current unit of work acts in, for row-level security (DAT-1375).
+// The org the current unit of work acts in, for row-level security.
 // src/lib/db/rls.ts reads it when DB_RLS=enforce and sets it on each
 // transaction; the policies of drizzle/0075_rls_policies.sql then hide and
 // refuse every other org's rows. With DB_RLS=off (the default) nothing reads

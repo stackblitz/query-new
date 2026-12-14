@@ -14,8 +14,8 @@ import { formatDateTime } from '@/lib/format-date';
 
 // Settings → Onboarding: start a draft of the org config from the warehouse
 // metadata and read the result; a ready one is then reviewed and saved
-// through OrgConfigReview (DAT-1252). A refresh draft proposes only what the
-// stored config lacks, reviewed through RefreshReview (DAT-1298).
+// through OrgConfigReview. A refresh draft proposes only what the
+// stored config lacks, reviewed through RefreshReview.
 
 interface Draft {
   id: string;
@@ -115,7 +115,7 @@ export function OrgConfigDrafter() {
   const refresh = draft?.kind === 'refresh';
 
   const guesses = draft?.annotations?.items.filter((a) => a.confidence === 'guess') ?? [];
-  // A draft reads the default connection; with two or more, the copy names it (DAT-1955).
+  // A draft reads the default connection; with two or more, the copy names it.
   const connections = useOrgConnections();
   const severalConnections = (connections?.length ?? 0) >= 2;
   const defaultConnection = severalConnections ? connections?.find((c) => c.default) : undefined;

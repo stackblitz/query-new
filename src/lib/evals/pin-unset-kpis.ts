@@ -4,9 +4,9 @@ import type { SqlDialect } from '../warehouse/types';
 import { isReferenceQuery, parseEvalsYaml } from './case-schema';
 
 // A save that moves the org's default connection pins saved SQL with no
-// connection to the outgoing default (DAT-1687). An evals.yaml KPI whose
-// referenceSql names no connection ran there too, so it is pinned the same way
-// (DAT-1778): otherwise it would grade the next run against another database.
+// connection to the outgoing default. An evals.yaml KPI whose
+// referenceSql names no connection ran there too, so it is pinned the same way:
+// otherwise it would grade the next run against another database.
 
 type Raw = { cases?: { expect?: { kpis?: Record<string, unknown>[] } }[] };
 

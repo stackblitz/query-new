@@ -49,13 +49,13 @@ describe('POST /api/sessions/[id]/paper', () => {
   it("builds the caller's paper for query to draft, audits it, and returns its path, what went in and the draft's run", async () => {
     const res = await post({ title: 'Q3 revenue' });
     expect(res.status).toBe(201);
-    // appUrl: the dashboard link a drill-down's paper opens with (DAT-1917), on the host the request came in on.
+    // appUrl: the dashboard link a drill-down's paper opens with, on the host the request came in on.
     expect(h.create).toHaveBeenCalledWith({ sessionId: SESSION_ID, userId: USER.id, orgId: 'org', email: USER.email, title: 'Q3 revenue', appUrl: expect.stringMatching(/^https?:\/\//), draft: {} });
     expect(await res.json()).toEqual({ id: 'paper-1', title: 'Q3 revenue', url: '/paper/paper-1', blocks: 2, refreshable: 1, snapshotOnly: ['Mix'], warnings: ['"Mix" is a snapshot: x'], draftRunId: 'run-1' });
     expect(h.audit).toHaveBeenCalledWith(USER, { orgId: 'org', action: 'paper.create', target: 'paper-1', metadata: { via: 'chat', viewAccess: 'private', fromSessionId: SESSION_ID, sessionBlocks: 2 } });
   });
 
-  it('passes the picked questions and the focus to stress (DAT-1962)', async () => {
+  it('passes the picked questions and the focus to stress', async () => {
     await post({ turns: [TURN], focus: 'churn, for execs' });
     expect(h.create).toHaveBeenCalledWith(expect.objectContaining({ turns: [TURN], draft: { focus: 'churn, for execs' } }));
     await post({ focus: '   ' });

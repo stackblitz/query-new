@@ -115,7 +115,7 @@ describe('getEmailDomainError', () => {
   });
 });
 
-describe('isEmailAddress (open sign-up, DAT-1371)', () => {
+describe('isEmailAddress (open sign-up)', () => {
   it('takes any domain with a dot', () => {
     expect(isEmailAddress('new@gmail.com')).toBe(true);
     expect(isEmailAddress(' New@Sub.Example.org ')).toBe(true);
@@ -127,7 +127,7 @@ describe('isEmailAddress (open sign-up, DAT-1371)', () => {
     }
   });
 
-  it('refuses mailbox syntax, whose domain the disposable check would misread (DAT-1473)', () => {
+  it('refuses mailbox syntax, whose domain the disposable check would misread', () => {
     for (const email of ['<a@mailinator.com>', 'a@mailinator.com>', '<a@mailinator.com', 'a@(x)mailinator.com', 'a@mailinator.com(x)', '"a"@mailinator.com', 'a@[mailinator.com]', 'a@mailinator.com;']) {
       expect(isEmailAddress(email)).toBe(false);
     }

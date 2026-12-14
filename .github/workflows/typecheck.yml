@@ -6,7 +6,7 @@ on:
   pull_request:
   push:
     branches: [main]
-  # The merge queue (DAT-1362) runs required checks on each queued group.
+  # The merge queue runs required checks on each queued group.
   merge_group:
     types: [checks_requested]
   # fork-ci.yml, on a contributor's fork.

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { findModel, qualifiedRelation, type DbtManifest, type DbtModel } from '@/lib/onboarding/dbt-manifest';
 
-// get_model_lineage (DAT-979): a dbt model's structure and lineage from the
+// get_model_lineage: a dbt model's structure and lineage from the
 // project's manifest in one call, instead of reading ref() calls file by file
 // over the GitHub API. Pure over a parsed manifest; the connector loads it
 // (tools/github.ts: getDbtManifest).

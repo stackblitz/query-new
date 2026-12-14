@@ -4,7 +4,7 @@ import { readSchemaVersion } from './schema-version';
 
 /**
  * readSchemaVersion against a real Postgres that scripts/migrate.mjs migrated
- * to this build (DAT-2093). Rows are added and removed in a transaction that is
+ * to this build. Rows are added and removed in a transaction that is
  * rolled back. The unit suite has no database, so this runs only with
  * SCHEMA_VERSION_DB_TESTS=1 and DATABASE_URL.
  */

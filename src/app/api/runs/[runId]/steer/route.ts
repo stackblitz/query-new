@@ -30,10 +30,10 @@ function fallback(error: string) {
  * workflow tools authorize as them — so text from anyone else would act with
  * the starter's authority. Everyone else's message goes in the queue and runs
  * as them (409 fallback). So does one whose real sender differs from the
- * run's (runs.acting_user_id, DAT-1971): an admin impersonating the starter
+ * run's (runs.acting_user_id): an admin impersonating the starter
  * steering the starter's own run, or the starter steering a run an admin
  * started as them, would act inside a run whose audit events name the other
- * person (DAT-1975).
+ * person.
  *
  * 200 { status: 'sent', messageId } — the run will receive it
  * 200 { status: 'queued' }          — the run ended first; it became the next queued run
@@ -88,7 +88,7 @@ export async function POST(
     return fallback('Only the person who started this run can add to it');
   }
   if (!STEERABLE.includes(run.status)) return fallback('Run is not running');
-  // A monitor's scheduled update runs unattended on its own prompt (DAT-2077).
+  // A monitor's scheduled update runs unattended on its own prompt.
   if (run.monitorId) return fallback('Scheduled updates cannot be steered');
 
   // The run's own message: certification runs aren't steerable (the reviewer
@@ -109,7 +109,7 @@ export async function POST(
   if (model) metadata.model = model;
   // And with the story setting the run started with (stored only when off).
   if (!storyBlocksFromMetadata(triggerMeta)) metadata.story_blocks = false;
-  // And limited to the connections it picked (DAT-1667).
+  // And limited to the connections it picked.
   const connectionIds = pickedConnectionIdsFromMetadata(triggerMeta);
   if (connectionIds) metadata.connection_ids = connectionIds;
 
@@ -121,7 +121,7 @@ export async function POST(
       content,
       metadata,
       createdByUserId: user.id,
-      // The admin impersonating user: a requeued steer's run records them (DAT-1975).
+      // The admin impersonating user: a requeued steer's run records them.
       actingUserId: user.realUserId ?? null,
     })
     .returning({ id: messages.id });

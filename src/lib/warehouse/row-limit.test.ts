@@ -45,7 +45,7 @@ describe('topLevelRowLimit', () => {
 
   it('ignores caps inside subqueries, CTEs, literals and comments', () => {
     expect(own("WITH x AS (SELECT * FROM t LIMIT 1) SELECT * FROM x WHERE n <> 'LIMIT 5' -- LIMIT 9", 'postgres')).toEqual({ kind: 'none' });
-    // ClickHouse's ‘...’ and “...” (DAT-1585).
+    // ClickHouse's ‘...’ and “...”.
     expect(own('SELECT * FROM t WHERE n <> \u2018LIMIT 5\u2019', 'clickhouse')).toEqual({ kind: 'none' });
     expect(limit('SELECT \u201cx LIMIT 5\u201d FROM t', 'clickhouse', 101)).toMatchObject({ mode: 'appended' });
   });

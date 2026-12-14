@@ -187,7 +187,7 @@ describe.runIf(process.env.POSTGRES_ADAPTER_TESTS === '1')('Postgres adapter aga
     }
   });
 
-  it("snapshots the configured schema for the drafter, without what the role can't read (DAT-1720)", async () => {
+  it("snapshots the configured schema for the drafter, without what the role can't read", async () => {
     await admin.query(`CREATE TABLE ${schema}.orders (id bigint NOT NULL, status text)`);
     await admin.query(`COMMENT ON TABLE ${schema}.orders IS 'One row per order'`);
     await admin.query(`COMMENT ON COLUMN ${schema}.orders.status IS 'open or closed'`);

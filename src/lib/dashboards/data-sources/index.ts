@@ -115,7 +115,7 @@ export async function fetchToolWidgetData(
     throw new Error(`${ds.tool} is not configured for this org, so this widget can't refresh`);
   }
   const args = bindToolArgs(ds.args ?? {}, ds.argBindings, adapter.pushDown, filterValues);
-  // Its error reaches the widget, an editor and certification's agent: without the secrets it read (DAT-1742).
+  // Its error reaches the widget, an editor and certification's agent: without the secrets it read.
   const raw = await withoutReadSecrets(() => adapter.execute(args, connectors));
   const tabular = adapter.normalize(raw);
   return applyPostFilters(tabular, ds.postFilters, filterDefs, filterValues);

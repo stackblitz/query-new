@@ -14,7 +14,7 @@ import { escapeMrkdwn } from '@/lib/slack/mrkdwn';
 import { parseEvalsYaml } from './case-schema';
 import { claimRegressionNotice, newlyFailingCases, unnotifiedScheduledRuns } from './run-store';
 
-// Regression notices (DAT-1522): when a scheduled eval run completes, the cases
+// Regression notices: when a scheduled eval run completes, the cases
 // that passed before and fail or error now are told to the org's admins in the app and,
 // with evals.yaml's settings.notifySlackChannel and the org's Slack app, in
 // that channel. Once per run (eval_runs.regressions_notified_at).
@@ -25,7 +25,7 @@ const LISTED_CASES = 10;
 /** How far back the scheduler's sweep looks for a run whose notice a restart cut short. */
 export const REGRESSION_SWEEP_LOOKBACK_MS = 48 * 60 * 60 * 1000;
 
-/** The Evals page (DAT-1520) opened on a run. */
+/** The Evals page opened on a run. */
 export function evalRunPath(id: string): string {
   return `/settings/admin/evals?run=${encodeURIComponent(id)}`;
 }
@@ -97,7 +97,7 @@ async function postRegressionsToSlack(orgId: string, evalRunId: string, caseIds:
   const parsed = parseEvalsYaml(latest?.evalsYaml ?? '');
   const channel = parsed.ok ? parsed.value.settings?.notifySlackChannel : undefined;
   if (!channel) return;
-  // Suspended or deleted while the run went on (DAT-1439): no post.
+  // Suspended or deleted while the run went on: no post.
   if (!(await isOrgActive(orgId))) return;
   const slack = await getSlackClient(orgId);
   if (!slack) {

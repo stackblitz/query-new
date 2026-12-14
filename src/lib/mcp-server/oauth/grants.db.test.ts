@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * The OAuth grant lifecycle (DAT-2160) against a migrated Postgres: approval,
+ * The OAuth grant lifecycle against a migrated Postgres: approval,
  * code exchange, the grant authenticating at /mcp through resolveToken,
  * refresh rotation, replay, expiry and revocation. The unit suite has no
  * database, so this runs only with OAUTH_DB_TESTS=1 and a database configured.
  */
 
-describe.runIf(process.env.OAUTH_DB_TESTS === '1')('OAuth grants, against Postgres (DAT-2160)', async () => {
+describe.runIf(process.env.OAUTH_DB_TESTS === '1')('OAuth grants, against Postgres', async () => {
   const { and, eq } = await import('drizzle-orm');
   const { db } = await import('@/lib/db');
   const { runWithOrg } = await import('@/lib/db/org-context');

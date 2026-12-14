@@ -97,7 +97,7 @@ describe.each(Object.keys(CONFIGS))('composed system prompts from %s', (name) =>
     }
   });
 
-  // An MCP run has no tool that creates a paper: asked for one, it re-ran the analysis for minutes (DAT-1868).
+  // An MCP run has no tool that creates a paper: asked for one, it re-ran the analysis for minutes.
   it("tells MCP runs the client publishes papers from this session, and not to redo the analysis for one", () => {
     const section = mcpPapersSection();
     expect(section).toContain('you have no tool that creates a paper');
@@ -110,7 +110,7 @@ describe.each(Object.keys(CONFIGS))('composed system prompts from %s', (name) =>
     }
   });
 
-  // A greenfield run has no memory tool, but the mode prompt still says to check /memories (DAT-1979).
+  // A greenfield run has no memory tool, but the mode prompt still says to check /memories.
   it('tells a greenfield run to ignore /memories and earlier investigations, outside every mode prompt', () => {
     const section = greenfieldSection();
     expect(section).toContain('You have no memory tool in this run');
@@ -1263,7 +1263,7 @@ routingRules:
 
   // Text other issues are taking out of the generic prompt; it can still carry
   // cube names here until those land: the data model and the multi-schema
-  // bullet (DAT-1228, catalog) and the sibling-table examples (DAT-1230).
+  // bullet (catalog) and the sibling-table examples.
   const OWNED_ELSEWHERE = [/^## Data Model & Lineage Documentation$/];
   const withoutOwnedElsewhere = (prompt: string) =>
     prompt
@@ -1432,8 +1432,8 @@ describe('run.ts', () => {
     expect(renders.length).toBe(6);
     // With the run's connectors and whether its org uses the deployment env, except
     // the builder's, which describes no connector tools or catalog. The drill-down's
-    // also takes its source widget's engine, from the run's connections (DAT-1648).
-    // Plain chat and paper's: that config as a conversation limited to its picked connections sees it (DAT-1667).
+    // also takes its source widget's engine, from the run's connections.
+    // Plain chat and paper's: that config as a conversation limited to its picked connections sees it.
     expect(run).toMatch(/const chatConfig = withPickedConnections\(orgConfig, picked\);/);
     for (const call of renders) expect(call).toMatch(/\((orgConfig|chatConfig)(, connectors\.enabled, deploymentEnv(, sourceEngine)?)?\)$/);
     expect(run).toMatch(/const deploymentEnv = usesDeploymentSettings\(orgId\);/);
@@ -1658,7 +1658,7 @@ describe('connector settings in the prompts', () => {
 });
 
 // check_data_availability reads only the org's default connection, so it refuses in a chat limited to picks that
-// leave that one out (DAT-1796). That chat's prompt says so, and nothing else in it invites the tool (DAT-1846).
+// leave that one out. That chat's prompt says so, and nothing else in it invites the tool.
 describe("a chat limited to picks that leave out the org's default", () => {
   const connection = (id: string, extra: string) => `  ${id}:\n    type: snowflake\n    label: ${id}\n    description: The ${id} warehouse.\n${extra}    account: a\n    username: u\n    warehouse: w\n    database: EXAMPLE_MARTS\n    schema: MARTS\n    auth: { mode: pat, secretRef: secret:SF }\n`;
   const APP_DB = '  app_db:\n    type: postgres\n    label: App database\n    description: The live app database.\n    host: db.example.com\n    database: app\n    user: reader\n    schemas: [public]\n    auth: { mode: password, secretRef: secret:PG }\n';
@@ -1668,7 +1668,7 @@ describe("a chat limited to picks that leave out the org's default", () => {
   const REFUSED = "`check_data_availability` checks only the org's default connection, which isn't one of the databases this conversation is limited to, so this conversation can't use it: every call is refused.";
   const withoutFiling = new Set([...ALL].filter((c) => c !== 'data-requests'));
 
-  it.each([[['app_db']], [['ops']], [['ops', 'app_db']]])('says it refuses check_data_availability, and invites it nowhere else, with %j picked (DAT-1846)', (picked) => {
+  it.each([[['app_db']], [['ops']], [['ops', 'app_db']]])('says it refuses check_data_availability, and invites it nowhere else, with %j picked', (picked) => {
     const limited = withPickedConnections(cfg, picked);
     for (const connectors of [ALL, withoutFiling]) {
       const chat = analyticsSystemPrompt(limited, connectors);
@@ -1685,7 +1685,7 @@ describe("a chat limited to picks that leave out the org's default", () => {
     }
   });
 
-  it('lists no connection when no pick is an enabled one, as the tools refuse every call (DAT-1993)', () => {
+  it('lists no connection when no pick is an enabled one, as the tools refuse every call', () => {
     const chat = analyticsSystemPrompt(withPickedConnections(cfg, ['gone']), ALL);
     expect(chat).not.toContain('## Connections');
     expect(chat).not.toMatch(/`(finance|ops|app_db)`|PostgreSQL/);
@@ -1695,7 +1695,7 @@ describe("a chat limited to picks that leave out the org's default", () => {
     expect(analyticsSystemPrompt(cfg, ALL)).toContain('## Connections');
   });
 
-  // DAT-1984: a first pick with its own catalog has it described as the org default's is, and the check runs on it.
+  // A first pick with its own catalog has it described as the org default's is, and the check runs on it.
   describe('a first pick with its own catalog', () => {
     const answerCatalog = (database: string, schema: string) =>
       `    answerCatalog:\n      answerSurface: { database: ${database}, schemas: [${schema}] }\n      calendarTable: ${database}.${schema}.dim_date\n      joins: [{ from: ${schema}_orders.user_id, to: ${schema}_users.id }]\n`;

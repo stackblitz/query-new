@@ -102,7 +102,7 @@ describe('AuthForm', () => {
     expect(screen.getByRole('button', { name: 'Sign In' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Email me a sign-in link' })).toBeNull();
   });
-  describe('open sign-up (multi-tenant, DAT-1371)', () => {
+  describe('open sign-up (multi-tenant)', () => {
     it('single-org: no "Create an account", and the domain check stays', () => {
       renderForm([EMAIL_LINK]);
       expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull();
@@ -127,7 +127,7 @@ describe('AuthForm', () => {
       expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/login');
     });
 
-    it('sign-up closed (DAT-1460): no "Create an account", but an account on any domain can still ask', async () => {
+    it('sign-up closed: no "Create an account", but an account on any domain can still ask', async () => {
       render(<AuthForm providers={[EMAIL_LINK]} allowedEmailDomains={['acme.com']} anyDomain />);
       expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull();
       submit('old@gmail.com');
@@ -140,7 +140,7 @@ describe('AuthForm', () => {
       expect(screen.getByText('There is no account for this email. Ask an organization admin to invite you.')).toBeTruthy();
     });
 
-    it('explains a disposable address refused back on /signup (DAT-1473)', () => {
+    it('explains a disposable address refused back on /signup', () => {
       render(<AuthForm providers={[GOOGLE, EMAIL_LINK]} allowedEmailDomains={[]} signUp={{ mode: 'sign-up' }} error="DisposableEmail" />);
       expect(screen.getByText("Accounts can't be created with a disposable email address. Use your work or personal email instead.")).toBeTruthy();
     });

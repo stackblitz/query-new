@@ -67,7 +67,7 @@ export async function GET() {
   }
   return NextResponse.json({
     version: row.version,
-    // A version saved before DAT-1638 may hold credentials in a URL; PUT back, it saves without them.
+    // A version saved before URL credentials were refused may still hold some; PUT back, it saves without them.
     orgYaml: redactUrlCredentials(row.orgYaml),
     semanticYaml: row.semanticYaml,
     knowledgeMd: row.knowledgeMd,

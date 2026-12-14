@@ -53,7 +53,7 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Start in the default schema; qualify names in the others. */
 function martsGuidelines(cfg: PromptConfig, m: Marts, deploymentEnv: boolean): string {
   const example = promptCatalog(cfg)?.qualifiedNameExample;
-  // MySQL and ClickHouse: the surface's schemas are databases, with no level above them (DAT-1720).
+  // MySQL and ClickHouse: the surface's schemas are databases, with no level above them.
   const twoPart = namesDatabaseTable(cfg);
   const scope = promptCatalogScope(cfg, deploymentEnv);
   const bareSchema = bareNameSchema(m, scope);
@@ -74,7 +74,7 @@ function martsGuidelines(cfg: PromptConfig, m: Marts, deploymentEnv: boolean): s
       : `Write every table fully qualified in both tools, including those in \`${m.defaultSchema}\`.`;
   // "Default" only where bare names resolve: elsewhere the label would contradict the bare-name sentence.
   const start = `- **${bareInDefault ? 'Default' : 'Primary'} ${twoPart ? 'database' : 'schema'}**: Always start by looking in \`${m.start}\` tables - this is where the primary data models live`;
-  // One schema: still say where a bare name goes when it isn't the surface (DAT-1720).
+  // One schema: still say where a bare name goes when it isn't the surface.
   if (m.schemas.length < 2) return bareInDefault ? start : `${start}. ${bareNames} ${qualifyRule}`;
   const hasCubes = cubesInDefaultSchema(cfg, m);
   const schemas = schemaItems(cfg, m, (role) =>
@@ -96,7 +96,7 @@ function intermediateDocsGuideline(cfg: PromptConfig): string {
     return m && db.toUpperCase() === m.database.toUpperCase() ? s : db;
   });
   const refs = [layerRef(intermediate.layer), ...[...new Set(areas)].map((a) => `\`${a}.*\``)].join(' / ');
-  // A rule naming a connection says which, with two or more (DAT-1953).
+  // A rule naming a connection says which, with two or more.
   const recipes = intermediateRecipes(cfg, intermediate.layer).map((r) => ({ ...r, on: onConnectionLabel(cfg, namedConnection(cfg, r)) }));
   const examples = recipes.map((r) => `${r.when}${r.on} → ${r.avoid.map((t) => `\`${t}\``).join(' / ')}`).join('; ');
   // One sentence per marts table the recipes are carried to, worded by the first rule that notes it,
@@ -113,7 +113,7 @@ function intermediateDocsGuideline(cfg: PromptConfig): string {
 /**
  * Routing rules that steer a metrics-doc recipe away from models in the intermediate layer: every table they avoid is one.
  * Not those that prefer the primary cube: cubeRoutingNotes renders them. Nor one on a connection the conversation
- * doesn't have (DAT-1953).
+ * doesn't have.
  */
 function intermediateRecipes(cfg: PromptConfig, layer: DbtLayer) {
   const prefix = layer.prefix.toUpperCase();
@@ -176,7 +176,7 @@ Levels (a stock measured each day: a balance, a customer count, recurring revenu
 export function snapshotFilterSection(cfg: PromptConfig): string {
   const fin = financialCube(cfg);
   if (!fin) return LEVELS_AND_FLOWS;
-  // With two or more connections, the one each runs on (DAT-1646, DAT-1953).
+  // With two or more connections, the one each runs on.
   const examples = exampleConnections(cfg);
   const [first, ...rest] = referenceQueriesInView(cfg).map(
     (q) => `### Reference Query — ${q.question}\n\n${examples ? `${runsOnLine(q.connection, fin.name)}\n\n` : ''}\`\`\`sql\n${q.sql}\n\`\`\``,
@@ -227,7 +227,7 @@ export function cubeFamilySection(cfg: PromptConfig, connectors: EnabledConnecto
   if (!hasCubes(cfg)) return plainMartsSection(cfg, connectors);
   const fin = financialCube(cfg);
   const inputs = cubeInputTables(cfg);
-  // The default's tables, unless a limited chat left it out (DAT-1812).
+  // The default's tables, unless a limited chat left it out.
   const productTables = orgDefaultInView(cfg) ? (cfg?.semantic.productTables ?? []) : [];
   const inputExamples = inputs.length ? ` (e.g. ${inputs.map((t) => `\`${t}\``).join(', ')})` : '';
   const layers = dbtOnlyLayers(cfg);
@@ -256,7 +256,7 @@ function withDocPointer(note: string | undefined, pointer: string | undefined, h
   return [note, hasDoc ? pointer : undefined].filter(Boolean).join(' — ') || undefined;
 }
 
-/** Not one on a connection the conversation doesn't have; one naming a connection says which, with two or more (DAT-1953). */
+/** Not one on a connection the conversation doesn't have; one naming a connection says which, with two or more. */
 function cubeRoutingNotes(cfg: PromptConfig, fin: FinancialCube, hasDoc: boolean): string[] {
   return fin.semantic.routingRules
     .filter((r) => !r.closedBook && findCube(fin.semantic.cubes, r.prefer) === fin.cube && namedConnection(cfg, r) !== null)
@@ -269,8 +269,8 @@ function cubeRoutingNotes(cfg: PromptConfig, fin: FinancialCube, hasDoc: boolean
 }
 
 /**
- * The closed-book routing rules a conversation is told: the default's, unless a limited chat left it out (DAT-1812);
- * one naming a connection, only when the conversation has it (DAT-1953).
+ * The closed-book routing rules a conversation is told: the default's, unless a limited chat left it out;
+ * one naming a connection, only when the conversation has it.
  */
 function closedBookRules(cfg: PromptConfig): NonNullable<PromptConfig>['semantic']['routingRules'] {
   return (cfg?.semantic.routingRules ?? []).filter((r) => {
@@ -292,7 +292,7 @@ export function financeClosedBookSection(cfg: PromptConfig): string {
   for (const rule of rules) {
     const prev = rows.at(-1);
     const note = withDocPointer(rule.note, rule.docPointer, hasDoc);
-    // A rule naming a connection says which, with two or more (DAT-1953).
+    // A rule naming a connection says which, with two or more.
     const table = `\`${shortName(rule.prefer)}\`${onConnectionLabel(cfg, namedConnection(cfg, rule))}`;
     if (prev && prev.when === rule.when && !prev.note && !note) prev.tables.push(table);
     else rows.push({ when: rule.when, tables: [table], note });
@@ -438,7 +438,7 @@ ${metrics}${fin.cube.notes.map((note) => `\n\n${note}`).join('')}`;
 export function compositeMetricsSection(cfg: PromptConfig): string {
   const semantic = cfg?.semantic;
   const composites = semantic?.metrics.filter((m) => m.composite) ?? [];
-  // With cubes, the metrics are theirs: not for a limited chat that doesn't see them (DAT-1812).
+  // With cubes, the metrics are theirs: not for a limited chat that doesn't see them.
   if (!semantic || !composites.length || cubesNotPicked(cfg)) return '';
   if (semantic.compositeGuidance) return `## ${semantic.compositeGuidance.heading}\n\n${semantic.compositeGuidance.body}`;
   const components = new Set(composites.flatMap((m) => m.composite!.of));
@@ -457,7 +457,7 @@ Take every component from the **same row**: the same date and the same grouping,
 
 /** Marts data flow, table descriptions, joins and upstream sources. Each part is left out when the catalog doesn't set it. */
 export function dataModelSection(cfg: PromptConfig): string {
-  // A limited chat that left the default out gets none of its catalog, only the join examples on its picks (DAT-1812).
+  // A limited chat that left the default out gets none of its catalog, only the join examples on its picks.
   const catalog = promptCatalog(cfg);
   const joinExamples = joinExamplesInView(cfg);
   const m = marts(cfg);
@@ -471,7 +471,7 @@ Per-table knowledge — purpose, grain, key columns, and which sibling table to 
     parts.push(`### Join Relationships\n\n\`\`\`\n${catalog.joins.map((j) => `${j.from} → ${j.to}`).join('\n')}\n\`\`\``);
   }
   if (joinExamples.length) {
-    // With two or more connections, where they run (DAT-1646): one line for the block when they all run on one
+    // With two or more connections, where they run: one line for the block when they all run on one
     // connection, else a line per example (one naming a cube runs where the semantic views are, not on the default).
     const lines = joinExamples.map((e) => (e.target ? runsOnLine(e.target.connection, e.target.cube) : ''));
     const on = lines.every((l) => l === lines[0]) ? joinExamples[0].target?.connection : undefined;

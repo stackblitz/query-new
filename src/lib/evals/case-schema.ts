@@ -10,11 +10,11 @@ import { columnPattern, parseRegexLiteral, sqlPattern } from './matchers';
 // evals.yaml: an org's own eval cases, written as plain data in Settings →
 // Config files (stored as org_config_versions.evals_yaml). This module is the
 // format's contract: the config loader validates with it on save, and the
-// in-app runner (DAT-1519) reads stored files with parseEvalsYaml.
+// in-app runner reads stored files with parseEvalsYaml.
 //
 // It is the serializable subset of the TypeScript harness's EvalCase
-// (evals/harness/types.ts), analytics mode only, so the graders can be shared
-// (DAT-1518). Field mapping, evals.yaml → EvalCase:
+// (evals/harness/types.ts), analytics mode only, so the graders can be shared.
+// Field mapping, evals.yaml → EvalCase:
 //
 //   id                           → id
 //   question                     → prompt (mode is always 'analytics')
@@ -122,7 +122,7 @@ export function isReferenceQuery(sql: string, dialect: SqlDialect): boolean {
 
 /**
  * A reference query's text, read-only in `dialect`; without one, in some
- * dialect (DAT-1721): a KPI's connection, and so its engine, isn't known to the
+ * dialect: a KPI's connection, and so its engine, isn't known to the
  * field, so parseEvalsYaml checks it in its connection's dialect.
  */
 export const referenceSqlSchema = (dialect?: SqlDialect) =>
@@ -271,11 +271,11 @@ export interface ParseEvalsYamlOptions {
   /**
    * The SQL dialect of the org connection a KPI names, or undefined when the
    * org has no such connection: what a save checks that KPI's referenceSql in,
-   * from the org.yaml it saves with (DAT-1721). Without it (a stored file read
+   * from the org.yaml it saves with. Without it (a stored file read
    * back), or for a connection org.yaml lacks, a KPI's that names a connection
    * is checked in no particular dialect: its connection's adapter checks it
    * again before it runs, and a save refuses the missing connection itself
-   * (evalCaseConnectionIssues, DAT-1776).
+   * (evalCaseConnectionIssues).
    */
   dialectOf?: (connection: string) => SqlDialect | undefined;
 }
@@ -283,13 +283,13 @@ export interface ParseEvalsYamlOptions {
 /**
  * Each KPI's referenceSql checked in its connection's dialect, when org.yaml
  * has it. Not in Snowflake's for a connection it lacks: the save refuses that
- * connection (DAT-1776), and checking the SQL first would refuse the KPI twice,
+ * connection, and checking the SQL first would refuse the KPI twice,
  * once for its SQL and again for its connection. Never stricter read back than
  * at save, since a stored file that doesn't parse stops every run: a KPI that
  * names a connection passes some dialect when it passes its own, and one
  * without `connection` is Snowflake SQL both ways: read back, the default's
  * dialect isn't known. On a default of another engine, its adapter checks it
- * again before it runs (DAT-1774).
+ * again before it runs.
  */
 function referenceSqlIssues(file: EvalsYaml, dialectOf: ParseEvalsYamlOptions['dialectOf'], at: (path: PropertyKey[]) => number | undefined): EvalsYamlIssue[] {
   return file.cases.flatMap((c, i) =>

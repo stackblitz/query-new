@@ -3,8 +3,8 @@ import type { ControlPlane } from '../warehouse/settings/control-plane';
 import { CONNECTION_COMMON_KEYS, LEGACY_WAREHOUSE_CONNECTION_ID, type ConnectionCatalog } from './connections-schema';
 import type { OrgYaml } from './schema';
 
-// An org's connections as one list, whichever section holds them (DAT-1556,
-// W.6): `connections`, or the legacy `warehouse` section read as the one
+// An org's connections as one list, whichever section holds them
+// (W.6): `connections`, or the legacy `warehouse` section read as the one
 // connection "warehouse". Pure (no DB, no env), so it can be tested on
 // parsed configs; src/lib/warehouse/connections.ts resolves them for an org.
 
@@ -18,11 +18,11 @@ interface ConnectionFields {
   description?: string;
   default: boolean;
   enabled: boolean;
-  /** false: /api/health skips this connection without connecting (DAT-1751). Unset is true. */
+  /** false: /api/health skips this connection without connecting. Unset is true. */
   healthCheck?: boolean;
-  /** Where /api/health reads the compute's state instead of connecting (DAT-1758). Holds a secret reference, never a value. */
+  /** Where /api/health reads the compute's state instead of connecting. Holds a secret reference, never a value. */
   controlPlane?: ControlPlane;
-  /** Its own catalog, `answerCatalog` (DAT-1952); read only when it isn't the default, whose catalog is the top-level one. */
+  /** Its own catalog, `answerCatalog`; read only when it isn't the default, whose catalog is the top-level one. */
   catalog?: ConnectionCatalog;
 }
 

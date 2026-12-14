@@ -12,7 +12,7 @@ vi.mock('@/lib/db/pg-notify', async (importOriginal) => ({
 
 /**
  * check_data_availability on an org whose only, default, connection is a real
- * Postgres database (DAT-1690), configured through the real config and secrets
+ * Postgres database, configured through the real config and secrets
  * stores and read through a read-only login role: the tool is offered, reads
  * the answer surface through the adapter's listTables / describeTable, and
  * reports the freshness of a table with a date column. Runs only with
@@ -20,7 +20,7 @@ vi.mock('@/lib/db/pg-notify', async (importOriginal) => ({
  * create schemas and roles; it creates its own and drops them. As in
  * sql-connections.db.test.ts, a guard maps the saved host name to the server.
  * A second connection, ops_db, answers from a schema of its own, off the answer
- * surface: `connection` checks it there (DAT-1791).
+ * surface: `connection` checks it there.
  */
 describe.runIf(process.env.SQL_CONNECTIONS_DB_TESTS === '1')('check_data_availability on a Postgres default connection', async () => {
   const { db, getPool, getLockPool } = await import('@/lib/db');
@@ -156,7 +156,7 @@ catalog:
           missing: [],
         },
       });
-      // The lookups are metadata, but the freshness MAX() reads the table: in the org's query history (DAT-1790), written after the call returns.
+      // The lookups are metadata, but the freshness MAX() reads the table: in the org's query history, written after the call returns.
       await vi.waitFor(async () => {
         const logged = await db.select().from(warehouseQueryLog).where(eq(warehouseQueryLog.orgId, orgId));
         expect(logged).toEqual([
@@ -180,7 +180,7 @@ catalog:
     }
   }, 60_000);
 
-  it('checks the second connection on the schema it answers from when the call names it, and refuses one the org lacks (DAT-1791)', async () => {
+  it('checks the second connection on the schema it answers from when the call names it, and refuses one the org lacks', async () => {
     const setup = await loadConnectorSetup(orgId);
     const org = { connections: await getOrgSection(orgId, 'connections'), warehouse: await getOrgSection(orgId, 'warehouse') };
     const connections = loadRunConnections({ purpose: 'agent-run', orgId, requesterId: null, ownerId: 'owner-1' }, org, null, { adapters: { postgres } });

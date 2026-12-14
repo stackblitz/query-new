@@ -3,7 +3,7 @@ import { loadMigrations, resolveConnectionConfig, splitStatements } from '../../
 import { widgetHasSql } from '@/lib/dashboards/data-sources';
 
 /**
- * drizzle/0098's backfill (DAT-1558, W.8) against a real, migrated Postgres:
+ * drizzle/0098's backfill (W.8) against a real, migrated Postgres:
  * rows that hold SQL get the legacy connection 'warehouse', rows without SQL
  * keep null, and a second run changes nothing, not even a row since moved to
  * another connection. The widgets it selects are those widgetHasSql says run
@@ -85,7 +85,7 @@ describe.runIf(process.env.SAVED_SQL_CONNECTION_DB_TESTS === '1')('the saved-SQL
           .toEqual([name, (await widgetConnections())[name] === 'warehouse']);
       }
 
-      // Re-run (DAT-1419): nothing changes, a row moved since included.
+      // Re-run: nothing changes, a row moved since included.
       await client.query(`UPDATE app.artifacts SET connection_id = 'finance' WHERE id = $1`, [withSql.id]);
       const widgetsBefore = await widgetConnections();
       for (const statement of splitStatements(migration.sql)) await client.query(statement);

@@ -94,7 +94,7 @@ afterEach(() => {
 describe('OrgConfigDrafter', () => {
   const intro = () => screen.getByText(/^Reads /).textContent;
 
-  it('says it reads the warehouse with one connection, and names the default it reads with two or more (DAT-1955)', async () => {
+  it('says it reads the warehouse with one connection, and names the default it reads with two or more', async () => {
     render(<OrgConfigDrafter />);
     await waitFor(() => expect(requests).toContain('GET /api/connections'));
     await act(async () => {});

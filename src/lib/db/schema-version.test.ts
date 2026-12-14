@@ -20,7 +20,7 @@ describe('compareSchemaVersion', () => {
     expect(compareSchemaVersion(migrations, [100, 400])).toMatchObject({ status: 'newer' });
   });
 
-  // A renumbered migration's old timestamp (DAT-1419) or another branch's.
+  // A renumbered migration's old timestamp or another branch's.
   it('ignores unknown migrations recorded before its last one', () => {
     expect(compareSchemaVersion(migrations, [100, 150, 200, 300])).toMatchObject({ status: 'current' });
   });

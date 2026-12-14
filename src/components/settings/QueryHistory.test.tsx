@@ -33,7 +33,7 @@ let requests: string[];
 let connections: { id: string; label: string; type: string; engine: string }[];
 const FINANCE = { id: 'finance', label: 'Finance', type: 'snowflake', engine: 'Snowflake' };
 const MARKETING = { id: 'marketing', label: 'Marketing', type: 'bigquery', engine: 'BigQuery' };
-// What GET /api/admin/query-history/connections lists (DAT-1974): by default, the enabled ones above.
+// What GET /api/admin/query-history/connections lists: by default, the enabled ones above.
 let historyConnections: { id: string; label: string; engine?: string; type?: string; status: string }[] | null;
 
 beforeEach(() => {
@@ -87,7 +87,7 @@ describe('QueryHistory', () => {
     expect(screen.getByText('Failed: refused')).toBeTruthy();
   });
 
-  // BigQuery's byte cap refuses before running (DAT-1944: recorded under its own code, 'refused-bytes').
+  // BigQuery's byte cap refuses before running (recorded under its own code, 'refused-bytes').
   it("shows a query refused by the byte cap as not run, its SQL not stored", async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(
       JSON.stringify({ items: [row('q4', '[refused statement not stored]', { errorCode: 'refused-bytes', rowCount: null, sqlDigest: 'b1g' })], nextCursor: null }),
@@ -185,7 +185,7 @@ describe('QueryHistory', () => {
     }
   });
 
-  // DAT-1998: the rows read the filter's list, not the enabled-only /api/connections.
+  // The rows read the filter's list, not the enabled-only /api/connections.
   it('with one enabled and one disabled connection, names each row\'s connection, the disabled one marked', async () => {
     historyConnections = [
       { id: 'finance', label: 'Finance', engine: 'Snowflake', type: 'snowflake', status: 'enabled' },

@@ -74,7 +74,7 @@ afterEach(() => {
 });
 
 describe('sendEmail', () => {
-  it("never sends another org's email through the deployment's sender (DAT-1420)", async () => {
+  it("never sends another org's email through the deployment's sender", async () => {
     deploymentResend();
     const err = await sendEmail(OTHER_ORG, 'user@acme.com', template).catch((e) => e);
     expect(err).toBeInstanceOf(EmailNotConfiguredError);
@@ -104,7 +104,7 @@ describe('sendEmail', () => {
     section = ORG_SMTP;
     expect(await sendEmail(ORG, 'user@acme.com', template)).toEqual({ id: '<m1>' });
     expect(fetchMock).not.toHaveBeenCalled();
-    // The address the host policy checked, with the name kept for TLS (DAT-1591).
+    // The address the host policy checked, with the name kept for TLS.
     expect(createTransport.mock.calls[0][0]).toMatchObject({ host: '203.0.113.25', servername: 'smtp.acme.com', auth: { user: 'mailer', pass: 'org-smtp-password' } });
     expect(sendMail.mock.calls[0][0]).toMatchObject({ from: { name: 'Acme Insights', address: 'mail@acme.com' }, to: 'user@acme.com' });
   });
@@ -160,7 +160,7 @@ describe('sendEmail', () => {
   });
 });
 
-describe('send failure logs (DAT-1480)', () => {
+describe('send failure logs', () => {
   it("logs an SMTP rejection's codes, not its message quoting the recipient", async () => {
     section = ORG_SMTP;
     sendMail.mockRejectedValue(Object.assign(new Error("Can't send mail - all recipients were rejected: 550 5.1.1 <user@acme.com>: no such user"), { code: 'EENVELOPE', responseCode: 550 }));
@@ -192,7 +192,7 @@ describe('send failure logs (DAT-1480)', () => {
   });
 });
 
-describe('SMTP host policy (DAT-1591)', () => {
+describe('SMTP host policy', () => {
   beforeEach(() => {
     vi.stubEnv('MULTI_TENANT', 'true');
   });

@@ -75,7 +75,7 @@ beforeEach(() => {
 });
 
 describe('GET /api/papers/[id]/comments', () => {
-  it('answers an account in no org as signed out: no comments on a public paper, 404 on any other (DAT-1873)', async () => {
+  it('answers an account in no org as signed out: no comments on a public paper, 404 on any other', async () => {
     const get = () => GET(new NextRequest(`https://q.example/api/papers/${PAPER_ID}/comments`), { params: Promise.resolve({ id: PAPER_ID }) });
     vi.mocked(resolveOrgId).mockRejectedValueOnce(new NoOrgError()).mockRejectedValueOnce(new NoOrgError());
     vi.mocked(loadPaperAccess).mockResolvedValueOnce({ paper: { id: PAPER_ID, orgId: ORG_ID }, access: { canComment: false }, foreign: true } as never);

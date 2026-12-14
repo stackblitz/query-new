@@ -27,7 +27,7 @@ export const maxDuration = 120;
  * the connection the query was saved with (W.8), which must still be an
  * enabled connection of the workflow's org; none saved: the org's default.
  * A connection of another engine than Snowflake runs it through its adapter,
- * bound in its dialect, as run_sql (DAT-1668).
+ * bound in its dialect, as run_sql.
  * The query is cancelled on the warehouse at its deadline (startQueryDeadline, the login included) or
  * when the request is dropped. A failure answers as a download's does
  * (queryFailure), except that the SQL's own error reaches only the app's
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   // Bind and run the read-only guard before opening a warehouse session, so
   // rejected SQL or params never reach the warehouse: in the dialect of the
-  // connection it runs on, read from the config (DAT-1689), as Snowflake's
+  // connection it runs on, read from the config, as Snowflake's
   // would refuse valid Postgres. Bound again below for the engine it resolves to.
   const preDialect = await savedSqlDialect(orgId, query.connectionId);
   const bind = (dialect: SqlDialect): { sql: string; binds: QueryParams } | NextResponse => {
@@ -88,13 +88,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
 
   const warehouseCtx = { purpose: 'workflow-app', orgId, requesterId: user.id, ownerId: row!.userId } as const;
-  // Started before the connect, so a slow login counts against it (DAT-1740).
+  // Started before the connect, so a slow login counts against it.
   const deadline = startQueryDeadline('workflow-app', request.signal);
   let chosen: ChosenConnection = {};
   let warehouse = await resolveWarehouse(warehouseCtx, connectionId, chosen, { deadline: deadline.left() });
   if (connectionId === undefined) {
     // A save that moved the default after the workflow was read pinned this query to the outgoing one in the
-    // same transaction (pinUnsetSavedSql), so the default just resolved may be the new one: read it again (DAT-1702).
+    // same transaction (pinUnsetSavedSql), so the default just resolved may be the new one: read it again.
     const [now] = await db.select({ appQueries: workflows.appQueries }).from(workflows).where(and(eq(workflows.id, id), eq(workflows.orgId, orgId)));
     const nowQueries = (now?.appQueries ?? {}) as AppQueries;
     const pinned = Object.hasOwn(nowQueries, body.name) ? nowQueries[body.name]?.connectionId : undefined;
@@ -124,7 +124,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const conn = snowflakeConn ?? other;
   if (!conn) {
     const failed = connectionId ?? (chosen.type !== 'snowflake' ? chosen.id : undefined);
-    // No type: no default was picked, or it was refused (as before the one-time pin, DAT-1739), so it may not be Snowflake.
+    // No type: no default was picked, or it was refused (as before the one-time pin), so it may not be Snowflake.
     const error = failed !== undefined
       ? `The connection "${failed}" this query runs on is not available`
       : chosen.type ? 'Snowflake is not configured' : "The org's default connection this query runs on is not available";

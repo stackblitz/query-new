@@ -29,7 +29,7 @@ vi.mock('@/lib/agent/tools/snowflake', () => ({
 }));
 
 /**
- * POST /api/sessions/[id]/artifacts/[artifactId]/query (DAT-1683) against a
+ * POST /api/sessions/[id]/artifacts/[artifactId]/query against a
  * real, migrated Postgres: an artifact with no connection records the one its
  * edited SQL ran on, one with a connection keeps it, and a connection
  * recorded while the query ran wins (coalesce). Runs only with
@@ -95,7 +95,7 @@ describe.runIf(process.env.SAVED_SQL_CONNECTION_DB_TESTS === '1')('re-running an
     }
   });
 
-  it('runs on the outgoing default when a save moves the default after the artifact was read (DAT-1687)', async () => {
+  it('runs on the outgoing default when a save moves the default after the artifact was read', async () => {
     const { pinUnsetSavedSql } = await import('@/lib/warehouse/pin-unset-saved-sql');
     const id = await artifact(null);
     // The save commits between the route's read of the artifact and its read of the default.

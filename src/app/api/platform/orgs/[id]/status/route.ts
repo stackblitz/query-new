@@ -4,9 +4,9 @@ import { ORG_DELETION_RETENTION_DAYS } from '@/lib/orgs/deletion';
 import { requirePlatformAdmin } from '@/lib/platform/admins';
 import { setOrgStatus } from '@/lib/platform/orgs';
 
-// Suspend or reactivate an org from the platform console (DAT-1302). 404 for
-// anyone but a platform admin. Cross-site requests are refused by the proxy
-// (DAT-1404), like every cookie-authenticated mutation under /api.
+// Suspend or reactivate an org from the platform console. 404 for
+// anyone but a platform admin. Cross-site requests are refused by the proxy,
+// like every cookie-authenticated mutation under /api.
 const BodySchema = z.strictObject({
   status: z.enum(['active', 'suspended']),
   reason: z.string().trim().max(500).optional(),

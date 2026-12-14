@@ -49,7 +49,7 @@ export async function fetchImpact(id: string): Promise<ConnectionImpact | null> 
 }
 
 /**
- * The confirm before deleting a connection (W.10, DAT-1665): what depends on
+ * The confirm before deleting a connection (W.10): what depends on
  * it (W.8), which the save refuses to orphan, and an offer to delete the
  * secrets saved for it, off by default. `onConfirm` runs the delete.
  */

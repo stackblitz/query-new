@@ -4,7 +4,7 @@ import { CONNECTION_CATALOG_KEYS, LEGACY_WAREHOUSE_CONNECTION_ID } from './conne
 import { CATALOG_SECTION_KEYS } from './schema';
 import { OrgYamlEditError, parseOrgYaml, printOrgYaml, refuseSharedAnchors } from './warehouse-form';
 
-// Settings → Databases (W.10, DAT-1560) edits org.yaml's `connections` entries
+// Settings → Databases (W.10) edits org.yaml's `connections` entries
 // as Settings → Warehouse edits its section: in place, keeping comments, key
 // order and quoting, changing only what the edit is about. None of these
 // validate beyond YAML shape: saving the result runs the strict org config
@@ -140,7 +140,7 @@ export function updateConnectionInOrgYaml(orgYaml: string, id: string, entry: Co
 /**
  * `orgYaml` with connection `id`'s description set: a new key goes right
  * after its label. For the org's connections that have none when an add makes
- * two, which need one each (DAT-1665).
+ * two, which need one each.
  */
 export function setConnectionDescriptionInOrgYaml(orgYaml: string, id: string, description: string): string {
   const doc = connectionsDocument(orgYaml);
@@ -155,7 +155,7 @@ export function setConnectionDescriptionInOrgYaml(orgYaml: string, id: string, d
 }
 
 /**
- * `orgYaml` with `id` the default connection and no other one. The catalogs swap with it (DAT-1952): the top-level
+ * `orgYaml` with `id` the default connection and no other one. The catalogs swap with it: the top-level
  * `catalog`'s keys that describe the outgoing default's database (every key an answerCatalog takes) become that
  * entry's answerCatalog, and `id`'s answerCatalog takes their place, so making the outgoing one the default again
  * gives the same catalog back. The keys that describe the whole org (dataFlow, joinExamples, upstreamSources) stay

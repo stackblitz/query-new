@@ -29,7 +29,7 @@ describe('forkRows', () => {
   });
 });
 
-// DAT-1903: copies in one insert all took the column default and tied, so the
+// Copies in one insert all took the column default and tied, so the
 // chat view and the fork's paper could show them out of order.
 describe('forkRows createdAt', () => {
   const times = (sources: ReturnType<typeof msg>[]) => forkRows('f', sources, []).messageRows.map((m) => m.createdAt.getTime() - T0.getTime());
@@ -49,7 +49,7 @@ describe('forkRows createdAt', () => {
   });
 });
 
-// DAT-1558 (W.8): a forked chart re-runs on the connection the original ran on.
+// W.8: a forked chart re-runs on the connection the original ran on.
 describe('forkRows connection', () => {
   it("copies each artifact's connection", () => {
     const { artifactRows } = forkRows('s2', [msg('m1', 'assistant')], [{ ...art('m1', 'chart'), query: 'SELECT 1', connectionId: 'finance' }], () => 'm1-copy');

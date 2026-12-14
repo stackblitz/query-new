@@ -57,7 +57,7 @@ export interface RecordClaudeCallParams {
  * callers pass; without either it lands in the column's default org. If the
  * run was deleted mid-run (its conversation deleted), the call is still
  * recorded, with no run and in `orgId`, so it counts toward the org's budgets.
- * The call keeps its run's surface, which outlives the run (DAT-1583).
+ * The call keeps its run's surface, which outlives the run.
  *
  * Token tracking must never break the parent operation, so all errors are
  * caught and logged. The caller does not need to handle exceptions.

@@ -41,7 +41,7 @@ describe('guardedFetch', () => {
     expect(fetch.mock.calls[0][1]).toEqual({ method: 'POST', redirect: 'error' });
   });
 
-  // DAT-1738: without the pin, global fetch resolved the name again after the check.
+  // Without the pin, global fetch resolved the name again after the check.
   it('connects only to an address that passed: a name that turns loopback after the check is refused at connect', async () => {
     let accepted = 0;
     const server = createServer((_req, res) => {

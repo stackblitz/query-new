@@ -45,7 +45,7 @@ describe('llmSaveIssue', () => {
     expect(await llmSaveIssue(SINGLE_ORG_ID, { ...LLM, apiKeyRef: 'env:PROBED_VAR' }, null, noOffHost)).toBeNull();
   });
 
-  // DAT-1420: only the deployment's own org has a default key.
+  // Only the deployment's own org has a default key.
   it('refuses another org a section without apiKeyRef, though the env has the key, and saves its own secret: key', async () => {
     vi.stubEnv('ANTHROPIC_API_KEY', 'sk-ant-test');
     expect(await llmSaveIssue(OTHER_ORG, LLM, null, noOffHost)).toEqual({ path: 'apiKeyRef', message: NO_KEY_REFUSAL });

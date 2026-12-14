@@ -9,8 +9,8 @@ import { applyRowLimit } from './row-limit';
 import { semanticViewsAsSubqueries } from './semantic-view';
 import { scanSql } from './sql-lexer';
 
-// The app's Snowflake path runs the shared guard and row cap (DIALECTS.snowflake)
-// since DAT-1621. The guard it ran before is gone (DAT-1631); its verdicts on
+// The app's Snowflake path runs the shared guard and row cap (DIALECTS.snowflake).
+// The guard it ran before is gone; its verdicts on
 // the statements below are frozen in __golden__/snowflake-previous-guard.json, a
 // subset of what its generator froze (the rest, and the generator, are in the
 // private packs repo with the corpus they came from).
@@ -384,7 +384,7 @@ describe('the Snowflake row cap', () => {
     return applyRowLimit(sql, verdict.scan, snowflake, limit);
   };
 
-  // [SQL, what the app's withRowLimit(sql, 101) sent before DAT-1621]. The adapter's
+  // [SQL, what the app's withRowLimit(sql, 101) sent with the previous guard]. The adapter's
   // keepOtherCap differed only on LIMIT NULL / ? / $n, below.
   const TODAY: [string, string][] = [
     ['SELECT * FROM t', 'SELECT * FROM t\nLIMIT 101'],
@@ -427,7 +427,7 @@ describe('the Snowflake row cap', () => {
   });
 
   // The cases src/lib/warehouse/adapters/snowflake/queries.ts's runQuery was tested on with a cap of 100, through this applyRowLimit,
-  // until its cap went with client.app, the one caller that asked for it (DAT-1644).
+  // until its cap went with client.app, the one caller that asked for it.
   it.each([
     'SELECT * FROM t LIMIT 10',
     'select * from t limit 10 offset 20',
@@ -500,7 +500,7 @@ describe('the Snowflake row cap', () => {
     expect(capped('SELECT * FROM t', 100_001).sql).toBe('SELECT * FROM t\nLIMIT 100001');
   });
 
-  // DAT-1911: DESCRIBE and most SHOW commands have no LIMIT clause, so the one the app appended (DESCRIBE TABLE t
+  // DESCRIBE and most SHOW commands have no LIMIT clause, so the one the app appended (DESCRIBE TABLE t
   // LIMIT 101) failed. They're sent as written, and the stream still stops at the cap. SHOW GRANTS takes an optional
   // LIMIT but no more than 10,000 rows' bound, so it needs none either.
   it.each([
@@ -544,7 +544,7 @@ describe('the Snowflake row cap', () => {
     }
   });
 
-  // DAT-1643: only some SHOW commands have a LIMIT clause (SHOW OBJECTS, SHOW TABLES, SHOW SEMANTIC VIEWS); SHOW
+  // Only some SHOW commands have a LIMIT clause (SHOW OBJECTS, SHOW TABLES, SHOW SEMANTIC VIEWS); SHOW
   // COLUMNS has none, so it is sent as written and the adapter's stream stops at the cap.
   it.each([
     ['SHOW COLUMNS IN SCHEMA PROD.MARTS', 'SHOW COLUMNS IN SCHEMA PROD.MARTS'],

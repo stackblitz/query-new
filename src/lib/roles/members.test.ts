@@ -230,7 +230,7 @@ describe('preAddMember', () => {
     expect(transactions).toBe(0);
   });
 
-  it("multi-tenant, adds any address to another org, but keeps the policy for the deployment's own (DAT-1371)", async () => {
+  it("multi-tenant, adds any address to another org, but keeps the policy for the deployment's own", async () => {
     vi.stubEnv('MULTI_TENANT', 'true');
     try {
       const { preAddOrgMember } = await import('./org-members');
@@ -425,7 +425,7 @@ describe('acceptPendingMember', () => {
     expect(acceptOrgInvites).toHaveBeenCalledWith('bob@acme.com');
   });
 
-  it("multi-tenant, applies the deployment's add but leaves other orgs' adds for the invitee to accept (DAT-1371)", async () => {
+  it("multi-tenant, applies the deployment's add but leaves other orgs' adds for the invitee to accept", async () => {
     vi.stubEnv('MULTI_TENANT', 'true');
     acceptOrgInvites.mockClear();
     try {
@@ -583,7 +583,7 @@ describe('removeMember', () => {
     expect(steps.indexOf(remove)).toBeLessThan(moved);
   });
 
-  it('revokes every deck, workflow and chat/paper grant so re-adding the account cannot restore access (DAT-2047)', async () => {
+  it('revokes every deck, workflow and chat/paper grant so re-adding the account cannot restore access', async () => {
     arrange();
     await removeMember('owner@acme.com', 'bob', 'carol', SINGLE_ORG_ID);
 
@@ -675,7 +675,7 @@ describe('removeMember', () => {
     expect(executed().filter((sql) => !sql.includes('pg_advisory_xact_lock'))).toEqual([]);
   });
 
-  describe('multi-tenant (DAT-1371)', () => {
+  describe('multi-tenant', () => {
     const stranger = (id: string, role: ProfileRole) => ({ ...row(id, role), email: id + '@gmail.com' });
     beforeEach(() => {
       vi.stubEnv('MULTI_TENANT', 'true');

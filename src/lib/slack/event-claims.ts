@@ -1,7 +1,7 @@
 import { slackEventClaims } from '@/lib/db/schema';
 
 /**
- * Claims Slack event `eventId` for `orgId`'s app (DAT-1941): true the first
+ * Claims Slack event `eventId` for `orgId`'s app: true the first
  * time, false when any replica already claimed it, as a Slack retry or a
  * replay of the same signed request does. Run it in the org's scope (RLS).
  * Throws when the write fails.

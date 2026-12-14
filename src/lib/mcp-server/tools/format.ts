@@ -64,7 +64,7 @@ export function resultFooter(sessionId: string, baseUrl: string): string {
 
 /**
  * A finished analysis's way to a paper: create_paper copies its charts and SQL
- * in seconds, where asking run_analysis for a paper re-runs it (DAT-1868). Not
+ * in seconds, where asking run_analysis for a paper re-runs it. Not
  * in resultFooter: a still-running analysis has nothing to copy yet.
  */
 function publishLine(sessionId: string): string {

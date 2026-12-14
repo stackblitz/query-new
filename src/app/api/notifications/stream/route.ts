@@ -83,7 +83,7 @@ export async function GET(request: NextRequest) {
       }
 
       // Subscribe before the initial read so a notification created in between
-      // is not missed (DAT-1455); re-sending the count is harmless.
+      // is not missed; re-sending the count is harmless.
       const subscription = subscribeToUserNotifications(
         user.id,
         (notifId) =>
@@ -96,7 +96,7 @@ export async function GET(request: NextRequest) {
               .catch(() => []);
             return latest ? notifId : null;
           }),
-        // pg_notify was down, so notifications may have been missed (DAT-1446).
+        // pg_notify was down, so notifications may have been missed.
         // The count is the client's whole state, so re-sending it catches up.
         () => void sendUnreadCount(),
       );
@@ -113,14 +113,14 @@ export async function GET(request: NextRequest) {
       // or was removed, a disabled account, a suspended org, a support session
       // that ended or an impersonation that no longer holds (streamAccessHolds)
       // stops the counts. Fails closed; EventSource reconnects, checked afresh.
-      // One at a time, as the paper stream's (DAT-1896): on a hung database each
+      // One at a time, as the paper stream's: on a hung database each
       // tick would add a recheck per open stream, each holding a pool connection.
       let checking = false;
       pingInterval = setInterval(() => {
         if (checking) return;
         checking = true;
         // withTimeout closes a hung recheck's stream; the deadline has the server cancel the statement in
-        // flight, so it gives its connection back instead of holding it for the pool's 60 s statement_timeout (DAT-1875).
+        // flight, so it gives its connection back instead of holding it for the pool's 60 s statement_timeout.
         void withTimeout(withStatementDeadline(ACCESS_RECHECK_TIMEOUT_MS, () => streamAccessHolds(user, orgId)), ACCESS_RECHECK_TIMEOUT_MS)
           // A timeout, a cancel or any other error: allowed stays false.
           .catch(() => false)

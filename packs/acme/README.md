@@ -1,6 +1,6 @@
 # Acme Freight org pack
 
-A fictional freight forwarder for measuring query.new on sample data (DAT-1256). Acme Freight books truckload, LTL, intermodal, ocean and air shipments for about 400 shipper accounts, and sells Acme Connect, a shipment-visibility subscription, which is where its MRR comes from.
+A fictional freight forwarder for measuring query.new on sample data. Acme Freight books truckload, LTL, intermodal, ocean and air shipments for about 400 shipper accounts, and sells Acme Connect, a shipment-visibility subscription, which is where its MRR comes from.
 
 - `org.yaml`, `semantic.yaml`, `knowledge.md`: the org config (field reference: [docs/ORG_CONFIG.md](../../docs/ORG_CONFIG.md)). `ORG_CONFIG_PACK=acme` selects it.
 - `warehouse/`: the Snowflake database the pack reads, built by [scripts/acme/generate.mjs](../../scripts/acme/generate.mjs). Setup steps are in [warehouse/README.md](warehouse/README.md).

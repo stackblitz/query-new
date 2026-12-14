@@ -11,7 +11,7 @@ vi.mock('../tools/paper-from-chat', () => ({ executeSaveChatAsPaper: (...args: u
 import { paperConnector } from './paper';
 import type { ConnectorContext } from './types';
 
-/** The paper connector hands the run's impersonating admin to the paper tools, so their audit rows name them (DAT-1971). */
+/** The paper connector hands the run's impersonating admin to the paper tools, so their audit rows name them. */
 
 const ctx = { userId: 'member-1', actingUserId: 'admin-1', orgId: 'org-1', sessionId: 's-1', runId: 'r-1' } as unknown as ConnectorContext;
 

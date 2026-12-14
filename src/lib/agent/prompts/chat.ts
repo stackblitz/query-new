@@ -56,9 +56,9 @@ export function chatIdentitySection(_cfg: PromptConfig): string {
 export function chatMethodologySection(cfg: PromptConfig, connectors: EnabledConnectors): string {
   const preferred = preferredCube(cfg);
   const fin = financialCube(cfg);
-  // The default's tables, unless a limited chat left it out (DAT-1812).
+  // The default's tables, unless a limited chat left it out.
   const productTables = orgDefaultInView(cfg) ? (cfg?.semantic.productTables ?? []) : [];
-  // A limited chat that left the org's default out can't run check_data_availability (DAT-1846).
+  // A limited chat that left the org's default out can't run check_data_availability.
   const scopeCheck = scopeCheckRuns(cfg, connectors);
   return `## YOUR METHODOLOGY — Follow This Every Time
 
@@ -105,7 +105,7 @@ export function chatToolsSection(cfg: PromptConfig, connectors: EnabledConnector
   const docTopics = cfg?.semantic.metricsDocTopics ?? [];
   const warehouse = warehouseLabel(cfg);
   const runsOn = runConnectionList(cfg?.org).length > 1 ? 'on the connection it names (see "Connections")' : `against ${warehouse}`;
-  // Only when semantic.yaml retires a table on a connection this chat has (DAT-1994): none, and the prompt reads as before.
+  // Only when semantic.yaml retires a table on a connection this chat has: none, and the prompt reads as before.
   const retired = (cfg?.semantic.retiredTables ?? []).some((t) => namedConnection(cfg, t) !== null)
     ? ' A table it marks `retired: true` must not be queried: use its `replacement` instead (describe_table marks it too).'
     : '';
@@ -298,7 +298,7 @@ You can propose edits to the org's shared knowledge (knowledge.md) and semantic 
  * paper; the MCP client publishes one with its own create_paper and
  * from_session_id, which copies the session's charts with their SQL. Without
  * this, "compile a paper" ran the analysis again, at report depth, for
- * minutes, and still made no paper (DAT-1868).
+ * minutes, and still made no paper.
  */
 export function mcpPapersSection(): string {
   return `## Papers
@@ -310,7 +310,7 @@ This analysis was requested through MCP (from Claude, Cursor or another client),
 }
 
 /**
- * A greenfield run_analysis (MCP) run (DAT-1979). Per-run section, like
+ * A greenfield run_analysis (MCP) run. Per-run section, like
  * mcpPapersSection: the run has no memory tool, but the mode prompt still
  * tells it to check /memories, so this overrides that.
  */

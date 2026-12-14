@@ -24,8 +24,8 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
  * Other orgs whose only active owner is `profileId`: a disabled co-owner
- * doesn't count. `skipDeleted`: leave out orgs waiting for their purge
- * (DAT-1303), which need no owner.
+ * doesn't count. `skipDeleted`: leave out orgs waiting for their purge,
+ * which need no owner.
  */
 export async function soleOwnedOrgs(tx: Tx, profileId: string, { skipDeleted = false }: { skipDeleted?: boolean } = {}): Promise<string[]> {
   // org-scope: every org the account owns, to keep each with an owner.

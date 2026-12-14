@@ -1,7 +1,7 @@
 /**
  * Golden prompts for the Acme Freight pack (packs/acme): the system prompt
  * each agent mode sends for an org with a saved config, frozen under
- * __golden__/acme/. The generic evals (DAT-1256) run against this text; review
+ * __golden__/acme/. The generic evals run against this text; review
  * any diff, then update with
  * `npx vitest run src/lib/agent/prompts/acme-golden.test.ts -u`.
  * example-golden.test.ts covers the other config sources.

@@ -49,7 +49,7 @@ describe('RunHistoryDrawer', () => {
     expect(isRed(FAILED)).toBe(true);
   });
 
-  // DAT-1934: a run cut at the row cap stores the rows it kept (100000) and the route says it was cut: the history
+  // A run cut at the row cap stores the rows it kept (100000) and the route says it was cut: the history
   // says more than that, for its rows and its row_count value, not the kept count as exact.
   it('says a run cut at the row cap has more than 100,000 rows, and its row_count value too', async () => {
     await listRuns([

@@ -207,13 +207,13 @@ describe('settings', () => {
     expect(config.types).not.toBe(pg.types);
   });
 
-  // The host is the config's choice: pg must never fill a missing password from the app server (DAT-1622).
+  // The host is the config's choice: pg must never fill a missing password from the app server.
   it.each(['PGPASSWORD', '~/.pgpass'] as const)("sends an empty password, never the server's %s, when the config has none", async (ambient) => {
     const config = pgClientConfig({ host: 'db.example.com', port: 5432, database: 'app', user: 'u', password: '', ssl: { mode: 'disable' }, connectTimeoutMs: 1000 });
     expect(await passwordsSent(pg.Client, config, ambient)).toEqual(['']);
   });
 
-  // Nor a user or database from PGUSER / PGDATABASE or the OS user (DAT-1624): both are required settings, and pgClientConfig refuses them empty.
+  // Nor a user or database from PGUSER / PGDATABASE or the OS user: both are required settings, and pgClientConfig refuses them empty.
   it("names the settings' user and database, never the server's PGUSER / PGDATABASE, and refuses them empty", async () => {
     vi.stubEnv('PGUSER', AMBIENT_IDENTITY.PGUSER);
     vi.stubEnv('PGDATABASE', AMBIENT_IDENTITY.PGDATABASE);
@@ -415,7 +415,7 @@ describe('runQuery', () => {
         expect(error, sql).toBeInstanceOf(Error);
         expect((error as Error).message).toMatch(/^Query execution failed: /);
         expect(postgresAdapter.errorCode(error)).toBe(`SQLSTATE ${code}`);
-        // What query history records for it (DAT-1944): the client's own code.
+        // What query history records for it: the client's own code.
         expect(client.errorCode(error)).toBe(`SQLSTATE ${code}`);
         expect(postgresAdapter.isInputError(error)).toBe(true);
       }
@@ -474,7 +474,7 @@ describe('errorCode and isInputError', () => {
   });
 });
 
-// DAT-1675: the statement_timeout a query runs under, on a real engine.
+// The statement_timeout a query runs under, on a real engine.
 describe('statement_timeout', () => {
   const effective = (client: WarehouseClient) => client.runQuery("SELECT current_setting('statement_timeout') AS t", RUN).then((r) => r.rows[0].t);
 
@@ -609,7 +609,7 @@ describe('timeout and cancel (fake client: PGlite has no timers)', () => {
     await vi.waitFor(() => expect(clients[1].cancelled).toEqual([4242]));
   });
 
-  // DAT-1675 with DAT-1676: a catalog lookup's 'metadata' deadline is set on the server too, never above the customer's own.
+  // A catalog lookup's 'metadata' deadline is set on the server too, never above the customer's own.
   it.each([
     ['a lower one the customer set wins', '7s', 7_000],
     ['a higher one is lowered to the deadline', '5min', QUERY_DEADLINES_MS.metadata],
@@ -664,7 +664,7 @@ describe('timeout and cancel (fake client: PGlite has no timers)', () => {
     return { session, sent, timeouts, release };
   }
 
-  // DAT-1675: SET LOCAL overrides a statement_timeout the customer set on the role or database.
+  // SET LOCAL overrides a statement_timeout the customer set on the role or database.
   it.each([
     ['a lower one the customer set wins', '5s', 5_000],
     ['in ms, as pg_settings has it', '2500', 2_500],
@@ -943,7 +943,7 @@ describe('describeTable', () => {
         { schema: 'marts', name: "FCT_ORDERS' OR '1'='1" },
       ]) {
         await expect(client.describeTable(table)).rejects.toThrow(`Table ${table.schema}.${table.name} not found (or not visible to this user)`);
-        // Our words naming only what it was given: the agent tool passes it on as it is (DAT-1826).
+        // Our words naming only what it was given: the agent tool passes it on as it is.
         await expect(client.describeTable(table)).rejects.toBeInstanceOf(ObjectNameError);
       }
     });

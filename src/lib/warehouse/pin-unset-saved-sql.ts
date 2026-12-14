@@ -3,8 +3,8 @@ import type { OrgConfigTx } from '@/lib/org-config/store';
 
 /**
  * Sets the org's saved SQL that records no connection to `connectionId`, the
- * default it ran on until now. Called in the save that moves the default
- * (DAT-1687): unset SQL follows the default, and the new one may be another
+ * default it ran on until now. Called in the save that moves the default:
+ * unset SQL follows the default, and the new one may be another
  * engine, where Snowflake SQL fails or, worse, reads a same-named table.
  * The rows are those 0097 and 0098 backfill: artifacts with a query, widgets
  * that run SQL (widgetHasSql), scheduled queries and their runs, and workflow

@@ -2,7 +2,7 @@ import { getTableName, type Table } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * A run in an org with no LLM set up (DAT-1420) fails before any other setup,
+ * A run in an org with no LLM set up fails before any other setup,
  * records the setup message as its error and in the stream, and hands the
  * session's queue on to the next queued run. The database is a recording stub;
  * provider-config is real but for the org's stored llm section (none).
@@ -103,7 +103,7 @@ describe('a run in an org with no LLM set up', () => {
 
   // One run at a time per session: a second consumer of the queue (a Stop
   // that took a live runner for dead) may have started the next run already.
-  it("doesn't start the next queued run while another run of the session is running (DAT-1479)", async () => {
+  it("doesn't start the next queued run while another run of the session is running", async () => {
     answer.fn = (table, fields) => {
       if (table === 'runs' && fields.length === 1 && fields[0] === 'id') return [{ id: 'run-b' }];
       if (table === 'runs' && fields.includes('messageId')) return [{ id: QUEUED, userId: 'u-2', messageId: 'm-2', dashboardId: null, workflowId: null }];
@@ -121,7 +121,7 @@ describe('a run in an org with no LLM set up', () => {
   });
 
   // Any claimed run, this one failing early included: its heartbeat tells a
-  // cancel this process will end the stream itself (DAT-1475).
+  // cancel this process will end the stream itself.
   it('beats from the claim and stops beating once the run has ended', async () => {
     const setSpy = vi.spyOn(globalThis, 'setInterval');
     const clearSpy = vi.spyOn(globalThis, 'clearInterval');

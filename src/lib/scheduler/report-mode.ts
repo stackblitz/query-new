@@ -78,7 +78,7 @@ export function isFiniteThreshold(value: unknown): boolean {
  * A result value as a threshold reads it: a number, or text that is all one
  * decimal number (DECIMAL), as exact NUMBER and NUMERIC columns arrive.
  * Anything else is NaN and doesn't count: a DATE arrives as '2024-01-01', whose
- * parseFloat is the year, so an alert on a date column compared it (DAT-1907).
+ * parseFloat is the year, so an alert on a date column compared it.
  */
 export function thresholdNumber(value: unknown): number {
   if (typeof value === 'number') return value;

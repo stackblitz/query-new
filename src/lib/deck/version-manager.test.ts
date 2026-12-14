@@ -3,7 +3,7 @@ import { queries } from '@/test-utils/query-recorder';
 import type { DeckSnapshot } from './types';
 
 /**
- * restoreDeckVersion and the caller's org (DAT-1940). deck_versions,
+ * restoreDeckVersion and the caller's org. deck_versions,
  * deck_slides and deck_assets have no org_id, and only the decks queries were
  * filtered by org: given a deck in another org, the restore replaced its slides
  * and assets and reported success. The route tests mock it, so it runs here on

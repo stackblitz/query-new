@@ -6,13 +6,13 @@ import { finishDraft, type DraftResult, type WorkingDraft } from './draft';
 import { CONFIG_SECTION, parsePath, TO_STRING, type ReviewIssue } from './review';
 import type { ChangePath, DraftAnnotation, DroppedItem, Provenance, RefreshChange, RefreshChangeGroup } from './types';
 
-// Refreshing the semantic layer (DAT-1298): the drafter re-run against the
+// Refreshing the semantic layer: the drafter re-run against the
 // stored config proposes only what that config lacks (cubes, dimensions,
 // input tables, metrics, routing rules, catalog entries) and description
 // updates, each as a change an admin accepts or rejects on its own. Applying
 // edits the stored files in place, so everything else, comments included,
 // stays as written. A change left out when saving is remembered in
-// org.yaml's onboarding.dismissedChanges (DAT-1336), and later refreshes
+// org.yaml's onboarding.dismissedChanges, and later refreshes
 // don't propose it again until it is brought back. Pure: no I/O.
 
 type Json = Record<string, unknown>;

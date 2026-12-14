@@ -48,8 +48,8 @@ import {
   type PgSessionOptions,
 } from './postgres';
 
-// Amazon Redshift, provisioned clusters and Serverless workgroups (DAT-1275,
-// W.3), over the Postgres wire protocol with the pg driver. Built from the AWS
+// Amazon Redshift, provisioned clusters and Serverless workgroups
+// (W.3), over the Postgres wire protocol with the pg driver. Built from the AWS
 // docs; nothing here has run against a real cluster yet (redshift.db.test.ts
 // lists what to verify). Layers:
 // 1. grants are the boundary (setupGuide, and test() checks them);

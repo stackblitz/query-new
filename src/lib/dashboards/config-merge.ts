@@ -1,6 +1,6 @@
 /**
- * How update_dashboard_widget folds a re-sent config into the stored one
- * (DAT-1632). Dependency-free: the eval grader replays updates with the same
+ * How update_dashboard_widget folds a re-sent config into the stored one.
+ * Dependency-free: the eval grader replays updates with the same
  * rules (src/lib/evals/widgets.ts), so a grade sees the widget the tool stored.
  */
 import { isDeepStrictEqual } from 'node:util';

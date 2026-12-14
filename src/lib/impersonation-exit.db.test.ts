@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 /**
- * Exit whose every stop write fails (DAT-1876), against a real, migrated
+ * Exit whose every stop write fails, against a real, migrated
  * Postgres: nothing records the stop, so another replica still honours a copy
  * of the cookie until the token expires, and DELETE says so for the admin to
  * be warned. Runs only with IMPERSONATION_STOP_DB_TESTS=1 and DATABASE_URL.
@@ -91,7 +91,7 @@ describe.runIf(process.env.IMPERSONATION_STOP_DB_TESTS === '1')('an Exit whose s
 
   beforeAll(async () => {
     process.env.AUTH_SECRET ??= 'dat-1876-test-secret';
-    const [o] = await db.insert(organizations).values({ slug: `dat-1876-${run}`, name: 'DAT-1876' }).returning({ id: organizations.id });
+    const [o] = await db.insert(organizations).values({ slug: `impersonation-exit-${run}`, name: 'Impersonation exit' }).returning({ id: organizations.id });
     org = o.id;
   });
 

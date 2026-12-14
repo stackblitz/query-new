@@ -31,13 +31,13 @@ async function connect(ctx: ConnectorContext, connection: string | undefined): P
   return ctx.snowflakeConnection ? { client: ctx.snowflakeConnection } : null;
 }
 
-/** A listing's rows, each retired one marked with its replacement, on the connection `on` only (DAT-1994). */
+/** A listing's rows, each retired one marked with its replacement, on the connection `on` only. */
 type ListedRow = Awaited<ReturnType<typeof executeListTables | typeof executeListTablesOn>>['tables'][number];
 function markRetired(ctx: ConnectorContext, on: string | undefined, tables: ListedRow[]) {
   return tables.map((t) => ({ ...t, ...retiredMark(ctx.retiredTables, on, [t.table_catalog, t.table_schema, t.table_name]) }));
 }
 
-/** The tableAccess policy list_tables and describe_table apply on connection `id` (DAT-2132), for the user run_sql checks: none without an org, as withQueryLog. */
+/** The tableAccess policy list_tables and describe_table apply on connection `id`, for the user run_sql checks: none without an org, as withQueryLog. */
 async function metadataAccess(ctx: ConnectorContext, id: string | undefined): Promise<TableAccessPolicy | null> {
   return ctx.orgId ? tableAccessPolicy({ orgId: ctx.orgId, userId: ctx.userId ?? null, connectionId: id ?? null }) : null;
 }
@@ -52,16 +52,16 @@ function tagged<T extends object>(connections: RunConnections | undefined, id: s
 // stand-in client works the same way.
 const isSnowflake = ({ connection }: ConnectedClient) => connection === undefined || connection.type === 'snowflake';
 
-// A ConnectionToolError is in plain words already, and a listing too large is our own advice (DAT-1826). A listing's
+// A ConnectionToolError is in plain words already, and a listing too large is our own advice. A listing's
 // own error can name the host or the account, and the result reaches the run's events: its engine's rule words it,
-// and its code is logged (DAT-1789).
+// and its code is logged.
 async function unavailableEntry(connection: RunConnection, reason: unknown): Promise<{ connection: string; error: string }> {
   if (reason instanceof ConnectionToolError || reason instanceof QueryRefusedError) return { connection: connection.id, error: reason.message };
   const failure = reason instanceof ListingTooLargeError ? reason.message : await lookupFailure(reason, connection.type, `[list_tables] listing connection "${connection.id}" failed`);
   return { connection: connection.id, error: `Connection "${connection.id}" (${connection.label}) could not be listed: ${failure}` };
 }
 
-// A call that connected and then failed (DAT-1826). Ours are in words the agent acts on: the read-only guard's
+// A call that connected and then failed. Ours are in words the agent acts on: the read-only guard's
 // refusal, a warehouse limit, a deadline, a table name it got wrong, a listing too large to return. A driver's can name the host, the account or
 // the user, and the result reaches the run's events: its engine's rule words it, and its code is logged.
 async function callFailure(error: unknown, name: string, { connection }: ConnectedClient): Promise<ToolResult> {
@@ -105,7 +105,7 @@ export const snowflakeConnector: Connector = {
   promptSection: () => undefined,
   async execute(name, toolInput, ctx) {
     const { connections } = ctx;
-    // Catalog lookups get a short deadline of their own, and stop with the run (DAT-1676).
+    // Catalog lookups get a short deadline of their own, and stop with the run.
     const metadata = queryDeadline('metadata', ctx.signal);
     if (name === 'list_tables' && connections?.multi) {
       const args = listTablesSchema.parse(toolInput);
@@ -114,7 +114,7 @@ export const snowflakeConnector: Connector = {
     let target: ConnectedClient | null;
     try {
       // With one connection `connection` isn't in the schema: the call runs on it whatever it says,
-      // unless the conversation is limited to picked connections (DAT-1667): naming another is refused.
+      // unless the conversation is limited to picked connections: naming another is refused.
       const named = typeof toolInput.connection === 'string' ? toolInput.connection : undefined;
       target = await connect(ctx, connections?.multi || connections?.limited ? named : undefined);
     } catch (error) {
@@ -156,7 +156,7 @@ export const snowflakeConnector: Connector = {
         const args = querySnowflakeSchema.parse(toolInput);
         // The history names the connection the query ran on; with one, that is the run's.
         const log = agentQueryLog(connections?.multi && id !== undefined ? { ...ctx, connectionId: id } : ctx);
-        // Every engine gets the run's deadline and signal (DAT-1645), Snowflake included.
+        // Every engine gets the run's deadline and signal, Snowflake included.
         try {
           const { raw, model } = await executeQuerySnowflake(target.client, args, log, queryDeadline('agent-run', ctx.signal));
           return { type: 'data', data: tagged(connections, id, raw), modelData: tagged(connections, id, model) };

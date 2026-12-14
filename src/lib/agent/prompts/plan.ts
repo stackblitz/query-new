@@ -1,6 +1,6 @@
 /**
- * Guidance for the plan tools (create_plan, update_plan_step, revise_plan;
- * DAT-1408). `chat` plans multi-step analyses by the agent's own judgement;
+ * Guidance for the plan tools (create_plan, update_plan_step, revise_plan).
+ * `chat` plans multi-step analyses by the agent's own judgement;
  * `build` (dashboard, app builder) seeds the plan from the approved
  * confirm_plan. Short on purpose: the tools' descriptions carry the details.
  */

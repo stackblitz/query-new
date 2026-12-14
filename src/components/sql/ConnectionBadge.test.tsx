@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { resetOrgConnectionsCache, type OrgConnectionInfo } from '@/hooks/useOrgConnections';
 
-/** The connection badge over a fake GET /api/connections (DAT-1561). */
+/** The connection badge over a fake GET /api/connections. */
 
 const { ConnectionBadge } = await import('./ConnectionBadge');
 

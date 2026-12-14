@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import type { PublicShareDTO } from '@/lib/sessions/public-share-dto';
 
 /**
- * The share page renders from GET /api/share's public body alone (DAT-1963):
+ * The share page renders from GET /api/share's public body alone:
  * the title, each message's text, story blocks under their reply and the other
  * artifacts in the panel, with no message metadata, comments or reactions in
  * the response. The collaboration widgets and chart renderers are stubbed:

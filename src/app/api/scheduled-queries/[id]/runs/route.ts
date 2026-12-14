@@ -37,6 +37,6 @@ export async function GET(request: NextRequest, { params }: Params) {
     .limit(limit)
     .offset(offset);
 
-  // Whether each result was cut at the row cap, so the history says "more than" its stored count (DAT-1934).
+  // Whether each result was cut at the row cap, so the history says "more than" its stored count.
   return NextResponse.json({ runs: rows.map((run) => ({ ...run, ...storedTruncation(run) })) });
 }

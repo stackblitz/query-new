@@ -38,7 +38,7 @@ vi.mock('@/lib/db', () => ({
       const { sql, params } = dialect.sqlToQuery(query);
       const table = sql.match(/DELETE FROM "app"\."(\w+)"/)?.[1] as keyof typeof fake.rows | 'warehouse_query_daily_usage' | 'run_starts' | 'slack_event_claims' | 'sessions';
       fake.deletes.push({ table, sql, params, scope: currentOrg() });
-      // The audit log's batch has the kept pin's two params before its LIMIT (DAT-1778).
+      // The audit log's batch has the kept pin's two params before its LIMIT.
       const [orgId, cutoff] = params as [string, string];
       const limit = params[table === 'audit_events' ? 4 : 2] as number;
       if (orgId === fake.failOrg) throw new Error('connection reset');
@@ -124,7 +124,7 @@ describe('purgeOrg', () => {
     for (const d of fake.deletes) {
       expect(d.params[0]).toBe('org-a');
       if (d.table === 'warehouse_query_daily_usage' || d.table === 'run_starts' || d.table === 'slack_event_claims' || d.table === 'sessions') continue;
-      // Picked by the (org_id, created_at, id) index, deleted by ctid. The audit log keeps the latest config version's eval pin (DAT-1778).
+      // Picked by the (org_id, created_at, id) index, deleted by ctid. The audit log keeps the latest config version's eval pin.
       const audit = d.table === 'audit_events';
       const kept = audit ? String.raw` AND \("app"\."audit_events"\."action" <> \$3 OR "app"\."audit_events"\."metadata"->>'version' IS DISTINCT FROM \(\s*SELECT max\("app"\."org_config_versions"\."version"\)::text FROM "app"\."org_config_versions" WHERE "app"\."org_config_versions"\."org_id" = \$4\)\)` : '';
       expect(d.sql).toMatch(
@@ -135,7 +135,7 @@ describe('purgeOrg', () => {
     expect(fake.deletes.find((d) => d.table === 'warehouse_query_log')?.params[1]).toBe(new Date(NOW.getTime() - 30 * DAY).toISOString());
   });
 
-  // DAT-1429: the monthly warehouse budget still counts purged queries.
+  // The monthly warehouse budget still counts purged queries.
   it('adds each query history batch to the daily totals in its own statement, and keeps the totals for two months', async () => {
     seed('warehouse_query_log', 'org-a', aged(2, 91));
     seed('audit_events', 'org-a', aged(1, 401));
@@ -144,12 +144,12 @@ describe('purgeOrg', () => {
     const [, , batch, totals, auditBatch] = fake.deletes;
     expect(batch.sql).toMatch(/^\s*WITH deleted AS \(\s*DELETE FROM "app"."warehouse_query_log"[\s\S]*RETURNING created_at, duration_ms, error_code, connection_id, bytes_processed\)/);
     expect(batch.sql).toContain(`INSERT INTO "app"."warehouse_query_daily_usage" AS u (org_id, day, connection_id, query_count, duration_ms, bytes_processed)`);
-    // Per connection (DAT-1654): W.12's usage per connection still counts a purged day.
+    // Per connection: W.12's usage per connection still counts a purged day.
     expect(batch.sql).toMatch(/GROUP BY 2, 3\s+[\s\S]*ORDER BY 2, 3/);
     expect(batch.sql).toContain("(created_at AT TIME ZONE 'UTC')::date, coalesce(connection_id, '')");
     expect(batch.sql).toContain("error_code NOT IN ('refused', $5)");
     expect(batch.sql).toMatch(/ON CONFLICT \(org_id, day, connection_id\) DO UPDATE\s+SET query_count = u.query_count \+ excluded.query_count, duration_ms = u.duration_ms \+ excluded.duration_ms,/);
-    // DAT-1960: bytes summed as reported; a total stays null only while neither side reported any.
+    // Bytes summed as reported; a total stays null only while neither side reported any.
     expect(batch.sql).toContain('sum(duration_ms), sum(bytes_processed)');
     expect(batch.sql).toContain('bytes_processed = coalesce(u.bytes_processed + excluded.bytes_processed, u.bytes_processed, excluded.bytes_processed)');
     expect(batch.params).toEqual(['org-a', expect.any(String), PURGE_BATCH_SIZE, 'org-a', 'refused-by-limit']);
@@ -209,7 +209,7 @@ describe('purgeOrg', () => {
     expect(audit.recordAuditEvent).not.toHaveBeenCalled();
   });
 
-  // DAT-1450: the hourly run count reads the last hour of them.
+  // The hourly run count reads the last hour of them.
   it("deletes eval runs past the org's query history retention, and records them", async () => {
     retention.set('org-a', { queryHistoryDays: 30, auditLogDays: 400 });
     seed('eval_runs', 'org-a', aged(2, 31), aged(1, 29));
@@ -219,7 +219,6 @@ describe('purgeOrg', () => {
     expect(audit.recordAuditEvent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ metadata: expect.objectContaining({ evalRunsDeleted: 2 }) }));
   });
 
-  // DAT-1525.
   it('deletes the eval sessions due, in batches, before their eval runs, at the same cutoff', async () => {
     retention.set('org-a', { queryHistoryDays: 30, auditLogDays: 400 });
     fake.evalSessions.set('org-a', EVAL_SESSION_PURGE_BATCH_SIZE + 3);
@@ -252,7 +251,7 @@ describe('purgeOrg', () => {
     expect(audit.recordAuditEvent).not.toHaveBeenCalled();
   });
 
-  // DAT-1941: a claim only has to outlast Slack's retries and the five-minute replay window.
+  // A claim only has to outlast Slack's retries and the five-minute replay window.
   it('deletes the Slack event claims older than a day, whatever the setting', async () => {
     retention.set('org-a', { queryHistoryDays: 400, auditLogDays: 400 });
     await purgeOrg('org-a', NOW);

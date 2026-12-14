@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 
 /**
- * When the open session is marked viewed (DAT-1417): on load, when a run ends
+ * When the open session is marked viewed: on load, when a run ends
  * while the tab is visible, when the tab returns after a run ended hidden, and
  * on leaving before a pending mark went out. fetch and the sidebar are stubbed.
  */

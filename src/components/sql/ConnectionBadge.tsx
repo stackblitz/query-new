@@ -15,13 +15,13 @@ interface ConnectionBadgeProps {
 }
 
 /**
- * The database behind a query (DAT-1561, W.11): the engine's icon and the
+ * The database behind a query (W.11): the engine's icon and the
  * connection's label. Only in an org with two or more enabled connections; with
  * one, or none recorded, or while the list loads or can't be read, it renders
  * nothing, so a single-connection org sees no change. A connection the list
  * doesn't have (disabled or removed since) shows its id. Query history, which
  * names disabled and removed connections too, draws ConnectionChip from its own
- * list (DAT-1998).
+ * list.
  */
 export function ConnectionBadge({ connectionId, ...rest }: ConnectionBadgeProps) {
   // Split so a query with no connection never asks for the list.

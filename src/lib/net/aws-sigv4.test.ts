@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { signAwsRequest } from './aws-sigv4';
 
-// DAT-1758: SigV4 without the AWS SDK, checked against AWS's own SigV4 test suite
+// SigV4 without the AWS SDK, checked against AWS's own SigV4 test suite
 // (aws-sig-v4-test-suite: its credentials, date, region, service and expected signatures).
 
 const SUITE = {

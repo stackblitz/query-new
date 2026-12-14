@@ -4,7 +4,7 @@ import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:cr
 //   - v1: the key is derived with HKDF-SHA256 from ENCRYPTION_SECRET
 //     (a deployment secret), one key
 //     for every org. Still read; written only while ORG_DATA_KEYS is off.
-//   - v2: the org's own data key (org-data-keys.ts, DAT-1290). The ciphertext
+//   - v2: the org's own data key (org-data-keys.ts). The ciphertext
 //     starts with the version byte and the data key's id, and the org id is
 //     bound into the associated data with the name.
 // No variable is ever preferred over ENCRYPTION_SECRET for encrypting: one

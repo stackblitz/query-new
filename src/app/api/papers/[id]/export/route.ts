@@ -26,7 +26,7 @@ function fileName(title: string): string {
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await getAuthenticatedUser();
-  // An account in no org (DAT-1371) reads as signed out, as on the stream (DAT-1873): a public paper's public view, or a 404.
+  // An account in no org reads as signed out, as on the stream: a public paper's public view, or a 404.
   const orgId = user ? await resolveOrgId(user).catch(noOrgAsNull) : null;
   const loaded = await loadPaperAccess(id, user, orgId);
   if (!loaded) return NextResponse.json({ error: 'Paper not found' }, { status: 404 });

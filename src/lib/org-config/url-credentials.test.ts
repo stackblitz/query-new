@@ -53,7 +53,7 @@ function uriFieldPaths(schema: z.ZodType): string[] {
   return [...paths].sort();
 }
 
-describe('URL fields of org.yaml refuse credentials (DAT-1638)', () => {
+describe('URL fields of org.yaml refuse credentials', () => {
   it('covers every URL field of the schema, so a new one is added here and to refuseUrlCredentials', () => {
     expect(uriFieldPaths(OrgYamlSchema)).toEqual(URL_FIELDS.map(([path]) => path).sort());
   });
@@ -209,7 +209,7 @@ describe('redactUrlCredentials', () => {
     );
   });
 
-  // Each one a read strips and the URL parser (z.url before DAT-1638) takes: the text must lose it too.
+  // Each one a read strips and the URL parser (z.url before credentials were refused) takes: the text must lose it too.
   it.each([
     ['a quote in the password', `org:\n  appUrl: "https://user:pa'ss@app.example.com"\n`, `org:\n  appUrl: "https://app.example.com"\n`],
     ['a double quote in the password', `org:\n  appUrl: 'https://user:pa"ss@app.example.com'\n`, `org:\n  appUrl: 'https://app.example.com'\n`],

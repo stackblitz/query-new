@@ -9,7 +9,7 @@ import { postgresAdapter } from './postgres';
 import { redshiftAdapter } from './redshift';
 import { snowflakeAdapter } from './snowflake';
 
-// What each adapter declares (DAT-1607), against what its code does: the
+// What each adapter declares, against what its code does: the
 // comments at the top of each adapter and its runQuery.
 
 const none: AdapterCapabilities = { semanticViews: false, dryRun: false, serverRowLimit: false, readOnlySession: false, bytesUsage: false };

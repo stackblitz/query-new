@@ -6,7 +6,7 @@ const ORG = 'org-1';
 vi.mock('@/lib/db/ensure-profile', () => ({
   ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: `profile-of-${email}`, email })),
 }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -47,7 +47,7 @@ describe('GET /api/admin/evals/draft', () => {
     expect(loadChatEvalDraft).toHaveBeenCalledWith(ORG, 'profile-of-admin@example.com', MESSAGE);
   });
 
-  it("returns the dialect of each of the org's connections, for the dialog's check of reference SQL (DAT-1775)", async () => {
+  it("returns the dialect of each of the org's connections, for the dialog's check of reference SQL", async () => {
     vi.mocked(loadChatEvalDraft).mockResolvedValue({ kind: 'ok', draft: { messageId: MESSAGE, question: 'Q?', steers: 0, history: [], kpis: [], sqlRan: true, resultsKept: true } });
     const connection = (type: string, extra: Record<string, unknown> = {}) => ({ type, label: type, default: false, enabled: true, ...extra });
     vi.mocked(getOrgSection).mockImplementation((async (_org: string, name: string) =>

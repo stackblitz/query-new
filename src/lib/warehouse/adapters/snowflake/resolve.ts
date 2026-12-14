@@ -162,7 +162,7 @@ async function getWarehouseConfig(orgId: string): Promise<WarehouseConfig> {
 }
 
 /**
- * The connection a query runs on (DAT-1610): `connectionId`, else the org's
+ * The connection a query runs on: `connectionId`, else the org's
  * default, with the Snowflake section it connects with when it is Snowflake.
  * With nothing stored, the SNOWFLAKE_* env fallback is the default connection
  * (LEGACY_WAREHOUSE_CONNECTION_ID). Throws WarehouseConnectionError for a
@@ -205,7 +205,7 @@ function snowflakeOnly(selected: SelectedConnection): SelectedConnection {
  * The id of the connection `connectionId` names, else of the org's default (the
  * env fallback's is LEGACY_WAREHOUSE_CONNECTION_ID): what saved SQL records, and
  * the check that a posted id is one of the org's usable connections (W.8), of
- * any engine (DAT-1668). Throws WarehouseConnectionError, naming the connection.
+ * any engine. Throws WarehouseConnectionError, naming the connection.
  */
 export async function resolveConnectionId(orgId: string, connectionId?: string): Promise<string> {
   return selectConnection(await getWarehouseConfig(orgId), connectionId).connection?.id ?? LEGACY_WAREHOUSE_CONNECTION_ID;
@@ -277,7 +277,7 @@ export async function isWarehouseConfigured(orgId: string): Promise<boolean> {
  * The default connection's id for SQL a user saves outside an agent run (a
  * widget, a scheduled query): it runs there from then on, wherever the default
  * moves (W.8). A default of another engine is recorded too: its SQL is written
- * for that engine, and its refresh names it (DAT-1668). Undefined when the
+ * for that engine, and its refresh names it. Undefined when the
  * default can't be used or its section doesn't validate: the row then records
  * none and runs on the default, as before, rather than the save failing.
  */
@@ -338,7 +338,7 @@ const SAVED_SQL_PURPOSES: ReadonlySet<WarehousePurpose> = new Set(['download', '
  * Who is asking for a warehouse connection and on whose behalf. The run-as
  * policy picks the connection from it: `service` ignores it; it carries what a
  * per-user policy would read (`owner`: ownerId's identity, `viewer`:
- * requesterId's, DAT-1272).
+ * requesterId's).
  */
 export interface WarehouseContext {
   purpose: WarehousePurpose;
@@ -371,7 +371,7 @@ export interface ChosenConnection {
  * For callers that report the reason (the scheduler); others use resolveWarehouse.
  * Saved SQL with no connection (`connectionId` undefined, a SAVED_SQL_PURPOSES
  * purpose) on a default of another engine is refused with a WarehouseConnectionError,
- * `chosen` left empty, until the one-time pin has run (DAT-1739).
+ * `chosen` left empty, until the one-time pin has run.
  *
  * With nothing stored, the SNOWFLAKE_* env fallback is a service user too.
  * A login is waited on until `deadline` or its signal (getOrCreateConnection).
@@ -420,7 +420,7 @@ export async function connectWarehouse(
  *
  * Never throws: a connection or configuration failure is logged (reason only,
  * never a secret) and returns null. A failed login is logged as its code: the
- * SDK's text can name the account and user, and isn't redacted (DAT-1718). A
+ * SDK's text can name the account and user, and isn't redacted. A
  * connection of another engine returns null unlogged when `chosen` is given
  * (its `type` says so) or with quietOtherEngine.
  */

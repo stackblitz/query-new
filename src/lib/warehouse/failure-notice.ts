@@ -10,7 +10,7 @@ import { claimFailureNotice, failureNoticeDue } from './connection-state';
 import { connectionFailureReason } from './failure-reason';
 import { CONNECTION_SPECS, type ConnectionType } from './settings';
 
-// The admins' notice that a connection started failing (W.12, DAT-1562):
+// The admins' notice that a connection started failing (W.12):
 // once per failing episode (connection_state.failure_notified_at, claimed with
 // the notices in one transaction), to the org's enabled admins, in the app (the
 // bell, pushed live) and by email to those who turned it on. Sent by

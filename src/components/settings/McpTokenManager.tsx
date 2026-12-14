@@ -13,7 +13,7 @@ interface TokenSummary {
   prefix: string;
   lastUsedAt: string | null;
   createdAt: string;
-  /** Set for an app that signed in with OAuth (DAT-2160); null for a personal token. */
+  /** Set for an app that signed in with OAuth; null for a personal token. */
   oauthClientName: string | null;
 }
 

@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
 /**
- * DAT-1429 against a real, migrated Postgres: with query history kept 7 days,
+ * Against a real, migrated Postgres: with query history kept 7 days,
  * the retention purge moves the days it deletes into the daily totals, so the
  * monthly warehouse budget's month to date is the same after the purge as
  * before; a re-run adds nothing; concurrent runs count each row once. A fixed
@@ -91,7 +91,7 @@ describe.runIf(process.env.RETENTION_DB_TESTS === '1')('the monthly warehouse bu
     expect(await monthSeconds(a)).toBe(before);
   });
 
-  // DAT-1654: usage per connection (W.12) reads the totals per connection, so they keep the purged rows' connection.
+  // Usage per connection (W.12) reads the totals per connection, so they keep the purged rows' connection.
   it("keeps each connection apart in the totals, and a total from before ('') merges with null rows", async () => {
     const c = await org();
     // July 1-17, all past the cutoff: 'wh-a' 2 queries a day at d s, 'wh-b' 1 at 10d s, and 1 from before connections were recorded at 100d s.
@@ -130,7 +130,7 @@ describe.runIf(process.env.RETENTION_DB_TESTS === '1')('the monthly warehouse bu
     expect(await perConnection()).toEqual(expected);
   });
 
-  // DAT-1960: the Usage and platform pages read bytes per connection from the totals once rows are purged.
+  // The Usage and platform pages read bytes per connection from the totals once rows are purged.
   it('sums the purged rows\' bytes per connection, null where none reported any, onto an older total', async () => {
     const e = await org();
     // July 1-2, past the cutoff: 'bq' 2 queries a day with bytes and 1 without (failed), 'pg' 1 without.

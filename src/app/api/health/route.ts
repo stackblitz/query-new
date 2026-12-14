@@ -31,10 +31,10 @@ import type { WarehouseAdapter } from '@/lib/warehouse/types';
  *
  * The body never carries error messages or stacks: it is unauthenticated, and a
  * driver error can echo hostnames or usernames. Nor, to anyone but an admin of
- * the org, the connections' names (W.12, DAT-1562).
+ * the org, the connections' names (W.12).
  *
- * The warehouse check never starts or resumes compute (DAT-1712). Per engine:
- *   Any engine  with a controlPlane (DAT-1758): its compute state read from the
+ * The warehouse check never starts or resumes compute. Per engine:
+ *   Any engine  with a controlPlane: its compute state read from the
  *               provider's API through the org's host policy, never a
  *               connection, ahead of the rules below. Neon, ClickHouse
  *               Cloud, Redshift Serverless and Aurora (RDS DescribeDBClusters,
@@ -43,8 +43,8 @@ import type { WarehouseAdapter } from '@/lib/warehouse/types';
  *               and instance report available, and aren't resumed); MotherDuck
  *               has none (below).
  *   Any engine  skipped without connecting, or resolving a secret, when the
- *               default connection sets `healthCheck: false` (Settings → Databases,
- *               DAT-1751): for compute that resumes on a connection without its
+ *               default connection sets `healthCheck: false` (Settings → Databases):
+ *               for compute that resumes on a connection without its
  *               host saying so, such as Aurora Serverless v2 auto-pause or a custom
  *               domain in front of an engine skipped below.
  *   Snowflake   SELECT 1 on the pooled login (client.ping). Answered by cloud
@@ -58,7 +58,7 @@ import type { WarehouseAdapter } from '@/lib/warehouse/types';
  *               (WAKES_ON_CONTACT): a connection or any query starts billed
  *               compute, and the connection's credentials reach no API that
  *               reads its state. A controlPlane, where the engine has one, does.
- *   MotherDuck  skipped for good (DAT-1969): its REST API (api.motherduck.com,
+ *   MotherDuck  skipped for good: its REST API (api.motherduck.com,
  *               spec at /docs/specs) has no read that fits a controlPlane.
  *               The Duckling configuration (GET /v1/users/{username}/instances)
  *               says how big a Duckling would be, not whether the account, its
@@ -176,7 +176,7 @@ async function runWarehouseCheck(fingerprint: string): Promise<WarehouseResult> 
   try {
     credentials = await getDefaultCredentials(SINGLE_ORG_ID);
   } catch (error) {
-    // A default of another engine has no Snowflake login: its adapter checks it (DAT-1691).
+    // A default of another engine has no Snowflake login: its adapter checks it.
     if (error instanceof OtherEngineConnectionError) return rememberWarehouse(fingerprint, await checkOtherEngine());
     return rememberWarehouse(fingerprint, configFailure(error));
   }
@@ -196,7 +196,7 @@ async function runWarehouseCheck(fingerprint: string): Promise<WarehouseResult> 
 }
 
 /**
- * Whether the default connection sets `healthCheck: false` (DAT-1751). Reads
+ * Whether the default connection sets `healthCheck: false`. Reads
  * the stored connections only: no secret, no connection. The org's
  * fingerprint carries the config version, so turning it on or off isn't
  * hidden behind a cached result.
@@ -214,7 +214,7 @@ async function defaultControlPlane() {
 }
 
 /**
- * The default's compute state from its control plane (DAT-1758), in place of
+ * The default's compute state from its control plane, in place of
  * any connection: its data-plane secrets aren't resolved and its host isn't
  * contacted, whatever WAKES_ON_CONTACT or healthCheck say. The request goes
  * through guardedFetch under the org's host policy (pinned addresses, no
@@ -248,7 +248,7 @@ async function checkControlPlane({ id, controlPlane }: { id: string; controlPlan
  */
 const WAKES_ON_CONTACT: Partial<Record<ConnectionType, (host: string) => boolean>> = {
   // Every query runs on a Duckling: a Standard one bills wall-clock time and a cooldown of a minute at least.
-  // For good: MotherDuck's REST API has no read-only state read to use instead (DAT-1969, see the top).
+  // For good: MotherDuck's REST API has no read-only state read to use instead (see the top).
   motherduck: () => true,
   // An idled Cloud service wakes on the first connection.
   clickhouse: (host) => host.endsWith('.clickhouse.cloud'),
@@ -317,7 +317,7 @@ interface ConnectionHealth {
 }
 
 /**
- * The org's connections with their status (W.12, DAT-1562), when the caller is
+ * The org's connections with their status (W.12), when the caller is
  * a signed-in admin of it; null for anyone else (signed out, as probes are, or
  * not an admin), and when they can't be read (logged). Read from the app
  * database only (org.yaml and connection_state, as Settings → Databases reads

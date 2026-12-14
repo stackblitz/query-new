@@ -7,7 +7,7 @@ import { listEvalRuns } from '@/lib/evals/run-store';
 import { EVALS_MAX_CASES } from '@/lib/evals/case-schema';
 import { parseListParams } from '@/lib/keyset';
 
-// Settings → Admin → Evals (DAT-1519): run the cases of the org's evals.yaml,
+// Settings → Admin → Evals: run the cases of the org's evals.yaml,
 // and list its eval runs. Admin-only, checked on the real session email.
 
 const BodySchema = z.strictObject({

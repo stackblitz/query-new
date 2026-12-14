@@ -21,7 +21,7 @@ import {
   type FormValues,
 } from '@/lib/warehouse/forms';
 
-// Shared by the Settings → Databases routes (W.10, DAT-1560). Every save goes
+// Shared by the Settings → Databases routes (W.10). Every save goes
 // through the org config save path as Settings → Warehouse's did: the edit is
 // made in place on the latest version's org.yaml, only if that is still the
 // version the page loaded, validated strictly with the org's host policy, and
@@ -207,7 +207,7 @@ export function namesUsedElsewhere(orgYaml: string, id: string, typed: TypedSecr
 }
 
 /**
- * The org secrets Settings → Databases saved for `connection` (DAT-1665): the
+ * The org secrets Settings → Databases saved for `connection`: the
  * ones its settings refer to that are named after it (DB_<ID>_…,
  * connectionSecretName, a _2…_5 suffix included) and that `orgYamlWithout`,
  * org.yaml once it is removed, no longer refers to. A secret picked under "Use
@@ -233,7 +233,7 @@ function secretNamesUsedOutside(orgYaml: string, id: string): Set<string> {
   return new Set(referencedOrgSecretNames(others));
 }
 
-// Until DAT-1541's step 2 a secret name is unique across orgs, so another org's
+// Until step 2 of per-org secret names, a secret name is unique across orgs, so another org's
 // connection of the same id can hold DB_<ID>_<WHAT>: the next free suffix is used.
 const NAME_ATTEMPTS = 5;
 

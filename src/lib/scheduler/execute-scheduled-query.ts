@@ -84,7 +84,7 @@ export interface SlackPayload {
  * so callers fail closed.
  */
 export async function canRunScheduledQuery(ownerId: string, orgId: string): Promise<boolean> {
-  // Only the deployment's org reads its sign-in policy (DAT-1470): while that
+  // Only the deployment's org reads its sign-in policy: while that
   // can't be read, its schedules wait and other orgs' still run.
   const member = orgId === SINGLE_ORG_ID
     ? await orgMemberCondition(profiles.id, organizations.id)
@@ -230,7 +230,7 @@ export async function executeCheck(checkId: string, orgId: string, manual = fals
   const startedAt = Date.now();
   let actualValue: number | null = null;
   let thresholdTriggered = false;
-  // A connection of another engine: its adapter's client, for the check and the report (DAT-1668).
+  // A connection of another engine: its adapter's client, for the check and the report.
   let other: OtherEngineClient | null = null;
 
   try {
@@ -262,7 +262,7 @@ export async function executeCheck(checkId: string, orgId: string, manual = fals
     let opened = await open();
     if (!connectionId) {
       // A save that moved the default after the schedule was read pinned it to the outgoing one in the same
-      // transaction (pinUnsetSavedSql), so the default just resolved may be the new one: read it again (DAT-1702).
+      // transaction (pinUnsetSavedSql), so the default just resolved may be the new one: read it again.
       const [now] = await db
         .select({ connectionId: scheduledQueries.connectionId })
         .from(scheduledQueries)
@@ -281,7 +281,7 @@ export async function executeCheck(checkId: string, orgId: string, manual = fals
       // Another engine has no Snowflake login (chosen.type says so): its adapter runs the SQL.
       if (!chosen.type || chosen.type === 'snowflake' || !chosen.id) throw opened.error;
       // The run's error and its notification say what the artifact, download and workflow routes answer:
-      // an adapter's connect and query errors can name the host, the database and the role (DAT-1668).
+      // an adapter's connect and query errors can name the host, the database and the role.
       try {
         other = await connectOtherEngine(sq.orgId, chosen.id);
       } catch (connectError) {
@@ -297,9 +297,9 @@ export async function executeCheck(checkId: string, orgId: string, manual = fals
     // In history as the owner's; a Run now click also names who clicked.
     const queryLog = { orgId: sq.orgId, userId: sq.userId, actingUserId: clickedBy, purpose: 'scheduled-query', scheduledQueryId: sq.id, skipLimitCheck: true } as const;
     const checkConnectionId = chosen.id ?? null;
-    // A schedule read with no connection records the one it ran on; coalesce: a pin written since stays (DAT-1702).
+    // A schedule read with no connection records the one it ran on; coalesce: a pin written since stays.
     const ranOn = !job.connectionId && checkConnectionId ? { connectionId: sql`coalesce(${scheduledQueryRuns.connectionId}, ${checkConnectionId})` } : {};
-    // At most SAVED_SQL_MAX_ROWS rows, on the connection's adapter (Snowflake's too, DAT-1642), and whether there
+    // At most SAVED_SQL_MAX_ROWS rows, on the connection's adapter (Snowflake's too), and whether there
     // were more. A run keeps only a 50-row snapshot and posts a CSV of at most 10,000, so past the cap it goes on
     // with the first rows and says so, unless a threshold reads every row (below): that fails with
     // SavedSqlRowLimitError rather than alert on part of a result read as all of it.

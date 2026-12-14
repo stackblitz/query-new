@@ -46,7 +46,7 @@ describe('resolveRunSurface', () => {
 });
 
 describe('surfaceSavesChatAsPaper', () => {
-  it("is the web chat's, a dashboard chart's drill-down chat included (DAT-1917)", () => {
+  it("is the web chat's, a dashboard chart's drill-down chat included", () => {
     expect(surfaceSavesChatAsPaper('chat')).toBe(true);
     expect(surfaceSavesChatAsPaper('drilldown')).toBe(true);
     for (const s of RUN_SURFACES.filter((x) => x !== 'chat' && x !== 'drilldown')) expect(surfaceSavesChatAsPaper(s), s).toBe(false);

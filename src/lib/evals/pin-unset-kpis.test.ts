@@ -3,7 +3,7 @@ import { parseDocument } from 'yaml';
 import { parseEvalsYaml } from './case-schema';
 import { pinUnsetEvalKpis } from './pin-unset-kpis';
 
-describe('pinUnsetEvalKpis (DAT-1778)', () => {
+describe('pinUnsetEvalKpis', () => {
   const kpis = (text: string) =>
     (parseDocument(text).toJS() as { cases: { expect?: { kpis?: Record<string, unknown>[] } }[] }).cases.map((c) => (c.expect?.kpis ?? []).map((k) => k.connection ?? null));
 
@@ -51,7 +51,7 @@ describe('pinUnsetEvalKpis (DAT-1778)', () => {
     expect(pinUnsetEvalKpis(pinned, 'app_db', 'snowflake')).toBe(pinned);
   });
 
-  // Pinned, a later save would check it in that dialect and refuse the file over it (DAT-1774 review).
+  // Pinned, a later save would check it in that dialect and refuse the file over it (found in review).
   it("leaves a KPI whose SQL isn't a query in the connection's dialect", () => {
     const file = (sql: string) => `cases:\n  - id: a\n    question: A?\n    expect:\n      kpis:\n        - { name: A, column: A, referenceSql: SELECT 1 }\n        - { name: N, column: N, referenceSql: ${JSON.stringify(sql)} }\n`;
     for (const [sql, dialect] of [["SELECT 'it\\'s' AS n", 'postgres'], ['SELECT $$a;b$$ AS n', 'bigquery']] as const) {

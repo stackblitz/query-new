@@ -2,7 +2,7 @@ import { EVAL_REFERENCE_SQL_MAX_CHARS, kpiColumnPattern } from './case-schema';
 import { DIALECTS } from '@/lib/warehouse/dialects';
 import { checkReadOnlySql } from '@/lib/warehouse/read-only';
 
-// "Save as eval" (DAT-1521): the figures an answer shows, matched to the cells
+// "Save as eval": the figures an answer shows, matched to the cells
 // of the query results the run got, so each can become an expect.kpis entry.
 // The graders read a KPI from the run's tool results, not the prose (see
 // evals/harness/graders/kpi.ts), so a candidate carries the cell's own value

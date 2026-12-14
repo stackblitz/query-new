@@ -294,7 +294,7 @@ describe('runOrgConfigDraft', () => {
     expect((await redact()).filter(Boolean)).toEqual(['acct-finance']);
   });
 
-  it('records the refresh as the default connection was before it started (DAT-1686), and nothing without one', async () => {
+  it('records the refresh as the default connection was before it started, and nothing without one', async () => {
     await runOrgConfigDraft('d-1', ACTOR);
     expect(defaultSchemaRefreshTarget).toHaveBeenCalledWith(SINGLE_ORG_ID);
     expect(vi.mocked(defaultSchemaRefreshTarget).mock.invocationCallOrder.at(-1)).toBeLessThan(vi.mocked(connectWarehouse).mock.invocationCallOrder.at(-1)!);
@@ -337,7 +337,7 @@ describe('runOrgConfigDraft', () => {
     expect(at.getTime()).toBeLessThanOrEqual(connectedAt);
   });
 
-  it('records a Snowflake snapshot as ok, as before DAT-1720, though it has no tables or only tables of schemas it skips (PUBLIC)', async () => {
+  it('records a Snowflake snapshot as ok, as it always did, though it has no tables or only tables of schemas it skips (PUBLIC)', async () => {
     const snapshot = (tables: object[]) => ({ database: 'ANALYTICS', defaultSchema: null, schemas: [], tables, semanticViews: [], profiles: [], notes: [], queries: 1 });
     vi.mocked(pooledSnowflakeClient)
       .mockReturnValueOnce({ snapshot: async () => snapshot([{ schema: 'PUBLIC', name: 'ORDERS', type: 'BASE TABLE', rowCount: 10, comment: null, columns: [] }]) } as never)
@@ -365,7 +365,7 @@ describe('runOrgConfigDraft', () => {
   });
 });
 
-describe('runOrgConfigDraft, a default of another engine (DAT-1720)', () => {
+describe('runOrgConfigDraft, a default of another engine', () => {
   const SETTINGS = {
     host: 'db.acme.example',
     port: 5432,

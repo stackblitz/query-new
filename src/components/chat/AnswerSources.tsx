@@ -8,7 +8,7 @@ import type { QuerySource } from '@/types';
 
 /**
  * The Sources line under an answer whose SQL ran on two or more connections
- * (DAT-1561, W.11): each connection and how many statements ran there, e.g.
+ * (W.11): each connection and how many statements ran there, e.g.
  * "Finance (Snowflake) · 2 queries — Marketing (BigQuery) · 1 query". Drawn
  * from what the run recorded (metadata.query_sources), never from the answer's
  * text. Nothing with fewer than two sources, in an org with fewer than two

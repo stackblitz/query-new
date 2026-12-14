@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 
 /**
- * A tab's part in session presence (DAT-981): heartbeats while visible, leaves
+ * A tab's part in session presence: heartbeats while visible, leaves
  * when hidden, closed or unmounted, stops for good once denied, and re-reads
  * on a nudge. fetch is stubbed.
  */

@@ -12,7 +12,7 @@ import { redactSecrets } from './checks';
 import { storedErrorCode } from './query-errors';
 import { connectionSecretRefs, type ConnectionSettings, type ConnectionType } from './settings';
 
-// Per-connection state that isn't config (DAT-1613, W.6), in
+// Per-connection state that isn't config (W.6), in
 // app.connection_state: the last "Test connection", the last schema refresh
 // and health from query outcomes (W.12, recordQueryHealth; ./query-health.ts
 // decides which outcomes count), all written here. Settings → Databases (W.10)
@@ -34,7 +34,7 @@ import { connectionSecretRefs, type ConnectionSettings, type ConnectionType } fr
 // must not be swept before its save lands. The org's deletion purges the rows.
 //
 // Each result is stored with the fingerprint of the settings it was recorded
-// for (DAT-1686), and read only while that matches the connection's current
+// for, and read only while that matches the connection's current
 // fingerprint: after an edit of its settings, or a delete and re-add of its id
 // with other settings, it reads as never tested. The fingerprint hashes the
 // type, the engine settings (which hold secret references, never values) and,
@@ -62,7 +62,7 @@ export interface ConnectionTestOutcome {
 export interface SchemaRefreshOutcome {
   ok: boolean;
   error?: string;
-  /** How many tables it listed, when it counted them (Settings → Databases' Refresh, DAT-1665); ignored unless ok. */
+  /** How many tables it listed, when it counted them (Settings → Databases' Refresh); ignored unless ok. */
   tableCount?: number;
 }
 
@@ -262,7 +262,7 @@ function failureNoticeDueWhere(orgId: string, connectionId: string, fingerprint:
 
 /**
  * Whether `connectionId`'s health, recorded as `fingerprint`, is failing and
- * its admins weren't told yet (W.12, DAT-1562): a read, to skip the notice's
+ * its admins weren't told yet (W.12): a read, to skip the notice's
  * lookups and transaction on every other failure. claimFailureNotice decides.
  */
 export async function failureNoticeDue(orgId: string, connectionId: string, fingerprint: string): Promise<boolean> {
@@ -273,8 +273,8 @@ export async function failureNoticeDue(orgId: string, connectionId: string, fing
 }
 
 /**
- * Claims the admins' notice of `connectionId`'s failing episode (W.12,
- * DAT-1562): sets failureNotifiedAt when its health, recorded as
+ * Claims the admins' notice of `connectionId`'s failing episode (W.12):
+ * sets failureNotifiedAt when its health, recorded as
  * `fingerprint`, is failing (failingSince) and not yet notified. Of two claims
  * racing, the row lock lets one through. A success clears failureNotifiedAt
  * with failingSince (recordQueryHealth), so the next episode is claimed again.
@@ -364,7 +364,7 @@ export async function recordSchemaRefresh(
 
 /**
  * What a schema refresh starting now records as: the org's default connection,
- * as connectWarehouse picks it, of any engine (DAT-1720), with its fingerprint.
+ * as connectWarehouse picks it, of any engine, with its fingerprint.
  * Read it before the refresh starts; null records nothing. Never throws.
  */
 export async function defaultSchemaRefreshTarget(orgId: string): Promise<{ connectionId: string; fingerprint: string } | null> {

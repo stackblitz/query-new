@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 // inline charts and story blocks render under the reply whose id they carry,
 // and without it they showed nowhere in the fork.
 //
-// DAT-1903: messages also get their createdAt here. Copied in one insert with
+// Messages also get their createdAt here. Copied in one insert with
 // the column default, they all tied, so the chat view (ordered by createdAt
 // only) and a paper made from the fork (by id after it, a random uuid) could
 // show them out of order. Each copy keeps its source's time, at least 1 ms

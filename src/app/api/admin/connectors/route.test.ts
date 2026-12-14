@@ -7,7 +7,7 @@ vi.mock('#org-pack/connector-config', () => import('@/lib/org-config/__fixtures_
 vi.mock('@/lib/db/ensure-profile', () => ({
   ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })),
 }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -90,7 +90,7 @@ describe('GET /api/admin/connectors', () => {
     for (const c of body.connectors) expect(c.setupSteps, c.name).toEqual(CONNECTOR_SETUP_STEPS[c.name as keyof typeof CONNECTOR_SETUP_STEPS]);
   });
 
-  it('shows a stored apiUrl without the credentials it holds (DAT-1638)', async () => {
+  it('shows a stored apiUrl without the credentials it holds', async () => {
     vi.mocked(store.getLatestOrgConfigVersion).mockResolvedValue(row('integrations:\n  incidentIo:\n    apiKeyRef: secret:INC\n    apiUrl: https://u:hunter2@incident.acme.com\n'));
     const body = await (await GET()).json();
     expect(JSON.stringify(body)).not.toContain('hunter2');

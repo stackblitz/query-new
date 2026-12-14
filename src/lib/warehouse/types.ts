@@ -3,7 +3,7 @@ import type { HostPolicy } from '@/lib/net/host-policy';
 import type { WarehouseMetadata } from '@/lib/onboarding/types';
 import type { SemanticRole } from '@/types';
 
-// The shape every database adapter implements (DAT-1273, W.1). Snowflake's
+// The shape every database adapter implements (W.1). Snowflake's
 // adapter (adapters/snowflake.ts) wraps adapters/snowflake/*, which the app's
 // tools still call directly until they route through connections;
 // connections in org.yaml (W.6), the agent tools (W.9) and the settings UI
@@ -157,7 +157,7 @@ export interface TableDescription {
 /**
  * A schema (dataset, database) of the connection's own database, project or
  * catalog that the user can see, configured or not: what Settings → Databases'
- * Choose data step offers and checks a pick against (DAT-1976, DAT-1919).
+ * Choose data step offers and checks a pick against.
  */
 export interface SchemaInfo {
   /** Database, project or catalog, for engines with three-part names. */
@@ -207,7 +207,7 @@ export interface WarehouseClient {
   isOpen?(): boolean;
   /**
    * Checks the sign-in and that the engine is reachable without starting compute: /api/health's
-   * check (DAT-1712), for engines where any query starts or bills compute but an API call doesn't.
+   * check, for engines where any query starts or bills compute but an API call doesn't.
    * Without it, the check is `SELECT 1`.
    */
   ping?(deadline: IntrospectionDeadline): Promise<void>;

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { TABLES } from '../../../scripts/acme/generate.mjs';
 import { SAMPLE_SCHEMA, postgresTables, renderPostgresSetupSql, sampleChecks } from '../../../scripts/sample-data/postgres.mjs';
 
-// The Acme Freight sample data as PostgreSQL holds it (DAT-2162): the marts
+// The Acme Freight sample data as PostgreSQL holds it: the marts
 // tables of scripts/acme/generate.mjs, lower-cased, with comments an agent can
 // answer from without the Snowflake semantic view.
 

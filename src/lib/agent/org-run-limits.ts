@@ -12,13 +12,13 @@ import { checkWarehouseLimits, type WarehouseLimitName } from '@/lib/warehouse/w
 import { MAX_RUNTIME_MS } from './run-limits';
 
 /**
- * Per-org limits on agent runs (DAT-1269), so one org can't use up capacity
+ * Per-org limits on agent runs, so one org can't use up capacity
  * and LLM spend the orgs share. Every run creator checks them before writing
  * anything (run-admission.ts), together with the org's warehouse caps
  * (warehouse-limits.ts), since a run over them would spend LLM tokens on
  * queries that are all refused; a scheduled query's LLM summary checks the
  * token budgets. A run already admitted, running or queued, is never stopped.
- * The monthly budget (DAT-1426) is one an org sets for itself, per calendar
+ * The monthly budget is one an org sets for itself, per calendar
  * month in UTC; the others are rolling windows.
  *
  * These are capacity and runaway guards, not billing, which accepts a gap: the
@@ -28,13 +28,13 @@ import { MAX_RUNTIME_MS } from './run-limits';
  * start in an org behind a lock.
  *
  * Deleting a conversation cascades away its runs, but lowers neither the hourly
- * run count, which reads run_starts (DAT-1450), nor the token counts, which
- * read claude_calls (run_id is set null, DAT-1448).
+ * run count, which reads run_starts, nor the token counts, which
+ * read claude_calls (run_id is set null).
  */
 
 /** The run limits with a platform default: rolling windows, a runaway guard. */
 type RollingLimitName = 'maxConcurrentRuns' | 'maxRunsPerHour' | 'dailyLlmTokens';
-/** Plus the monthly LLM budget (DAT-1426), which an org sets for itself and has no default. */
+/** Plus the monthly LLM budget, which an org sets for itself and has no default. */
 export type OrgLimitName = RollingLimitName | 'monthlyLlmTokens';
 
 /** null = no limit. */

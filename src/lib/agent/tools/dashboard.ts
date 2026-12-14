@@ -63,7 +63,7 @@ export const addDashboardWidgetSchema = z.object({
   query_params: z.record(z.string(), z.string()).optional().describe('Filter bindings: each key is a `:placeholder` name in `query` (no colon) and must match a filter param_name. Values are unused; repeat the name.'),
   data_source: widgetDataSourceSchema.optional().describe('Non-Snowflake data source for refresh (a tool with a dashboard data source). Use instead of query for tool-backed widgets.'),
   connection: z.string().optional().describe("With two or more connections: the connection the widget's SQL ran on. Ignored with one."),
-  // Grid cells, as PATCH on a widget requires (DAT-1900): a fraction is a tool error, not a widget its resize can't save (DAT-1905).
+  // Grid cells, as PATCH on a widget requires: a fraction is a tool error, not a widget its resize can't save.
   position: z.object({
     x: z.int(),
     y: z.int(),
@@ -73,7 +73,7 @@ export const addDashboardWidgetSchema = z.object({
 }).refine(
   (a) => !(a.data_source && (a.query !== undefined || a.query_params !== undefined)),
   {
-    // No engine named: the query runs on the widget's connection, of any engine (DAT-1793).
+    // No engine named: the query runs on the widget's connection, of any engine.
     message:
       'A widget refreshes from exactly one source: provide data_source (tool-backed) OR query/query_params (SQL), not both.',
     path: ['data_source'],
@@ -89,7 +89,7 @@ export const updateDashboardWidgetSchema = z.object({
   query_params: z.record(z.string(), z.string()).optional().describe('Filter bindings: each key is a `:placeholder` name in `query` (no colon) and must match a filter param_name, e.g. { "region": "region" }. Values are unused; repeat the name.'),
   data_source: widgetDataSourceSchema.optional().describe('Updated non-Snowflake data source for refresh'),
   connection: z.string().optional().describe("With two or more connections: the connection the edit's SQL ran on. Ignored with one."),
-  // Grid cells, as PATCH on a widget requires (DAT-1900): a fraction is a tool error, not a widget its resize can't save (DAT-1905).
+  // Grid cells, as PATCH on a widget requires: a fraction is a tool error, not a widget its resize can't save.
   position: z.object({
     x: z.int(),
     y: z.int(),
@@ -99,7 +99,7 @@ export const updateDashboardWidgetSchema = z.object({
 }).refine(
   (a) => !(a.data_source && (a.query !== undefined || a.query_params !== undefined)),
   {
-    // No engine named: the query runs on the widget's connection, of any engine (DAT-1793).
+    // No engine named: the query runs on the widget's connection, of any engine.
     message:
       'A widget refreshes from exactly one source: provide data_source (tool-backed) OR query/query_params (SQL), not both.',
     path: ['data_source'],
@@ -579,10 +579,10 @@ async function populateFromToolSource(
     const appDatabase = err instanceof DrizzleQueryError;
     const detail = queryFailure(err, {
       isInputError: () => !appDatabase && infrastructureCode === undefined,
-      // The app database's isn't the warehouse's either (DAT-1888).
+      // The app database's isn't the warehouse's either.
       failedMessage: appDatabase ? TOOL_SETTINGS_FAILED_MESSAGE : TOOL_FAILED_MESSAGE,
     }).error;
-    // Nothing in the data_source args or credentials fixes the app database: its message already says to try again later (DAT-1888).
+    // Nothing in the data_source args or credentials fixes the app database: its message already says to try again later.
     const advice = appDatabase ? '' : ' Run validate_dashboard_widgets to diagnose, then fix the data_source args or credentials.';
     return {
       config: baseConfig,
@@ -625,7 +625,7 @@ function writtenConnection(
 }
 
 /**
- * The connection a write's SQL ran on, which the widget is saved on (DAT-1688): with two or more
+ * The connection a write's SQL ran on, which the widget is saved on: with two or more
  * connections, the one the call names (run_sql's `connection`), which must be one of the run's;
  * else the run's.
  */
@@ -666,7 +666,7 @@ export interface WidgetTestRun {
 }
 
 /**
- * Test-runs a new widget's SQL before it is saved (DAT-1788), as save_app_query does: every statement its refresh
+ * Test-runs a new widget's SQL before it is saved, as save_app_query does: every statement its refresh
  * runs, bound as it binds them (bindWidgetStatement, with its read-only check), on the connection the widget is
  * saved on. Otherwise SQL named on the wrong connection was saved, and only validation at the end of the turn
  * found it. Any failure throws, in validation's words, so nothing is written.
@@ -683,7 +683,7 @@ async function testRunWidgetSql(
   const on = widget.connectionId ?? undefined;
   const refused = (detail: string) => new Error(`The widget wasn't saved: its SQL failed when test-run${on === undefined ? '' : ` on "${on}"`}. ${detail}`);
   // As save_app_query picks its client: another engine's adapter; another Snowflake connection's own pooled login,
-  // or the run's own when its client is the org default's in a run limited to picks without it (DAT-1797).
+  // or the run's own when its client is the org default's in a run limited to picks without it.
   const otherEngine = connections?.list.find((c) => c.id === on && c.type !== 'snowflake');
   const otherSnowflake = !otherEngine && on !== undefined && (on !== runConnectionId || runSnowflakeIsAnother(connections?.list ?? [], on, snowflake)) ? on : undefined;
   const opened = otherEngine?.id ?? otherSnowflake;
@@ -715,7 +715,7 @@ async function testRunWidgetSql(
       } else {
         const { sql, binds } = bindWidgetStatement(statement.sql, statement.queryParams, range);
         step = 'snowflake';
-        // As refresh runs it: the adapter's runQuery, capped at SAVED_SQL_MAX_ROWS (DAT-1640).
+        // As refresh runs it: the adapter's runQuery, capped at SAVED_SQL_MAX_ROWS.
         await runWholeOnOtherEngine({ client: snowflakeClient! }, sql, { params: binds, log: queryLog, deadline });
       }
     } catch (err) {
@@ -791,8 +791,8 @@ export async function executeAddDashboardWidget(
 
 // Both mutators take the run's dashboardId and match on it as well as the
 // widget id, so an agent working on one dashboard cannot reach a widget on
-// another by passing its UUID. The dashboard also has to be in the run's org
-// (DAT-2001), the same onRunDashboard check as certification: widgets have no org_id.
+// another by passing its UUID. The dashboard also has to be in the run's org,
+// the same onRunDashboard check as certification: widgets have no org_id.
 function widgetOnDashboard(widgetId: string, dashboardId: string, orgId: string) {
   return and(eq(dashboardWidgets.id, widgetId), onRunDashboard(dashboardWidgets.dashboardId, dashboardId, orgId));
 }
@@ -938,7 +938,7 @@ export interface WidgetValidationResult {
 }
 
 /**
- * A widget's failed check as validation reports it (DAT-1767): to the agent, and
+ * A widget's failed check as validation reports it: to the agent, and
  * on a certification review's pre-audit (buildCertificationPreAudit). It is
  * queryFailure's answer, as refresh gives a client (#688, #689, #693): the SQL's
  * own error, a bind's or a tool's stays readable for the agent to fix, with the
@@ -946,13 +946,13 @@ export interface WidgetValidationResult {
  * failure is a generic message. Its code is logged, never its text.
  * `source`: what failed. 'input', a bind (the widget's to fix, as refresh reads
  * it); 'tool', a tool call, the widget's to fix unless the network or the
- * upstream's login failed (isToolInputError, DAT-1828); an engine, its run of
+ * upstream's login failed (isToolInputError); an engine, its run of
  * the SQL, read by that engine's rule; 'app', anything else (the app database),
  * never shown.
  */
 /**
  * The app database's failure in a validation step other than the tool's fetch (withQueryLog's admission of a
- * widget's SQL, say): ours, not the warehouse's, so it names neither it nor the database's text (DAT-1901).
+ * widget's SQL, say): ours, not the warehouse's, so it names neither it nor the database's text.
  */
 export const VALIDATION_APP_FAILED_MESSAGE = 'The check failed on our side. Try again later.';
 
@@ -969,8 +969,8 @@ async function validationFailure(err: unknown, step: 'input' | 'tool' | 'app' | 
   const isInputError = adapter ? (e: unknown) => adapter.isInputError(e) : source === 'snowflake' ? isQueryInputError : source === 'tool' ? isToolInputError : () => source === 'input';
   const code = adapter ? adapter.errorCode(err) : (source === 'tool' && toolInfrastructureCode(err)) || queryErrorCode(err);
   console.error(`[dashboard] validation of widget ${widgetId} failed: ${code}`);
-  // The app database failing isn't the warehouse's: in a tool widget's load of the org's tool settings (DAT-1888),
-  // or in any other step (DAT-1901).
+  // The app database failing isn't the warehouse's: in a tool widget's load of the org's tool settings,
+  // or in any other step.
   const failedMessage = source === 'tool' ? TOOL_FAILED_MESSAGE : appDatabase ? (step === 'tool' ? TOOL_SETTINGS_FAILED_MESSAGE : VALIDATION_APP_FAILED_MESSAGE) : undefined;
   return queryFailure(err, { isInputError, failedMessage }).error;
 }
@@ -980,16 +980,16 @@ export async function executeValidateDashboardWidgets(
   snowflakeConnection: SnowflakeClient | null | undefined,
   orgId: string,
   log?: QueryLogContext,
-  /** The run's connection: snowflakeConnection's, unless picks leave the org's default out (DAT-1797); unknown: every widget's SQL runs on snowflakeConnection, as before W.8. */
+  /** The run's connection: snowflakeConnection's, unless picks leave the org's default out; unknown: every widget's SQL runs on snowflakeConnection, as before W.8. */
   runConnectionId?: string,
   /** The run's (ConnectorContext.signal): it cancels the widget queries, as their deadline does. */
   signal?: AbortSignal,
   /**
    * The run's connections (W.9): a widget on another connection than the run's runs on its own, as
-   * its refresh runs it (DAT-1688); one of another engine through its adapter (DAT-1668).
+   * its refresh runs it; one of another engine through its adapter.
    */
   connections?: Pick<RunConnections, 'list' | 'client'>,
-  /** Rows run in place of the stored ones with the same id: a certification proposal, tested before it is written (DAT-1787). */
+  /** Rows run in place of the stored ones with the same id: a certification proposal, tested before it is written. */
   candidates?: readonly (typeof dashboardWidgets.$inferSelect)[],
 ): Promise<{ dashboard_id: string; results: WidgetValidationResult[]; summary: { ok: number; empty: number; error: number; skipped: number; warnings: number } }> {
   const [dashboard] = await db
@@ -1025,7 +1025,7 @@ export async function executeValidateDashboardWidgets(
       dataSource: widget.dataSource,
     });
 
-    // Every statement a refresh runs (refreshStatements), as add_dashboard_widget test-runs them (DAT-1788).
+    // Every statement a refresh runs (refreshStatements), as add_dashboard_widget test-runs them.
     const { sqlSource, chart, grains, statements } = refreshStatements({ ...widget, connectionId: widget.connectionId ?? null });
     const toolSource = grains.length === 0 && ds?.kind === 'tool' ? ds : undefined;
     // The widget's rows: with grains, the grain the chart shows (its active one, else its first);
@@ -1036,12 +1036,12 @@ export async function executeValidateDashboardWidgets(
 
     // All of a widget's SQL runs on one connection, as a refresh runs it (its query's, else the widget's); none recorded: the run's.
     const widgetConnectionId = sqlSource ? sqlSource.connectionId : widget.connectionId ?? undefined;
-    // None recorded, a refresh runs it on the org's default: a run limited to picks that leave that out has no such connection (DAT-1797).
+    // None recorded, a refresh runs it on the org's default: a run limited to picks that leave that out has no such connection.
     const orgDefaultLeftOut = statements.length > 0 && widgetConnectionId === undefined && connections !== undefined && connections.list.length > 0 && !connections.list.some((c) => c.default);
     const sqlConnectionId = widgetConnectionId ?? (orgDefaultLeftOut ? undefined : runConnectionId);
     const otherEngine = statements.length > 0 ? connections?.list.find((c) => c.id === sqlConnectionId && c.type !== 'snowflake') : undefined;
-    // Another Snowflake connection than the run's client's (DAT-1688), or one the run doesn't have; the run's own
-    // when its client is the org default's, in a run limited to picks without it (DAT-1797).
+    // Another Snowflake connection than the run's client's, or one the run doesn't have; the run's own
+    // when its client is the org default's, in a run limited to picks without it.
     const otherSnowflake = statements.length > 0 && !otherEngine && sqlConnectionId !== undefined && runConnectionId !== undefined
       && (sqlConnectionId !== runConnectionId || runSnowflakeIsAnother(connections?.list ?? [], runConnectionId, snowflakeConnection))
       ? sqlConnectionId
@@ -1057,7 +1057,7 @@ export async function executeValidateDashboardWidgets(
         : !connections.list.some((c) => c.id === otherSnowflake)
           ? `Runs on the connection "${otherSnowflake}", which isn't one of this run's connections (${connections.list.map((c) => c.id).join(', ')}), so it wasn't run. Editing its SQL can't move it to one of them.`
           : undefined;
-    // As a refresh refuses it: saved with no connection, it runs on another engine only once the one-time pin has run (DAT-1739).
+    // As a refresh refuses it: saved with no connection, it runs on another engine only once the one-time pin has run.
     let refusal: string | undefined;
     if (otherEngine && widgetConnectionId === undefined) {
       const { unsetSavedSqlFollowsDefault } = await import('@/lib/warehouse/pin-off-snowflake-defaults');
@@ -1065,7 +1065,7 @@ export async function executeValidateDashboardWidgets(
         refusal = `Saved with no connection: it doesn't run on "${otherEngine.id}" until the one-time pin of such SQL has run.`;
       }
     }
-    // Lexed, and its advice written, in the dialect of the connection it runs on (DAT-1647); refused until the one-time pin, it is Snowflake SQL.
+    // Lexed, and its advice written, in the dialect of the connection it runs on; refused until the one-time pin, it is Snowflake SQL.
     const dialect = otherEngine && !refusal ? otherEngine.dialect : 'snowflake';
     const warnings = lintWidget({ type: widget.type, title: widget.title, config: widget.config, dataSource: ds }, filterDefs, semantic, dialect, sqlConnectionId);
     const base = {
@@ -1097,7 +1097,7 @@ export async function executeValidateDashboardWidgets(
 
     // Bound exactly as the refresh binds it (bindWidgetStatement), so a widget that validates here also refreshes.
     const range = bindRange(filterValues, widgetTimeRange(widget));
-    // What the step that's running is, for validationFailure (DAT-1767): set before each one that can fail.
+    // What the step that's running is, for validationFailure: set before each one that can fail.
     let source: Parameters<typeof validationFailure>[1] = 'app';
     const runStatement = async (statement: (typeof statements)[number], otherClient: Awaited<ReturnType<NonNullable<typeof connections>['client']>>['client'] | undefined) => {
       if (otherEngine && otherClient) {
@@ -1110,7 +1110,7 @@ export async function executeValidateDashboardWidgets(
           deadline: queryDeadline(log?.purpose ?? 'agent-run', signal),
         });
       }
-      // Another Snowflake connection than the run's runs on its own client, and is logged there (DAT-1688).
+      // Another Snowflake connection than the run's runs on its own client, and is logged there.
       const snowflake = otherSnowflake !== undefined && otherClient ? otherClient as unknown as SnowflakeClient : snowflakeConnection;
       if (!snowflake) throw new Error('No Snowflake connection available to validate query.');
       source = 'input';
@@ -1118,7 +1118,7 @@ export async function executeValidateDashboardWidgets(
       const deadline = queryDeadline(log?.purpose ?? 'agent-run', signal);
       const queryLog = log && otherSnowflake !== undefined ? { ...log, connectionId: otherSnowflake } : log;
       source = 'snowflake';
-      // As refresh runs it (DAT-1640): the adapter's runQuery, the whole result up to SAVED_SQL_MAX_ROWS or
+      // As refresh runs it: the adapter's runQuery, the whole result up to SAVED_SQL_MAX_ROWS or
       // SavedSqlRowLimitError, under the run's deadline as before (queryDeadline by its purpose: 10 minutes).
       return runWholeOnOtherEngine({ client: snowflake }, sql, { params: binds, log: queryLog, deadline });
     };
@@ -1143,7 +1143,7 @@ export async function executeValidateDashboardWidgets(
     if (toolSource && elsewhere) note = `Its aggregate wasn't run: ${elsewhere}`;
     else if (toolSource && refusal) failures.push(`aggregate: ${refusal}`);
     else {
-      // Another engine's, or another Snowflake connection's (DAT-1688), opened once for all of the widget's statements.
+      // Another engine's, or another Snowflake connection's, opened once for all of the widget's statements.
       const opened = otherEngine?.id ?? otherSnowflake;
       // The connect error's text names hosts and logins: the connection's id, in refresh's words, and its code logged.
       const target = opened !== undefined && connections && statements.length > 0

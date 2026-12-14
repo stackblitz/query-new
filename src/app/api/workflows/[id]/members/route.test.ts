@@ -4,10 +4,10 @@ import { SINGLE_ORG_ID } from '@/lib/db/schema';
 
 /**
  * POST /api/workflows/[id]/members: who an invite reaches is resolveInvitee's
- * rule, shared with chat invites (DAT-1459, tested in src/lib/orgs/invitee.test.ts),
- * the single-tenant domain rule included (DAT-1462). The DB is mocked, and so
+ * rule, shared with chat invites (tested in src/lib/orgs/invitee.test.ts),
+ * the single-tenant domain rule included. The DB is mocked, and so
  * is the caller's role: who may invite is getWorkflowRole's rule, tested with
- * PATCH's in src/lib/workflow-app/visibility-routes.test.ts (DAT-1932).
+ * PATCH's in src/lib/workflow-app/visibility-routes.test.ts.
  */
 
 const OTHER_ORG = '22222222-2222-4222-8222-222222222222';
@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 describe('POST /api/workflows/[id]/members', () => {
-  it("multi-tenant, adds whoever resolveInvitee resolves, whatever their domain (DAT-1371, DAT-1459)", async () => {
+  it("multi-tenant, adds whoever resolveInvitee resolves, whatever their domain", async () => {
     vi.stubEnv('MULTI_TENANT', 'true');
     for (const orgId of [OTHER_ORG, SINGLE_ORG_ID]) {
       state.orgId = orgId;

@@ -8,13 +8,13 @@ import { isMultiTenant } from '@/lib/orgs/platform';
 import { BRAND_ICON_PATH, BRAND_LOGO_PATH, type Branding } from './branding';
 import { getBranding } from './get-branding';
 
-// Server-only: the branding a page is drawn with (DAT-1379). Signed in, the
+// Server-only: the branding a page is drawn with. Signed in, the
 // org the user acts in; signed out (sign-in, public dashboards, 404s), the
-// deployment's org, until the org is resolved before sign-in (DAT-1291).
+// deployment's org, until the org is resolved before sign-in.
 
 /**
  * The org whose branding draws this request, and whether the signed-in user is
- * in no org (DAT-1371), who is drawn like a signed-out visitor. Single-tenant
+ * in no org, who is drawn like a signed-out visitor. Single-tenant
  * installs, and requests without a session cookie, never look the user up.
  * Never throws: every page renders through it.
  */

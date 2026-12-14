@@ -40,7 +40,7 @@ export interface DeckSnapshot {
     id: string; sort_order: number; type: SlideType; config: SlideConfig;
     kicker: string | null; speaker_notes: string; source_label: string | null;
     query: string | null;
-    // Absent from snapshots taken before DAT-1657, and left out when null so an
+    // Absent from snapshots taken before decks recorded it, and left out when null so an
     // unlabelled deck hashes as it did then (restore's live-vs-active check).
     connection_label?: string | null;
     asset_id: string | null;

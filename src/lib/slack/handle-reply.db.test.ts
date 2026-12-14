@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { and, eq, inArray } from 'drizzle-orm';
 
 /**
- * DAT-1942 against a real, migrated Postgres: a reply in a tenant org's Slack
+ * Against a real, migrated Postgres: a reply in a tenant org's Slack
  * thread is answered for its members, whatever their email's domain, and for
  * nobody else; a refused sender leaves no profile row behind, and a disabled
  * member is refused. The deployment's own org still answers its schedule's

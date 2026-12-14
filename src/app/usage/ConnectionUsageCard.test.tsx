@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { ConnectionUsageCard } from './ConnectionUsageCard';
 
-/** The Usage page's warehouse usage per connection (DAT-1960). */
+/** The Usage page's warehouse usage per connection. */
 
 afterEach(cleanup);
 

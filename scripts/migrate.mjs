@@ -70,17 +70,17 @@ export function getPendingMigrations(migrations, appliedTimestamps) {
   return migrations.filter((migration) => !applied.has(String(migration.when)));
 }
 
-// The desktop shell tells "update the app" from a failed migration by it (DAT-2093).
+// The desktop shell tells "update the app" from a failed migration by it.
 export const SCHEMA_NEWER_EXIT_CODE = 2;
 const SCHEMA_NEWER_CODE = 'QN_SCHEMA_NEWER';
 
 /**
- * How the database's recorded migrations compare with the journal's
- * (DAT-2093): `{ status: 'current' | 'older' | 'newer', dbVersion, appVersion }`,
+ * How the database's recorded migrations compare with the journal's:
+ * `{ status: 'current' | 'older' | 'newer', dbVersion, appVersion }`,
  * versions being journal `when`s (what record() stores as created_at), the
  * one order validateMigrationFiles keeps strict: tags aren't (two 0125s).
  * newer: a migration recorded after the journal's last, i.e. by a newer build.
- * Unknown ones before it don't count (renumbered migrations, DAT-1419; another
+ * Unknown ones before it don't count (renumbered migrations; another
  * preview branch's): nothing tells them from a newer build's. older: a journal
  * migration not applied yet, as getPendingMigrations judges it. newer wins: a
  * newer build applies what is missing itself. dbVersion is the latest recorded
@@ -522,7 +522,7 @@ async function main() {
     console.log(`Validated ${migrations.length} journaled migrations.`);
     return;
   }
-  // --desktop: the desktop shell's step before it starts the server (DAT-2093),
+  // --desktop: the desktop shell's step before it starts the server,
   // which refuses an older database there. A newer one is refused here too,
   // with SCHEMA_NEWER_EXIT_CODE. Without it, as before: Kubernetes' init
   // container migrates while old pods still serve, and a rollback's migrator

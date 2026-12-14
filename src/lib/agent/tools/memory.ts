@@ -112,7 +112,7 @@ export async function executeMemoryCommand(
         let created: boolean;
         try {
           created = await db.transaction(async (tx) => {
-            // A run can outlive its author's account deletion (DAT-1303), which deletes their memories
+            // A run can outlive its author's account deletion, which deletes their memories
             // holding the profile row FOR UPDATE; FOR SHARE waits for it, then sees deleted_at.
             const [author] = await tx
               .select({ id: profiles.id })

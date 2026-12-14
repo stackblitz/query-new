@@ -59,7 +59,7 @@ function remoteImageUrl(src: string): URL | 'own' | null {
 
 /**
  * An image from another host would make every viewer's browser contact it,
- * public share links included (DAT-1948), and nothing the agent makes is one:
+ * public share links included, and nothing the agent makes is one:
  * charts and story blocks are artifacts. So it reads as a link (its alt text
  * and host), fetched only if the viewer follows it; inside a link, as text.
  * Paths stay images. Hosts are read with the URL parser, as the browser reads

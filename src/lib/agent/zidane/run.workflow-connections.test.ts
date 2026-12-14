@@ -2,7 +2,7 @@ import { getTableName, type Table } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * A saved workflow's run gets the Connections section (DAT-1559, W.9): its
+ * A saved workflow's run gets the Connections section (W.9): its
  * prompt is the workflow's own text, so with two or more connections and SQL
  * tools, the run adds what the mode prompts carry, or `run_sql`'s "see
  * Connections" points at nothing. The database is a stub; the agent answers.

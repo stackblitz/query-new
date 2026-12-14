@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import type { EvalCaseBaselineJson, EvalCaseResultJson, EvalCasesResponse, EvalRunDetailJson, EvalRunJson } from './eval-run-api';
 
 /**
- * Settings → Admin → Evals (DAT-1520) over a fake /api/admin/evals: the case
+ * Settings → Admin → Evals over a fake /api/admin/evals: the case
  * list, starting a run (its estimate and refusals), live progress and cancel,
  * the run history, a run's results and the comparison with earlier results.
  * Polling is shortened to 20ms so the progress tests run on real timers.
@@ -92,7 +92,7 @@ const detail = (d: Partial<EvalRunDetailJson> & { run: EvalRunJson }): EvalRunDe
 const openTab = (name: string) => fireEvent.mouseDown(screen.getByRole('tab', { name }));
 const pollsOf = (id: string) => calls.filter((c) => c.path === `/api/admin/evals/runs/${id}`).length;
 
-describe('eval answer images (DAT-2037)', () => {
+describe('eval answer images', () => {
   it('links remote images in CaseResult, keeps local images and drops raw HTML', async () => {
     routes[`GET /api/admin/evals/runs/${RUN_ID}`] = () => ({
       body: detail({ run: run({ passedCount: 1 }), results: [result('revenue', 'passed', { answer: 'ok\n\n![x](https://attacker.invalid/p?d=SECRET123)\n\n![Logo](/brand-icon)\n\n<img src="https://attacker.invalid/raw">' })] }),
@@ -138,7 +138,7 @@ describe('the case list', () => {
     expect(runSelected().textContent).toBe('Run selected (2)');
   });
 
-  it('shows an empty file the way to Config files, whose example shows there (not the docs link, DAT-1523)', async () => {
+  it('shows an empty file the way to Config files, whose example shows there (not the docs link)', async () => {
     routes['GET /api/admin/evals/cases'] = () => ({ body: { version: 3, cases: [], maxCasesPerRun: 25, judgeModel: null } });
     render(<EvalsWorkspace />);
     expect(await screen.findByText('No eval cases yet')).toBeTruthy();
@@ -481,7 +481,7 @@ describe('a run’s results', () => {
   const headings = (li: HTMLElement) => within(li).queryAllByRole('heading', { level: 4 }).map((h) => h.textContent);
   const listUnder = (li: HTMLElement, title: string) => [...within(li).getByRole('heading', { name: title }).nextElementSibling!.querySelectorAll('li')].map((l) => l.textContent);
 
-  it('says why an errored case errored: its KPIs whose reference query failed, not "Checks skipped" (DAT-1772)', async () => {
+  it('says why an errored case errored: its KPIs whose reference query failed, not "Checks skipped"', async () => {
     const errored = result('seats', 'errored', {
       error: "This case couldn't be graded: every KPI's reference query failed (bad SQL, a timeout, or the warehouse was unavailable); the reasons are below.",
       grades: { ...gradesWith(['KPI Seats errored — SQL compilation error: Object SEATS does not exist']), dimensions: [] },
@@ -494,7 +494,7 @@ describe('a run’s results', () => {
     expect(li.textContent).not.toContain('Checks skipped');
   });
 
-  it('titles a graded case’s errored KPIs apart from its skipped checks (DAT-1772)', async () => {
+  it('titles a graded case’s errored KPIs apart from its skipped checks', async () => {
     const failed = result('arr', 'failed', {
       score: 0,
       grades: gradesWith(['KPI Seats errored — Statement reached its statement timeout', 'KPI Churn skipped — no Snowflake connection', 'data quality not scored — no judge, and no expected facts']),

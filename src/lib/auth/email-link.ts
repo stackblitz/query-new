@@ -79,10 +79,10 @@ function parseUrl(url: string): URL | null {
 /**
  * Sends the link to `email` when it may sign in: on an allowed domain, or
  * admitted by `admission` (src/lib/auth/sign-up.ts: any address while sign-up
- * is open, since the link is how it proves the address, DAT-1371; with it
+ * is open, since the link is how it proves the address; with it
  * closed, an address the sign-in policy admits, a member of another org or
- * its invitee, DAT-1460; open, not a new account on a disposable domain,
- * DAT-1473), no "+tag"
+ * its invitee; open, not a new account on a disposable domain),
+ * no "+tag"
  * in the local part, and not disabled, unless
  * removed and added again (signing in is how they come back), and only when
  * the link starts at `origin` (fixedAuthOrigin). Never throws and never logs
@@ -123,7 +123,7 @@ export async function deliverSignInLink(
       import("@/lib/email/templates"),
       import("@/lib/db/schema"),
     ])
-    // The sign-in org: until the org is resolved before sign-in (DAT-1291).
+    // The sign-in org: until the org is resolved before sign-in.
     await sendEmail(SINGLE_ORG_ID, email, signInLinkEmail({ url, expiresInMinutes: EMAIL_LINK_MAX_AGE_MINUTES }))
   } catch (err) {
     // sendEmail has logged its own failures, credentials redacted.

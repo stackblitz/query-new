@@ -75,7 +75,7 @@ describe('createConnection', () => {
   });
 });
 
-// DAT-1718: a pooled connection's client redacts the secret it logged in with, as a connected one does.
+// A pooled connection's client redacts the secret it logged in with, as a connected one does.
 describe('connectionLoginSecrets', () => {
   it("is the secret a connection logged in with, and a pooled client's errors leave it out", async () => {
     captureOptions();

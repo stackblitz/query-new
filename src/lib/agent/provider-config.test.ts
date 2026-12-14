@@ -457,7 +457,7 @@ describe('workspaceHeadersFor', () => {
 });
 
 // The platform account's projects are the deployment's own. Another org can't
-// run on the platform key at all (DAT-1420), so none of them can reach it.
+// run on the platform key at all, so none of them can reach it.
 describe("workspaceHeadersFor, another org than the deployment's", () => {
   const OTHER_ORG = '00000000-0000-0000-0000-0000000000a1';
   const SINGLE_ORG_ID = '00000000-0000-0000-0000-000000000001';
@@ -728,7 +728,7 @@ describe('resolveLlmProviderConfig from org config', () => {
   });
 
   it('never logs or echoes the credentials a base URL may carry', async () => {
-    // Saving refuses such a URL and a stored one reads without its credentials (DAT-1638), so the
+    // Saving refuses such a URL and a stored one reads without its credentials, so the
     // section is built by hand: this is the check behind both.
     async function resolveWithBaseUrl(llmYaml: string, baseUrl: string) {
       const { mod } = await resolveFrom(llmYaml);

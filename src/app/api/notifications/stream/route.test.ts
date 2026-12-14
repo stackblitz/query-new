@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 /**
- * GET /api/notifications/stream after a pg_notify outage (DAT-1446): the
+ * GET /api/notifications/stream after a pg_notify outage: the
  * unread count is re-read and re-sent, since notifications NOTIFYed meanwhile
- * were lost. Notifications landing during the initial read, and failed reads
- * (DAT-1455). The DB is mocked: every select resolves to `unread`'s count.
+ * were lost. Notifications landing during the initial read, and failed reads.
+ * The DB is mocked: every select resolves to `unread`'s count.
  * So are resolveOrgId, the access cache, org membership and the sign-in
- * settings, through which the access re-check sees access end (DAT-1492).
+ * settings, through which the access re-check sees access end.
  * Single-tenant unless a case says otherwise.
  */
 
@@ -33,21 +33,21 @@ vi.mock('@/lib/db', () => ({ db: { select: () => chain() } }));
 const MEMBER = { id: 'u', email: 'u@example.com', authSessionId: 'sid-1' };
 let currentUser: Record<string, unknown> = MEMBER;
 vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: async () => currentUser }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
 }));
 const access = vi.hoisted(() => ({
   getAccount: vi.fn(async (_email: string): Promise<{ role: string; disabled: boolean; profileId: string } | null> => null),
-  // Roles in the org, which an impersonation's target must not outrank (DAT-1927).
+  // Roles in the org, which an impersonation's target must not outrank.
   getOrgAccess: vi.fn(async (email: string, _orgId: string, _opts?: unknown) => ({ role: 'member', disabled: false, profileId: email })),
   isAdmin: vi.fn(async (_email: string, _orgId: string) => true),
   isOrgMemberEmail: vi.fn(async (_email: string, _orgId: string) => true),
 }));
 vi.mock('@/lib/admin', () => ({ getAccount: access.getAccount, getOrgAccess: access.getOrgAccess, isAdmin: access.isAdmin }));
 vi.mock('@/lib/orgs/membership', () => ({ isOrgMemberEmail: access.isOrgMemberEmail }));
-// Impersonation starts whose stop row exists: Exit or a switch in another tab (DAT-1799).
+// Impersonation starts whose stop row exists: Exit or a switch in another tab.
 const stoppedStarts = vi.hoisted(() => new Set<string>());
 vi.mock('@/lib/impersonation-stop', () => ({ impersonationStopped: async (token: { startId: string }) => stoppedStarts.has(token.startId) }));
 // Each email's profile id is its local part.
@@ -108,7 +108,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe('GET /api/notifications/stream after a pg_notify outage (DAT-1446)', () => {
+describe('GET /api/notifications/stream after a pg_notify outage', () => {
   it('re-sends the unread count', async () => {
     unread.read = () => 2;
     const s = await open();
@@ -137,7 +137,7 @@ describe('GET /api/notifications/stream after a pg_notify outage (DAT-1446)', ()
   });
 });
 
-describe('GET /api/notifications/stream: ordering and failed reads (DAT-1455)', () => {
+describe('GET /api/notifications/stream: ordering and failed reads', () => {
   it('sends the lower count when another client archives a notification', async () => {
     unread.read = () => 2;
     const s = await open();
@@ -270,7 +270,7 @@ describe('GET /api/notifications/stream access re-check', () => {
 
   it.each([
     ['the user no longer acts in that org (left, suspended, switched)', () => vi.mocked(resolveOrgId).mockResolvedValue('org-2')],
-    // resolveOrgId re-verifies a support session (DAT-1433) and throws once it ended or expired.
+    // resolveOrgId re-verifies a support session and throws once it ended or expired.
     ['the support session ended, or the check fails', () => vi.mocked(resolveOrgId).mockRejectedValue(new Error('no org'))],
   ])('ends the stream, unsubscribed, at the next ping once %s', async (_case, revoke) => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
@@ -302,7 +302,7 @@ describe('GET /api/notifications/stream access re-check', () => {
   });
 });
 
-describe('GET /api/notifications/stream: a recheck the database never answers (DAT-1896)', () => {
+describe('GET /api/notifications/stream: a recheck the database never answers', () => {
   const PING_MS = 30_000;
   const hang = () => vi.mocked(resolveOrgId).mockImplementation(() => new Promise(() => {}));
 
@@ -329,7 +329,7 @@ describe('GET /api/notifications/stream: a recheck the database never answers (D
     expect(await s.next()).toBeNull();
   });
 
-  it("has the server cancel the recheck's statements at its 10 s timeout, so a hung one gives its connection back (DAT-1875)", async () => {
+  it("has the server cancel the recheck's statements at its 10 s timeout, so a hung one gives its connection back", async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const s = await open();
     await s.next();
@@ -347,7 +347,7 @@ describe('GET /api/notifications/stream: a recheck the database never answers (D
   });
 });
 
-describe('GET /api/notifications/stream: access that ends without resolveOrgId noticing (DAT-1492)', () => {
+describe('GET /api/notifications/stream: access that ends without resolveOrgId noticing', () => {
   const PING_MS = 30_000;
   const impersonating = {
     id: 'target',
@@ -365,7 +365,7 @@ describe('GET /api/notifications/stream: access that ends without resolveOrgId n
     ['the account is deleted', MEMBER, false, () => access.getAccount.mockResolvedValue(null)],
     ["the sign-in policy no longer admits the member's email (its domain removed)", MEMBER, false, () => (signIn.allowedEmailDomains = ['acme.com'])],
     ["an impersonating admin is no longer an admin", impersonating, false, () => access.isAdmin.mockResolvedValue(false)],
-    ['the admin exits the impersonation in another tab (DAT-1799)', impersonating, false, () => stoppedStarts.add('start-1')],
+    ['the admin exits the impersonation in another tab', impersonating, false, () => stoppedStarts.add('start-1')],
     // Multi-tenant only: single-tenant, the deployment's org holds every profile.
     ['the impersonated member left the org (multi-tenant)', impersonating, true, () => access.isOrgMemberEmail.mockResolvedValue(false)],
   ])('ends the stream, unsubscribed, at the next ping once %s', async (_case, user, multiTenant, revoke) => {

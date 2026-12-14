@@ -16,8 +16,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('the Snowflake guard bypasses found in the DAT-1549 spikes', () => {
-  // Each of these passed the Snowflake guard before DAT-1621, yet runs a DELETE (or
+describe('the Snowflake guard bypasses found in the engine spikes', () => {
+  // Each of these passed the previous Snowflake guard, yet runs a DELETE (or
   // creates a table) on the engines listed. On other engines they are one
   // harmless statement, so only the dangerous dialects are asserted.
   const cases: { sql: string; dangerousOn: SqlDialect[] }[] = [
@@ -152,7 +152,7 @@ describe('valid read-only queries per dialect', () => {
   }
 });
 
-describe('Postgres SQL-from-string functions (DAT-2061)', () => {
+describe('Postgres SQL-from-string functions', () => {
   const refused: [string, string][] = [
     ['ts_stat', "SELECT * FROM ts_stat('select vector from documents')"],
     ['ts_stat', "SELECT * FROM ts_stat('select vector from documents', 'a')"],
@@ -248,7 +248,7 @@ describe('dialect-specific refusals', () => {
   }
 });
 
-describe('review findings on 94ec813e (#589, #590-#596, DAT-1573, DAT-1574)', () => {
+describe('review findings on 94ec813e (#589, #590-#596)', () => {
   const refused: [SqlDialect, string][] = [
     // A blocked keyword directly before ( is refused unless the dialect has a function of that name.
     ['duckdb', "EXPLAIN ANALYZE COPY(SELECT 1) TO 's3://b/out.csv'"],
@@ -702,7 +702,7 @@ describe("review findings on a966869e (#589): each engine's own whitespace", () 
   });
 });
 
-describe('ClickHouse typographic quotes (DAT-1585)', () => {
+describe('ClickHouse typographic quotes', () => {
   // ClickHouse's lexer reads ‘...’ as a string and “...” as a quoted name, closed
   // by the first ’ or ” with no escapes (Lexer.cpp, quotedStringWithUnicodeQuotes);
   // the plain quote inside them must not open a string that hides the call.
@@ -794,7 +794,7 @@ describe('backslashes whose meaning depends on a server setting', () => {
   });
 });
 
-describe('double-quoted strings in a table position (DAT-1579)', () => {
+describe('double-quoted strings in a table position', () => {
   // In BigQuery, Databricks and MySQL (without ANSI_QUOTES) "..." is a string, so
   // in a table position it is a string there, not a name; only DuckDB runs the
   // check today, so these turn it on to keep enabling it later safe.
@@ -838,7 +838,7 @@ describe('double-quoted strings in a table position (DAT-1579)', () => {
   });
 });
 
-describe('BigQuery backtick table names in a table position (DAT-1590)', () => {
+describe('BigQuery backtick table names in a table position', () => {
   // One backtick name can hold project.dataset.table, with dashes in the project
   // and a domain-scoped project's ':' (example.com:proj). Only DuckDB runs the
   // check today, so these turn it on for BigQuery to keep enabling it later safe.

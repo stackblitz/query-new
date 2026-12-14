@@ -51,7 +51,7 @@ describe.runIf(process.env.WAREHOUSE_LIMITS_DB_TESTS === '1')('warehouse limit u
     await db.execute(sql`ANALYZE app.claude_calls`);
     // The purged days' totals the month budget adds, two months of them as the
     // purge keeps: with only other suites' few rows in its statistics, a Seq
-    // Scan of the one page is the cheaper plan (DAT-1456).
+    // Scan of the one page is the cheaper plan.
     await db.execute(sql`
       INSERT INTO app.warehouse_query_daily_usage (org_id, day, query_count, duration_ms)
       SELECT o.id, current_date - 3 - g, 1, 1000
@@ -81,7 +81,7 @@ describe.runIf(process.env.WAREHOUSE_LIMITS_DB_TESTS === '1')('warehouse limit u
     expect(warehouseLimitVerdict({ warehouseQueriesPerHour: 26, warehouseQuerySecondsPerDay: 601, ...NO_MONTH }, usage)).toBeNull();
   });
 
-  // DAT-1425: run admission reads the same counts, through the org's stored config.
+  // Run admission reads the same counts, through the org's stored config.
   it('refuses a run at admission for an org at its hourly query cap, and admits the others', async () => {
     const { checkOrgRunLimits } = await import('@/lib/agent/org-run-limits');
     const [busy] = await db
@@ -115,7 +115,7 @@ describe.runIf(process.env.WAREHOUSE_LIMITS_DB_TESTS === '1')('warehouse limit u
     expect(plan).not.toContain('Seq Scan');
   });
 
-  // DAT-1426: the month before today is a range of the same (org_id, created_at) indexes, bounded both ends.
+  // The month before today is a range of the same (org_id, created_at) indexes, bounded both ends.
   it('reads the month before today as an index range of the one org, for both budgets', async () => {
     const monthStart = new Date(Date.now() - 2 * 86_400_000);
     const dayStart = new Date(Date.now() - 3_600_000);

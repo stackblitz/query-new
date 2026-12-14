@@ -44,7 +44,7 @@ import {
   type PgHostAccess,
 } from './postgres';
 
-// MotherDuck (DAT-1568, W.16) through its Postgres endpoint, with the pg driver.
+// MotherDuck (W.16) through its Postgres endpoint, with the pg driver.
 //
 // Why the endpoint and not the native DuckDB client (@duckdb/node-api): the
 // native client runs a local DuckDB inside our Node process, where

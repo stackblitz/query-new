@@ -93,7 +93,7 @@ describe('proxy', () => {
     expect(proxy(new NextRequest('https://q.example/marketing/x')).headers.get('location')).toBe('https://q.example/login');
   });
 
-  it('routes /signup as before single-tenant, and as a sign-in page multi-tenant (DAT-1371)', () => {
+  it('routes /signup as before single-tenant, and as a sign-in page multi-tenant', () => {
     const signedIn = () => new NextRequest('https://q.example/signup', { headers: { cookie: 'authjs.session-token=t' } });
     expect(proxy(new NextRequest('https://q.example/signup')).headers.get('location')).toBe('https://q.example/login');
     expect(proxy(signedIn()).headers.get('location')).toBeNull();
@@ -193,7 +193,7 @@ describe('proxy cross-site check', () => {
     expect(send(path, { ...SESSION, origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' }).status).toBe(200);
   });
 
-  // DAT-1941: only Slack's webhook is signed; the rest of /api/slack acts on the session.
+  // Only Slack's webhook is signed; the rest of /api/slack acts on the session.
   it.each(['/api/slack/channels', '/api/slack/status', '/api/slack/users', '/api/slack/webhook/x/y', '/api/slack/webhooks'])(
     'still checks %s, which is not the Slack webhook',
     async (path) => {
@@ -214,7 +214,7 @@ describe('proxy cross-site check', () => {
   });
 });
 
-describe('proxy support-request stamp (DAT-1433)', () => {
+describe('proxy support-request stamp', () => {
   // NextResponse.next({ request: { headers } }) hands the handler its headers through these.
   const stamped = (response: Response) => response.headers.get('x-middleware-request-x-query-support-request');
   const send = (path: string, method: string, headers: Record<string, string> = {}) =>
@@ -241,7 +241,7 @@ describe('proxy support-request stamp (DAT-1433)', () => {
   });
 });
 
-describe('proxy: MCP OAuth (DAT-2160)', () => {
+describe('proxy: MCP OAuth', () => {
   it.each(['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp', '/.well-known/oauth-authorization-server'])(
     'serves %s signed out',
     (path) => {

@@ -92,7 +92,7 @@ describe('resolveOrgId, multi-tenant', () => {
     expect(deploymentMember).toHaveBeenCalledWith('a@x.com');
   });
 
-  it('never falls back to SINGLE_ORG_ID for an account the policy does not admit (DAT-1371)', async () => {
+  it('never falls back to SINGLE_ORG_ID for an account the policy does not admit', async () => {
     deploymentMember.mockResolvedValue(false);
     results = [profile(null), []];
     await expect(resolveOrgId({ id: 'p-1' })).rejects.toBeInstanceOf(NoOrgError);
@@ -105,7 +105,7 @@ describe('resolveOrgId, multi-tenant', () => {
     expect(await resolveOrgId({ id: 'p-1' })).toBe(OTHER_ORG);
   });
 
-  it("answers 403, not 500, when it escapes a route handler (DAT-1437)", async () => {
+  it("answers 403, not 500, when it escapes a route handler", async () => {
     // What Next's route module does with an error a handler throws.
     const { AppRouteRouteModule } = await import('next/dist/server/route-modules/app-route/module');
     const handle = (AppRouteRouteModule.prototype as unknown as { handleHandlerError: (err: unknown, ...rest: unknown[]) => Response }).handleHandlerError;
@@ -153,7 +153,7 @@ describe('resolveOrgId, multi-tenant', () => {
   });
 });
 
-describe('resolveOrgId for a platform support session (DAT-1433)', () => {
+describe('resolveOrgId for a platform support session', () => {
   const token = { sessionId: 's-1', target: 'member@acme.com', actor: 'ops@example.com', orgId: OTHER_ORG, sid: 'sid-1', exp: Math.floor(Date.now() / 1000) + 600 };
   const supportUser = { id: 'p-1', actingOrgId: OTHER_ORG, supportSessionId: 's-1', supportToken: token, realEmail: 'Ops@Example.com' };
 

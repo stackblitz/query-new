@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ToolContext } from 'zidane';
 import { hangingSnowflakeConnection } from '@/lib/warehouse/__fixtures__/slow-query';
 
-// DAT-1645: an agent run's run_sql, from the zidane tool through the connector
+// An agent run's run_sql, from the zidane tool through the connector
 // and the adapter to a Snowflake statement that never finishes. A stopped run
 // (its signal: Stop, MAX_RUNTIME_MS, a deleted session) cancels the statement;
 // so does the query's own deadline. The query history write and the warehouse
@@ -47,7 +47,7 @@ function runSql() {
   return { map, fake, effects };
 }
 
-/** A failed call's text: it throws it (DAT-1670). Rejects if the call succeeded. */
+/** A failed call's text: it throws it. Rejects if the call succeeded. */
 function failure(call: Promise<unknown>): Promise<string> {
   return call.then(
     (out) => {
@@ -111,7 +111,7 @@ describe('run_sql in an agent run', () => {
   });
 });
 
-// DAT-1676: the catalog lookups, the same way: a SHOW or DESCRIBE that never
+// The catalog lookups, the same way: a SHOW or DESCRIBE that never
 // finishes is cancelled by the run's signal, or at the 'metadata' deadline.
 describe('catalog lookups in an agent run', () => {
   const lookups = [

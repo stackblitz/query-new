@@ -66,11 +66,11 @@ export interface MessageMetadata {
   dashboard_drilldown_source?: DashboardDrilldownSource;
   /** The run's tool steps (sub-agent steps nested), so history renders like the live stream. */
   toolActivities?: ToolActivity[];
-  /** On a user message: the connections picked in the composer's Sources (DAT-1667), so its queued run is limited to them too. Absent: every one. */
+  /** On a user message: the connections picked in the composer's Sources, so its queued run is limited to them too. Absent: every one. */
   connection_ids?: string[];
   /** On the user message that starts a certification review run (restores review mode for a queued run). */
   certification_review?: boolean;
-  /** On the user message that asks query to draft a paper made from a chat (DAT-1962): its run replays the whole history, the conversation it drafts from. */
+  /** On the user message that asks query to draft a paper made from a chat: its run replays the whole history, the conversation it drafts from. */
   paper_draft?: boolean;
   /** On a user message whose content is model input (a comment's @query run): the readable text the chat shows instead. */
   display_text?: string;
@@ -88,14 +88,14 @@ export interface MessageMetadata {
   pending_questions?: PendingQuestions;
   /**
    * On an agent's reply: the connection its run's SQL ran on, which its Download CSV posts (W.8).
-   * null when it ran on two or more (DAT-1679). Absent on replies from before #657.
+   * null when it ran on two or more. Absent on replies from before #657.
    */
   connection_id?: string | null;
-  /** With connection_id null: each statement the reply shows and the connection it ran on, which its Download CSV posts (DAT-1679). */
+  /** With connection_id null: each statement the reply shows and the connection it ran on, which its Download CSV posts. */
   statement_connections?: StatementConnection[];
-  /** With connection_id null: each connection the run's SQL ran on and how many statements, for the answer's Sources line (DAT-1561). */
+  /** With connection_id null: each connection the run's SQL ran on and how many statements, for the answer's Sources line. */
   query_sources?: QuerySource[];
-  /** On a chat monitor's messages (DAT-2077): the slot's marker (the run's user message) or its report (the reply). */
+  /** On a chat monitor's messages: the slot's marker (the run's user message) or its report (the reply). */
   monitor?: { monitor_id: string; slot_number: number; kind: 'marker' | 'report' };
 }
 
@@ -105,7 +105,7 @@ export interface StatementConnection {
   connection: string;
 }
 
-/** A connection an answer's SQL ran on and how many distinct statements ran there (DAT-1561). */
+/** A connection an answer's SQL ran on and how many distinct statements ran there. */
 export interface QuerySource {
   connection: string;
   queries: number;
@@ -495,7 +495,7 @@ export interface Workflow {
   created_at: string;
   updated_at: string;
   role?: 'owner' | 'editor' | 'viewer'; // viewer = public access
-  /** In the caller's My Apps by bookmark (DAT-1669); never their own. */
+  /** In the caller's My Apps by bookmark; never their own. */
   is_bookmarked?: boolean;
 }
 
@@ -619,15 +619,15 @@ export interface DashboardWidget {
   created_at: string;
   updated_at: string;
   /**
-   * When a refresh last wrote the shared rows, even identical ones; null: none since the column was added (DAT-1891).
+   * When a refresh last wrote the shared rows, even identical ones; null: none since the column was added.
    * GET /api/dashboards/[id] only; absent from a build older than it.
    */
   data_updated_at?: string | null;
   /** Client-only: this widget failed in the viewer's private filtered refresh, so it shows shared data. */
   refresh_error?: string;
-  /** Client-only: the last refresh's partial_error, so part of the widget (a grain, the aggregate) shows its previous data (DAT-1765). */
+  /** Client-only: the last refresh's partial_error, so part of the widget (a grain, the aggregate) shows its previous data. */
   partial_error?: string;
-  /** Client-only: the last shared refresh's error for this widget, which kept its previous data (DAT-1784). */
+  /** Client-only: the last shared refresh's error for this widget, which kept its previous data. */
   stale_error?: string;
   /** Signed-out copy only, which has no query: whether the widget has one (toPublicDashboardWidget). A granular chart also flags each grain. */
   has_query?: boolean;

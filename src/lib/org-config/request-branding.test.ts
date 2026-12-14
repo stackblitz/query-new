@@ -55,7 +55,7 @@ describe('requestBrandingOrg', () => {
     expect(await requestBrandingOrg()).toEqual({ orgId: SINGLE_ORG_ID, noOrg: false });
   });
 
-  it("marks an account in no org (DAT-1371), drawn with the deployment's branding like a visitor", async () => {
+  it("marks an account in no org, drawn with the deployment's branding like a visitor", async () => {
     resolveOrgId.mockRejectedValue(new NoOrgError());
     expect(await requestBrandingOrg()).toEqual({ orgId: SINGLE_ORG_ID, noOrg: true });
   });

@@ -382,7 +382,7 @@ describe('starter questions', () => {
   });
 });
 
-describe('another engine than Snowflake (DAT-1720)', () => {
+describe('another engine than Snowflake', () => {
   const table = (schema: string, name: string, extra: Partial<MetadataTable> = {}): MetadataTable => ({
     schema,
     name,

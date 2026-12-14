@@ -17,7 +17,7 @@ vi.mock('@/lib/orgs/platform', async (importOriginal) => {
 
 /**
  * A save of org.yaml that drops a connection saved SQL still runs on is
- * refused, naming how much names it (DAT-1673), against a real, migrated
+ * refused, naming how much names it, against a real, migrated
  * Postgres through the real routes and store: the org.yaml import, a version
  * restore and a Config files save, for an org on the SNOWFLAKE_* env fallback
  * (saved SQL on "warehouse") and for a deleted or renamed connection. Only the
@@ -114,7 +114,7 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
   }
 
   /**
-   * Stores a version as no save through the store can since DAT-1782: an evals.yaml case on a connection its
+   * Stores a version as no save through the store can now: an evals.yaml case on a connection its
    * org.yaml lacks, as a pack sync (which only warns) or an older build stored it. Returns its version.
    */
   async function storeUnchecked(orgId: string, files: { orgYaml: string; evalsYaml: string }): Promise<number> {
@@ -150,7 +150,7 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
 
     const refused = await putImport(orgId, orgYaml('finance'));
     expect(refused.status).toBe(400);
-    // The SQL with no connection counts too: the save moves the default, so it pins that SQL to "warehouse" first (DAT-1687).
+    // The SQL with no connection counts too: the save moves the default, so it pins that SQL to "warehouse" first.
     expect(refused.body.issues).toEqual([
       expect.objectContaining({ path: 'connections', message: refusal('warehouse', '3 chat artifacts, 2 dashboard widgets, 1 scheduled query and 2 workflow apps', LEGACY_NOTE) }),
     ]);
@@ -187,7 +187,7 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
     expect(await latestVersion(orgId)).toBe(v2);
   });
 
-  it('refuses dropping the default that saved SQL with no connection runs on, which the save would pin to it (DAT-1687)', async () => {
+  it('refuses dropping the default that saved SQL with no connection runs on, which the save would pin to it', async () => {
     const orgId = await newOrg(orgYaml('finance', 'app_db'));
     await saveSql(orgId, { artifacts: [null] });
     const v1 = (await latestVersion(orgId))!;
@@ -209,7 +209,7 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
     expect(await unset()).toEqual([{ connectionId: null }]);
   });
 
-  it("doesn't lock saved SQL with no connection when the live check's edit keeps the outgoing default (DAT-1687)", async () => {
+  it("doesn't lock saved SQL with no connection when the live check's edit keeps the outgoing default", async () => {
     const orgId = await newOrg(orgYaml('finance', 'app_db', 'old'));
     await saveSql(orgId, { artifacts: [null], scheduled: ['old'] });
     const v1 = (await latestVersion(orgId))!;
@@ -227,7 +227,7 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
     expect(result).toEqual({ version: v1, issues: [expect.objectContaining({ path: 'connections', message: refusal('old', '1 scheduled query') })] });
   });
 
-  it('refuses dropping a connection an eval case runs its reference SQL on, naming the case, and saves once it runs elsewhere (DAT-1722)', async () => {
+  it('refuses dropping a connection an eval case runs its reference SQL on, naming the case, and saves once it runs elsewhere', async () => {
     const orgId = await newOrg(orgYaml('warehouse', 'app'));
     const evals = (on: string) =>
       `cases:\n  - id: seats\n    question: Seats?\n    expect:\n      kpis:\n        - { name: Seats, column: SEATS, referenceSql: "SELECT 1 AS seats", connection: ${on} }\n`;
@@ -246,7 +246,7 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
     expect((await saveOrgConfigFile(orgId, { file: 'org.yaml', content: orgYaml('warehouse'), expectedVersion: v2, actor: ACTOR })).kind).toBe('saved');
   });
 
-  it('refuses an import or a restore of an evals.yaml case on a connection org.yaml lacks or has disabled, naming both (DAT-1782)', async () => {
+  it('refuses an import or a restore of an evals.yaml case on a connection org.yaml lacks or has disabled, naming both', async () => {
     const orgId = await newOrg(orgYaml('warehouse'));
     const v1 = (await latestVersion(orgId))!;
     const evals = (on: string) =>
@@ -265,7 +265,7 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
     expect(await put({ orgYaml: withDisabledApp, evalsYaml: evals('app') })).toEqual({ status: 400, body: { error: 'Invalid org config', issues: [disabled] } });
     expect(await latestVersion(orgId)).toBe(v1);
 
-    // A version an older build saved that way (before DAT-1776 the import didn't check, and previews share the database).
+    // A version an older build saved that way (the import once didn't check, and previews share the database).
     const [{ next }] = (await db.execute<{ next: number }>(sql`SELECT COALESCE(MAX(version), 0) + 1 AS next FROM app.org_config_versions`)).rows;
     const { ORG_CONFIG_SCHEMA_VERSION } = await import('./schema');
     await db.insert(orgConfigVersions).values({ orgId, version: next, orgYaml: withDisabledApp, evalsYaml: evals('app'), schemaVersion: ORG_CONFIG_SCHEMA_VERSION, createdBy: ACTOR });
@@ -282,7 +282,7 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
     expect((await put({ orgYaml: withDisabledApp, evalsYaml: evals('warehouse') })).status).toBe(200);
   });
 
-  it("refuses dropping a PostgreSQL connection a case's PostgreSQL-only reference SQL runs on once, naming the case, not over its SQL (DAT-1722, DAT-1721)", async () => {
+  it("refuses dropping a PostgreSQL connection a case's PostgreSQL-only reference SQL runs on once, naming the case, not over its SQL", async () => {
     const withApp = `${orgYaml('warehouse')}  app:\n    type: postgres\n    label: app\n    description: The app tables.\n    host: db.example.com\n    port: 5432\n    database: app\n    user: reader\n    schemas: [public]\n    ssl: { mode: verify-full }\n    auth: { mode: password, secretRef: secret:SAVED_SQL_GUARD_PG }\n`;
     const orgId = await newOrg(withApp);
     // One SELECT in PostgreSQL's dialect only ($x$ quotes the semicolon): checked as Snowflake SQL once "app" is gone, it would be refused too.
@@ -299,10 +299,10 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
     expect(await latestVersion(orgId)).toBe(v1);
   });
 
-  it('refuses adding a connection that makes a stored case fail its reference SQL check, naming the case, and adds it once the case is fixed (DAT-1803)', async () => {
+  it('refuses adding a connection that makes a stored case fail its reference SQL check, naming the case, and adds it once the case is fixed', async () => {
     const orgId = await newOrg(orgYaml('warehouse'));
     // One SELECT where a backslash escapes a quote (Snowflake); in PostgreSQL the string ends at it, and a DELETE follows.
-    // Stored while "app_db" doesn't exist (by a pack sync, or a build from before DAT-1782), it is checked in no particular dialect.
+    // Stored while "app_db" doesn't exist (by a pack sync, or an older build), it is checked in no particular dialect.
     const evals = (sql: string) =>
       `cases:\n  - id: seats\n    question: Seats?\n    expect:\n      kpis:\n        - { name: Seats, column: SEATS, referenceSql: ${JSON.stringify(sql)}, connection: app_db }\n`;
     const v1 = await storeUnchecked(orgId, { orgYaml: orgYaml('warehouse'), evalsYaml: evals("SELECT 'x\\'; DELETE FROM t; --' AS seats") });
@@ -332,7 +332,7 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
     expect((await saveOrgConfigFile(orgId, { file: 'knowledge.md', content: 'Seats are billed monthly.', expectedVersion: (await latestVersion(orgId))!, actor: ACTOR })).kind).toBe('saved');
   });
 
-  it('reports an import that disables a connection an eval case runs on and adds one that breaks another case together (DAT-1777, DAT-1803)', async () => {
+  it('reports an import that disables a connection an eval case runs on and adds one that breaks another case together', async () => {
     const orgId = await newOrg(orgYaml('main', 'app'));
     const evals =
       'cases:\n  - id: seats\n    question: Seats?\n    expect:\n      kpis:\n        - { name: Seats, column: SEATS, referenceSql: "SELECT 1 AS seats", connection: app }\n' +
@@ -369,7 +369,7 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
     expect((await saveOrgConfigFile(orgId, { file: 'org.yaml', content: orgYaml('warehouse'), expectedVersion: v1, actor: ACTOR })).kind).toBe('saved');
   });
 
-  it('refuses moving a connection saved SQL runs on to another engine (DAT-1678)', async () => {
+  it('refuses moving a connection saved SQL runs on to another engine', async () => {
     const orgId = await newOrg(orgYaml('main', 'reports'));
     await saveSql(orgId, { artifacts: ['reports'] });
     const v1 = await latestVersion(orgId);
@@ -397,7 +397,7 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
   const retypedRefusal = (id: string, list: string) =>
     `Saved SQL written for Snowflake runs on connection "${id}", which this org.yaml makes PostgreSQL: ${list}. Keep "${id}" a Snowflake connection and add the PostgreSQL database under another id, or delete what uses it first.`;
 
-  // Same id, another engine: the save pins unset SQL to the default first, so the retype guard counts it (DAT-1687).
+  // Same id, another engine: the save pins unset SQL to the default first, so the retype guard counts it.
   it('refuses an import or a Config files save that retypes the default saved SQL with no connection runs on', async () => {
     const orgId = await newOrg(orgYaml('finance', 'app'));
     await saveSql(orgId, { artifacts: [null, 'app'], widgets: [null], scheduled: [null] });
@@ -457,8 +457,8 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
     expect(await db.select({ connectionId: dashboardWidgets.connectionId }).from(dashboardWidgets).innerJoin(dashboards, eq(dashboardWidgets.dashboardId, dashboards.id)).where(eq(dashboards.orgId, orgId))).toEqual([{ connectionId: null }, { connectionId: null }]);
   });
 
-  // The save pins eval KPIs with no connection to the outgoing Snowflake default first (DAT-1778), so the retype guard names their cases (DAT-1722).
-  it('names the eval cases with no connection a retype of the default pins, in the live check as in the save (DAT-1783)', async () => {
+  // The save pins eval KPIs with no connection to the outgoing Snowflake default first, so the retype guard names their cases.
+  it('names the eval cases with no connection a retype of the default pins, in the live check as in the save', async () => {
     const orgId = await newOrg(orgYaml('finance', 'app'));
     const evals =
       'cases:\n  - id: seats\n    question: Seats?\n    expect:\n      kpis:\n        - { name: Seats, column: SEATS, referenceSql: "SELECT 1 AS seats" }\n' +
@@ -497,7 +497,7 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
     expect(await latestVersion(orgId)).toBe(before);
   });
 
-  // The delete pins unset SQL to "warehouse" first, so a Postgres "warehouse" can't be added after it and take that SQL (DAT-1687).
+  // The delete pins unset SQL to "warehouse" first, so a Postgres "warehouse" can't be added after it and take that SQL.
   it("refuses deleting a tenant's last connection, a Snowflake default named warehouse, that saved SQL with no connection runs on", async () => {
     const orgId = await newOrg(orgYaml('warehouse'));
     await saveSql(orgId, { artifacts: [null] });
@@ -531,7 +531,7 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
     expect(await unset()).toEqual([{ connectionId: null }]);
   });
 
-  // As the one-time pin leaves a tenant with no connection (DAT-1739): its unset SQL names "warehouse", which isn't stored.
+  // As the one-time pin leaves a tenant with no connection: its unset SQL names "warehouse", which isn't stored.
   it('refuses adding "warehouse" as another engine while saved SQL names it and no connection has that id', async () => {
     for (const before of [undefined, orgYaml(), orgYaml('finance')]) {
       const orgId = await newOrg(before);
@@ -613,8 +613,8 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
     expect(await latestVersion(orgId)).toBe(v1);
   });
 
-  // A disabled connection's saved SQL and eval cases fail until it is re-enabled (DAT-1777).
-  it('refuses disabling a connection saved SQL or an eval case runs on from Settings → Databases, listing both, and disables it once nothing does (DAT-1777)', async () => {
+  // A disabled connection's saved SQL and eval cases fail until it is re-enabled.
+  it('refuses disabling a connection saved SQL or an eval case runs on from Settings → Databases, listing both, and disables it once nothing does', async () => {
     const orgId = await newOrg(orgYaml('main', 'app'));
     const evals = (on: string) =>
       `cases:\n  - id: seats\n    question: Seats?\n    expect:\n      kpis:\n        - { name: Seats, column: SEATS, referenceSql: "SELECT 1 AS seats", connection: ${on} }\n`;
@@ -646,7 +646,7 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
     expect((await disable((await latestVersion(orgId))!)).status).toBe(200);
   });
 
-  it('refuses a save that moves the default off a connection and disables it, while saved SQL with no connection would be pinned there (DAT-1777, DAT-1687)', async () => {
+  it('refuses a save that moves the default off a connection and disables it, while saved SQL with no connection would be pinned there', async () => {
     const orgId = await newOrg(orgYaml('finance', 'app'));
     await saveSql(orgId, { artifacts: [null] });
     const v1 = (await latestVersion(orgId))!;

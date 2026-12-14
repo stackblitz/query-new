@@ -14,7 +14,7 @@ import { marts } from './catalog';
 import { hasSnowflakeConnection, promptDialect } from './dialect';
 import { financialCube, hasCubes } from './semantic';
 
-// The SQL the prompts teach follows the default connection's dialect (DAT-1274).
+// The SQL the prompts teach follows the default connection's dialect.
 // A Snowflake org's prompts are pinned byte for byte by golden.test.ts; these
 // cover the same pack with another engine as its default: here the neutral
 // Example Co fixture pack.
@@ -103,7 +103,7 @@ describe('prompt dialect', () => {
     auth: { mode: service-account-json, secretRef: secret:BQ }
 `,
     });
-    // check_data_availability included: it runs on any engine's default (DAT-1690).
+    // check_data_availability included: it runs on any engine's default.
     const connectors = ALL_CONNECTOR_TYPES;
     const chat = analyticsSystemPrompt(bigquery, connectors);
     for (const [mode, text] of Object.entries({ chat, certification: certificationReviewSystemPrompt(bigquery, connectors), builder: builderSystemPrompt(bigquery) })) {
@@ -116,7 +116,7 @@ describe('prompt dialect', () => {
     expect(chat).not.toContain('## Connections');
   });
 
-  it("names the default's engine in the scope check and its freshness off Snowflake, and keeps Snowflake's text on Snowflake (DAT-1690)", () => {
+  it("names the default's engine in the scope check and its freshness off Snowflake, and keeps Snowflake's text on Snowflake", () => {
     const freshness = 'A matched table with a date or timestamp column also carries `freshness`';
     for (const mode of ['chat', 'dashboard'] as const) {
       const postgres = prompts(postgresPack)[mode];
@@ -144,7 +144,7 @@ describe('prompt dialect', () => {
     expect(chat).toContain('a semantic view is queried through `SELECT * FROM SEMANTIC_VIEW(...)`');
     expect(chat).toContain('- **run_sql**: Execute SQL queries on the connection it names (see "Connections").');
     for (const mode of ['dashboard', 'certification', 'builder'] as const) expect(prompts(postgresWithSnowflake)[mode], mode).toContain('## Connections');
-    // Widgets and app queries are saved on the connection their tool names (DAT-1688): no prompt keeps them on the default.
+    // Widgets and app queries are saved on the connection their tool names: no prompt keeps them on the default.
     for (const mode of ['chat', 'dashboard', 'certification', 'builder'] as const) {
       expect(prompts(postgresWithSnowflake)[mode], mode).not.toMatch(/runs? on the default connection|save only SQL you ran there|build widgets only from SQL/);
     }
@@ -154,7 +154,7 @@ describe('prompt dialect', () => {
     for (const text of Object.values(prompts(snowflakePack))) expect(text).not.toMatch(/## Connections|## SQL Dialect/);
   });
 
-  it("describes each connection's own answer surface, calendar table and join keys, and none for the default (DAT-1952)", () => {
+  it("describes each connection's own answer surface, calendar table and join keys, and none for the default", () => {
     const catalog = `    answerCatalog:
       answerSurface: { database: ANALYTICS, schemas: [CORE, FINANCE] }
       calendarTable: ANALYTICS.CORE.DIM_DATES
@@ -189,10 +189,10 @@ describe('prompt dialect', () => {
   });
 });
 
-// The lines #636 rewrote, left out of W.2's first PR (DAT-1648): the dashboard
+// The lines #636 rewrote, left out of W.2's first PR: the dashboard
 // prompt's names for the widget SQL's engine, and the tool text, which W.9's
 // per-connection descriptions now carry.
-describe('the remaining Snowflake text, with another default (DAT-1648)', () => {
+describe('the remaining Snowflake text, with another default', () => {
   // check_data_availability is off without a Snowflake default (its health), as in the BigQuery case above.
   const connectors = new Set([...ALL_CONNECTOR_TYPES].filter((c) => c !== 'scoping'));
   const allTools = () => [
@@ -244,12 +244,12 @@ describe('the remaining Snowflake text, with another default (DAT-1648)', () => 
     expect(byName.get_metrics_docs.description).toContain('ALL metrics — revenue (ARR, MRR)');
   });
 
-  // With two or more, a widget's or app query's SQL is saved on the connection its call names (DAT-1688): the tool text,
-  // written once per run, names no engine, whatever the default's (DAT-1811).
+  // With two or more, a widget's or app query's SQL is saved on the connection its call names: the tool text,
+  // written once per run, names no engine, whatever the default's.
   const snowflakeDefault = pack(PACK_ORG.replace(WAREHOUSE_SECTION, `connections:\n${SNOWFLAKE_TOO.replace('    label: Finance\n', '    label: Finance\n    default: true\n')}${POSTGRES.replace('connections:\n', '').replace('    default: true\n', '    description: The app database.\n')}`));
   const SAVED_SQL_TOOLS = ['add_dashboard_widget', 'update_dashboard_widget', 'validate_dashboard_widgets', 'save_app_query'];
 
-  it('names no engine and teaches no one engine\'s SQL in the widget and app tools with Snowflake and Postgres, whichever is the default (DAT-1811)', () => {
+  it('names no engine and teaches no one engine\'s SQL in the widget and app tools with Snowflake and Postgres, whichever is the default', () => {
     expect(runConnectionList(snowflakeDefault.org).map((c) => [c.id, c.default])).toEqual([['finance', true], ['app_db', false]]);
     const withoutConnection = (tool: ReturnType<typeof toolsFor>[number]) => {
       const { connection: _connection, ...properties } = tool.input_schema.properties as Record<string, unknown>;
@@ -281,7 +281,7 @@ describe('the remaining Snowflake text, with another default (DAT-1648)', () => 
     for (const name of [...SAVED_SQL_TOOLS, 'get_metrics_docs']) {
       expect(JSON.stringify(byName[name]), name).not.toMatch(/snowflake|TO_DATE\(|DATEADD/i);
     }
-    // Each widget runs on its own connection (DAT-1688); one the run doesn't have is skipped.
+    // Each widget runs on its own connection; one the run doesn't have is skipped.
     expect(byName.validate_dashboard_widgets.description).toMatch(/^Run every widget's SQL query on the connection it runs on using the dashboard's current filter values and report which widgets return data, which are empty, and which errored\. A widget on a connection that isn't one of this run's \(disabled or removed\) is skipped, not run\.\n/);
     // The metrics doc's tables may be on either connection: it names no engine.
     expect(byName.get_metrics_docs.description).toContain('It includes the correct tables, ready-to-run SQL');
@@ -291,13 +291,13 @@ describe('the remaining Snowflake text, with another default (DAT-1648)', () => 
   it('leaves every tool text as it is with a Snowflake default alone, and the metrics doc beside another engine', () => {
     const statics = Object.fromEntries(withMetricsDocsDescription(allTools(), snowflakePack).map((t) => [t.name, t]));
     for (const tool of toolsFor(snowflakePack)) expect(tool, tool.name).toEqual(statics[tool.name]);
-    // Beside another engine the widget and app tools name none (above, DAT-1811).
+    // Beside another engine the widget and app tools name none (above).
     const withPostgres = Object.fromEntries(toolsFor(snowflakeDefault).map((t) => [t.name, t]));
     expect(withPostgres.get_metrics_docs).toEqual(statics.get_metrics_docs);
   });
 });
 
-describe('where the prompts start, by the engine (DAT-1720)', () => {
+describe('where the prompts start, by the engine', () => {
   const MYSQL = POSTGRES.replace('type: postgres', 'type: mysql').replace('    database: app\n', '    databases: [shop, reporting]\n').replace('    schemas: [public]\n', '');
   const surface = (org: string) => org.replace(/^ {2}answerSurface:\n(?: {4}.*\n)+/m, '  answerSurface:\n    database: shop\n    schemas: [reporting]\n');
 

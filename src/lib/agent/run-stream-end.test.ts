@@ -3,7 +3,7 @@ import type { SQL } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * endRunStream's statement (DAT-1475): `error` then `done` at the run's next
+ * endRunStream's statement: `error` then `done` at the run's next
  * seqs, NOTIFYed in the same statement, and nothing when the run already has a
  * `done`. Run against Postgres in run-cancel.db.test.ts.
  */

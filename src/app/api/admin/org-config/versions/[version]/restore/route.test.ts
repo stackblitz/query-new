@@ -10,7 +10,7 @@ import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 vi.mock('@/lib/db/ensure-profile', () => ({
   ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })),
 }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -127,7 +127,7 @@ describe('POST /api/admin/org-config/versions/[version]/restore', () => {
     expect(recordAuditEventBestEffort).toHaveBeenCalledWith(expect.objectContaining({ action: 'org_config.rollback', metadata: expect.objectContaining({ restoredVersion: expect.any(Number) }) }));
   });
 
-  it("answers 400 with the issues when the save's own checks refuse the restored files (DAT-1617)", async () => {
+  it("answers 400 with the issues when the save's own checks refuse the restored files", async () => {
     // A version saved before the host policy: checkRestore's strict validation passes, the save refuses.
     const issue = { file: 'org.yaml' as const, path: 'llm.baseUrl', line: 3, message: 'llm.baseUrl resolves to a private address (10.0.0.5), which this org may not use' };
     vi.mocked(store.saveOrgConfigIfLatest).mockRejectedValue(new OrgConfigError([issue]));

@@ -11,7 +11,7 @@ import { postgresAdapter, PostgresSettingsSchema } from './adapters/postgres';
 import { redshiftAdapter, RedshiftSettingsSchema } from './adapters/redshift';
 import type { ConnectionTestResult, WarehouseAdapter } from './types';
 
-// DAT-1572: every adapter's connect and test, through the real drivers, with
+// Every adapter's connect and test, through the real drivers, with
 // DNS answered here and sockets stubbed: a refused host never opens one.
 
 const TENANT = '00000000-0000-0000-0000-0000000000b2';
@@ -36,7 +36,7 @@ const ENGINES: Engine[] = [
     settings: (host, port = 5432) =>
       PostgresSettingsSchema.parse({ host, port, database: 'app', user: 'u', schemas: ['marts'], ssl: { mode: 'disable' }, auth: { mode: 'password', secretRef: 'secret:PG_PASSWORD' } }),
     secrets: { password: 'pw-never-shown' },
-    // A socket directory such as /var/run/postgresql is a path, which the settings refuse (DAT-1634).
+    // A socket directory such as /var/run/postgresql is a path, which the settings refuse.
     literals: ['2130706433', '0x7f.1', '0177.0.0.1', '169.254.169.254', '::ffff:169.254.169.254', '::1'],
   },
   {
@@ -229,7 +229,7 @@ describe('DNS rebinding: public when checked, loopback when connecting', () => {
     expect(accepted).toBe(before);
   });
 
-  // DAT-1719: the check before each request passes, then the request's own socket lookup gets loopback.
+  // The check before each request passes, then the request's own socket lookup gets loopback.
   it('databricks refuses at connect time', async () => {
     let answers = 0;
     // connect()'s check, then the query request's check: public. Its socket's lookup: loopback.
@@ -242,7 +242,7 @@ describe('DNS rebinding: public when checked, loopback when connecting', () => {
     expect(accepted).toBe(before);
   });
 
-  // DAT-1712: /api/health's ping goes through the same checked, pinned fetch.
+  // /api/health's ping goes through the same checked, pinned fetch.
   it('databricks ping refuses a host whose socket lookup changed', async () => {
     let answers = 0;
     const asked = answerDns({ 'rebind.example.com': () => (answers++ < 2 ? '203.0.113.10' : '127.0.0.1') });

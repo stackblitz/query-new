@@ -137,7 +137,7 @@ describe('PATCH /api/sessions/[id]/plan', () => {
     expect(steerPlanRevision).toHaveBeenCalledWith('s1', 'org-a', 'u1', null, expect.stringContaining('The user revised the plan: Purpose is now: New.'));
   });
 
-  it('steers an impersonating admin edit as theirs, so only a run they started takes it (DAT-1975)', async () => {
+  it('steers an impersonating admin edit as theirs, so only a run they started takes it', async () => {
     const { getAuthenticatedUser } = await import('@/lib/db/helpers');
     vi.mocked(getAuthenticatedUser).mockResolvedValueOnce({ id: 'u1', email: 'u1@example.com', isImpersonating: true, realUserId: 'admin-1' } as never);
     getSessionAccess.mockResolvedValue(access({ canView: true, role: 'editor' }));

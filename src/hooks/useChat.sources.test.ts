@@ -4,7 +4,7 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { resetOrgConnectionsCache, type OrgConnectionInfo } from '@/hooks/useOrgConnections';
 
 /**
- * useChat's Sources (DAT-1956) over a fake /api/chat, /api/connections and
+ * useChat's Sources over a fake /api/chat, /api/connections and
  * /api/sessions?id=: the session's picks go with each message as
  * `connectionIds`, as the picker shows them, and a loaded session takes them
  * back from its last user message. Streams stay pending until unmount.
@@ -78,7 +78,7 @@ describe('useChat Sources', () => {
     expect(chatBodies.map((b) => b.connectionIds)).toEqual([['finance'], ['finance']]);
   });
 
-  // A dashboard chat's first message, handed off from the home page (DAT-1992).
+  // A dashboard chat's first message, handed off from the home page.
   it("sends a message's own connectionIds over the session's picks", async () => {
     const { result } = renderHook(() => useChat({ dashboardId: 'd1' }));
     await act(() => result.current.sendMessage('Build a churn dashboard', undefined, undefined, { connectionIds: ['finance'] }));

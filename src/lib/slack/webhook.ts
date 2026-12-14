@@ -36,7 +36,7 @@ const NO_ORG_SECRET = crypto.randomBytes(32).toString('hex');
 
 /**
  * The one answer for a bad signature, an id that names no org, and an org
- * without Slack (DAT-1941): a different one for either of the last two told
+ * without Slack: a different one for either of the last two told
  * a caller which org ids exist.
  */
 function refused(): NextResponse {
@@ -106,7 +106,7 @@ export async function handleSlackWebhook(request: Request, orgId: string): Promi
           (event.user_team !== undefined && event.user_team !== teamId)) {
         return NextResponse.json({ ok: true });
       }
-      // Each event starts one run (DAT-1941). Slack sends an event again
+      // Each event starts one run. Slack sends an event again
       // (X-Slack-Retry-Num) when our answer was slow or failed, and a captured
       // signed request can be replayed within MAX_AGE_SECONDS; both carry the
       // same event_id, which only the first delivery claims, on any replica.

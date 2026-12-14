@@ -13,9 +13,9 @@ export interface OrgConnectionInfo {
   engine: string;
   /** The org's default connection, which SQL recording no connection runs on. */
   default?: boolean;
-  /** sql-formatter's name for the connection's dialect (DAT-1955). */
+  /** sql-formatter's name for the connection's dialect. */
   formatter?: FormatterLanguage;
-  /** What the admin says it holds, shown in the composer's Sources picker (DAT-1956). */
+  /** What the admin says it holds, shown in the composer's Sources picker. */
   description?: string;
 }
 

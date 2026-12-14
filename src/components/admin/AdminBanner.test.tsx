@@ -45,7 +45,7 @@ afterEach(() => {
 });
 
 describe('AdminBanner', () => {
-  it("names a platform admin's support session and ends it on its org's route (DAT-1433)", async () => {
+  it("names a platform admin's support session and ends it on its org's route", async () => {
     localStorage.setItem('queued-prompt', 'DUMMY-A-question');
     let atNavigation: string | null | undefined;
     let href = 'http://localhost/';
@@ -61,7 +61,7 @@ describe('AdminBanner', () => {
     expect(fetchMock).toHaveBeenCalledWith(`/api/platform/orgs/${ORG}/support-session`, { method: 'DELETE' });
   });
 
-  it("says the org ended the session, by whom and why, and leaves it on its org's route (DAT-1482)", async () => {
+  it("says the org ended the session, by whom and why, and leaves it on its org's route", async () => {
     const location = { ...window.location, href: 'http://localhost/' };
     vi.stubGlobal('location', location);
     const ORG = '00000000-0000-4000-8000-0000000000a1';
@@ -85,7 +85,7 @@ describe('AdminBanner', () => {
     ['member-removed', 'member@acme.com was removed from the organization'],
     ['account-deleted', 'member@acme.com deleted their account'],
     ['account-disabled', "member@acme.com's account was disabled"],
-  ])("says why a session stopped server-side (%s, DAT-1489), and leaves it on its org's route", async (why, says) => {
+  ])("says why a session stopped server-side (%s), and leaves it on its org's route", async (why, says) => {
     const location = { ...window.location, href: 'http://localhost/' };
     vi.stubGlobal('location', location);
     const ORG = '00000000-0000-4000-8000-0000000000a1';
@@ -97,7 +97,7 @@ describe('AdminBanner', () => {
     expect(fetchMock).toHaveBeenCalledWith(`/api/platform/orgs/${ORG}/support-session`, { method: 'DELETE' });
   });
 
-  it('keeps the banner through a failed check and follows the next good one (DAT-1820)', async () => {
+  it('keeps the banner through a failed check and follows the next good one', async () => {
     const answers = [
       new Response(JSON.stringify({ isAdmin: true, impersonating: 'someone@acme.com' }), { status: 200 }),
       new Response(JSON.stringify({ error: 'Impersonation status unavailable' }), { status: 503 }),
@@ -108,7 +108,7 @@ describe('AdminBanner', () => {
     const addListener = vi.spyOn(window, 'addEventListener');
     render(<AdminBanner />);
     await screen.findByText('someone@acme.com');
-    // The banner commits before its polling effect runs: a focus fired in between reaches no listener (DAT-1892).
+    // The banner commits before its polling effect runs: a focus fired in between reaches no listener.
     await waitFor(() => expect(addListener).toHaveBeenCalledWith('focus', expect.any(Function)));
     fireEvent.focus(window);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
@@ -121,7 +121,7 @@ describe('AdminBanner', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
-  it('keeps checking after a failed first check and shows the banner once it answers (DAT-1820)', async () => {
+  it('keeps checking after a failed first check and shows the banner once it answers', async () => {
     const answers = [
       new Response(JSON.stringify({ error: 'Impersonation status unavailable' }), { status: 503 }),
       new Response(JSON.stringify({ isAdmin: true, impersonating: 'someone@acme.com' }), { status: 200 }),
@@ -152,7 +152,7 @@ describe('AdminBanner', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/admin/impersonate', { method: 'DELETE' });
   });
 
-  it("reloads at once on an Exit the server couldn't record, then warns it stays live elsewhere (DAT-1876)", async () => {
+  it("reloads at once on an Exit the server couldn't record, then warns it stays live elsewhere", async () => {
     // A queue InputArea restored must not survive to send as the admin: the reload drops it.
     localStorage.setItem('queued-prompt', 'DUMMY-A-question');
     let atNavigation: string | null | undefined;
@@ -192,7 +192,7 @@ describe('AdminBanner', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it("shows the warning after an AdminUserSwitcher Exit the server couldn't record reloads (DAT-1876)", async () => {
+  it("shows the warning after an AdminUserSwitcher Exit the server couldn't record reloads", async () => {
     const reload = vi.fn();
     vi.stubGlobal('location', { ...window.location, reload });
     vi.stubGlobal(
@@ -218,7 +218,7 @@ describe('AdminBanner', () => {
     expect((await screen.findByRole('alert')).textContent).toContain("Exit couldn't be recorded: tabs still open and any copy of this session may keep viewing as someone@acme.com until ");
   });
 
-  it('still tells other tabs when the Exit it warns about was not recorded (DAT-1876)', async () => {
+  it('still tells other tabs when the Exit it warns about was not recorded', async () => {
     vi.stubGlobal('BroadcastChannel', FakeBroadcastChannel);
     const reload = vi.fn();
     vi.stubGlobal('location', { ...window.location, reload });
@@ -250,7 +250,7 @@ describe('AdminBanner', () => {
     ['a 401 from requireAdmin', () => new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 })],
     ['a 500', () => new Response(JSON.stringify({ error: 'boom' }), { status: 500 })],
     ['a request that fails on the network', () => Promise.reject(new TypeError('Failed to fetch'))],
-  ])('says Exit failed on %s, keeps the banner and lets Exit be tried again (DAT-1904)', async (_, failure) => {
+  ])('says Exit failed on %s, keeps the banner and lets Exit be tried again', async (_, failure) => {
     const reload = vi.fn();
     vi.stubGlobal('location', { ...window.location, reload });
     let deletes = 0;
@@ -275,7 +275,7 @@ describe('AdminBanner', () => {
     expect(deletes).toBe(2);
   });
 
-  it('drops the banner in other tabs when one exits (DAT-1824)', async () => {
+  it('drops the banner in other tabs when one exits', async () => {
     vi.stubGlobal('BroadcastChannel', FakeBroadcastChannel);
     const reload = vi.fn();
     vi.stubGlobal('location', { ...window.location, reload });
@@ -295,7 +295,7 @@ describe('AdminBanner', () => {
       </>,
     );
     await waitFor(() => expect(screen.getAllByText('someone@acme.com')).toHaveLength(2));
-    // Both tabs listening: the banners commit before the effects that open their channels (DAT-1892).
+    // Both tabs listening: the banners commit before the effects that open their channels.
     await waitFor(() => expect(FakeBroadcastChannel.open.size).toBe(2));
     fireEvent.click(within(screen.getByTestId('this-tab')).getByRole('button', { name: 'Exit' }));
     await waitFor(() => expect(reload).toHaveBeenCalledOnce());
@@ -329,7 +329,7 @@ describe('AdminBanner', () => {
     return location;
   }
 
-  it("shows the new target's banner in other tabs when one starts impersonating (DAT-1855)", async () => {
+  it("shows the new target's banner in other tabs when one starts impersonating", async () => {
     const location = tabsWithSwitcher(null);
     const switchButton = (await screen.findByText('first@acme.com')).parentElement!.querySelector('button')!;
     // The other tab checked, found no impersonation, and listens all the same.
@@ -342,7 +342,7 @@ describe('AdminBanner', () => {
     expect(banner.parentElement!.textContent).toBe('Admin Mode: Viewing as first@acme.com');
   });
 
-  it("moves other tabs' banners to the new target when one switches (DAT-1855)", async () => {
+  it("moves other tabs' banners to the new target when one switches", async () => {
     const location = tabsWithSwitcher('first@acme.com');
     await within(screen.getByTestId('other-tab')).findByText('first@acme.com');
     const switchButton = screen.getByText('second@acme.com').parentElement!.querySelector('button')!;

@@ -67,7 +67,7 @@ function missingIdentity(config: ReturnType<typeof parse>): string[] {
 }
 
 /**
- * DAT-1624: with no user or database, pg fills them from this server's
+ * With no user or database, pg fills them from this server's
  * PGUSER / PGDATABASE (and the OS user name) and sends those to the host.
  */
 function refuseMissingIdentity(missing: string[]): void {
@@ -132,7 +132,7 @@ export function pgHostToCheck(connectionString: string, policy: HostPolicy): str
 }
 
 /**
- * The pg `password` for a host the config chose (DAT-1622). pg treats an empty
+ * The pg `password` for a host the config chose. pg treats an empty
  * or missing password as unset: it then sends PGPASSWORD, or failing that a
  * match from ~/.pgpass, from query.new's own server. A function is the one
  * value pg takes as is and calls instead of looking at either.

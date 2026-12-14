@@ -28,7 +28,7 @@ const createConnection = vi.fn(async (_creds: DecryptedCredentials) => ({ id: ++
 const destroyConnection = vi.fn(async () => {});
 vi.mock('./connection', () => ({ createConnection, destroyConnection }));
 
-// Whether the one-time pin of unset saved SQL has run (DAT-1739).
+// Whether the one-time pin of unset saved SQL has run.
 let pinHasRun = true;
 vi.mock('@/lib/warehouse/pin-off-snowflake-defaults', () => ({ unsetSavedSqlFollowsDefault: async () => pinHasRun }));
 
@@ -321,7 +321,7 @@ describe('resolveWarehouse', () => {
     expect(String(error.mock.calls[0][1])).toContain('"secret:missing"');
   });
 
-  // DAT-1718: what the artifact and workflow app routes answer with a 503 after.
+  // What the artifact and workflow app routes answer with a 503 after.
   it("returns null after a failed login, logging the SDK's code, not its text", async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     store(warehouseYaml());
@@ -431,7 +431,7 @@ describe('resolveWarehouse', () => {
   });
 });
 
-// The same settings as warehouseYaml, as one `connections` entry (DAT-1610).
+// The same settings as warehouseYaml, as one `connections` entry.
 function connectionYaml(id: string, overrides: Parameters<typeof warehouseYaml>[0] & { isDefault?: boolean; description?: string } = {}) {
   const { isDefault = true, description, ...settings } = overrides;
   const body = warehouseYaml(settings)
@@ -454,7 +454,7 @@ const connectionsYaml = (...entries: string[]) => `connections:\n${entries.join(
 const POSTGRES = ['  app_db:', '    type: postgres', '    label: App', '    description: App tables.', '    host: db.example.com', '    database: app', '    user: reader', '    schemas: [public]', '    auth: { mode: password, secretRef: secret:PG }', ''];
 const postgresYaml = (isDefault: boolean) => [...POSTGRES.slice(0, 4), `    default: ${isDefault}`, ...POSTGRES.slice(4)].join('\n');
 
-describe('connections (DAT-1610)', () => {
+describe('connections', () => {
   /** What the SQL path resolves for the stored orgYaml: credentials, the pooled login, configured, and the error when it fails. */
   async function resolved(orgYaml: string) {
     store(orgYaml);
@@ -485,7 +485,7 @@ describe('connections (DAT-1610)', () => {
   it("keeps today's pooled login id for the legacy section, so a deploy reconnects nothing", async () => {
     store(warehouseYaml());
     await connectWarehouse(chat);
-    // Pinned from main before DAT-1610: a digest of the section as stored.
+    // Pinned from the build before connections: a digest of the section as stored.
     expect(getConnectionStats().sessionIds).toEqual(['snowflake-88f54ca22903c941']);
   });
 
@@ -519,14 +519,14 @@ describe('connections (DAT-1610)', () => {
     expect(JSON.parse(await getDefaultWarehouseFingerprint(ORG))).toEqual({ version: 1, source: 'env', hasSecret: false });
   });
 
-  it('gives a default of another engine no Snowflake login, and says which engine it is: its adapter runs the SQL (DAT-1668)', async () => {
+  it('gives a default of another engine no Snowflake login, and says which engine it is: its adapter runs the SQL', async () => {
     const message = 'WarehouseConnectionError: Warehouse connection: connection "app_db" is PostgreSQL, not Snowflake';
     const r = await resolved(connectionsYaml(postgresYaml(true), connectionYaml('finance', { isDefault: false, description: 'Marts.' })));
     expect(r).toMatchObject({ credentials: message, error: message, logins: [], createdWith: [], configured: true });
     // Saved SQL records it, and a posted id naming it is accepted.
     expect(await resolveConnectionId(ORG)).toBe('app_db');
     expect(await resolveConnectionId(ORG, 'app_db')).toBe('app_db');
-    // What the one-time pin stores when `warehouse` is another engine never resolves (DAT-1739).
+    // What the one-time pin stores when `warehouse` is another engine never resolves.
     await expect(connectWarehouse(chat, 'unbound:snowflake:warehouse')).rejects.toThrow('Warehouse connection: no connection "unbound:snowflake:warehouse"');
     const chosen: ChosenConnection = {};
     await expect(connectWarehouse(chat, undefined, chosen)).rejects.toThrow(message.replace('WarehouseConnectionError: ', ''));
@@ -550,7 +550,7 @@ describe('connections (DAT-1610)', () => {
     expect(finance).toEqual({ id: 'finance', type: 'snowflake' });
   });
 
-  it('refuses saved SQL with no connection on a default of another engine until the one-time pin has run (DAT-1739)', async () => {
+  it('refuses saved SQL with no connection on a default of another engine until the one-time pin has run', async () => {
     store(connectionsYaml(postgresYaml(true), connectionYaml('finance', { isDefault: false, description: 'Marts.' })));
     pinHasRun = false;
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -662,7 +662,7 @@ describe('resolveRunClient (W.8)', () => {
   });
 });
 
-describe('defaultConnectionIdForSave (DAT-1630)', () => {
+describe('defaultConnectionIdForSave', () => {
   it("is the default connection's id, and \"warehouse\" for the env fallback", async () => {
     store(connectionsYaml(connectionYaml('finance', { isDefault: false, description: 'Marts.' }), connectionYaml('sales', { description: 'Sales.' })));
     expect(await defaultConnectionIdForSave(ORG)).toBe('sales');

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-// src/lib/app-url.ts (DAT-2154): the deployment names the public URL, not the app.
+// src/lib/app-url.ts: the deployment names the public URL, not the app.
 
 afterEach(() => {
   vi.unstubAllEnvs();

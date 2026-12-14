@@ -1,7 +1,7 @@
 // What a failing connection's stored error code (connection_state's
 // last_query_error, storedErrorCode: the adapter's errorCode, never the
 // message) means, in words, for the failing banner in Settings → Databases and
-// the admins' notification (W.12, DAT-1562). Pure, so the list (client) and the
+// the admins' notification (W.12). Pure, so the list (client) and the
 // notifier (server) say the same.
 
 const NETWORK: Record<string, string> = {

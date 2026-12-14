@@ -26,7 +26,7 @@ describe('deckContentHash', () => {
   });
 });
 
-describe('snapshotFromRows: a slide\'s connection label (DAT-1657)', () => {
+describe('snapshotFromRows: a slide\'s connection label', () => {
   const deck = { title: 'T', subtitle: null, theme: null, approvedOutline: null, visibility: 'private' };
   const row = (connectionLabel: string | null) => ({
     id: 's', sortOrder: 0, type: 'title', config: { schema_version: 1, type: 'title', headline: 'H' },

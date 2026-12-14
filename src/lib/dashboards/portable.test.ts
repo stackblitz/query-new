@@ -44,7 +44,7 @@ describe('buildManifest', () => {
     expect(buildManifest(dash, []).formatVersion).toBe(DASHBOARD_EXPORT_FORMAT);
   });
 
-  // DAT-1905: import refuses a fraction, so a widget stored off the grid must export on it to round-trip.
+  // Import refuses a fraction, so a widget stored off the grid must export on it to round-trip.
   it('exports a position stored off the grid rounded to grid cells, which import accepts', () => {
     const m = buildManifest(dash, [{ ...snowflakeWidget, position: { x: 0.4, y: 2.6, w: 3.7, h: 2.2 } }]);
     expect(m.widgets[0].position).toEqual({ x: 0, y: 3, w: 4, h: 2 });
@@ -115,12 +115,12 @@ describe('parseManifest', () => {
       widgets: [{ type: 'kpi', config: {}, position: pos }],
     });
     expect(back.widgets[0].query).toBeNull();
-    // No default: the import route orders it by its manifest position (DAT-1882).
+    // No default: the import route orders it by its manifest position.
     expect(back.widgets[0].sortOrder).toBeUndefined();
     expect(back.dashboard.filterDefinitions).toEqual([]);
   });
 
-  // DAT-1882: sort_order is an int4 column; a larger value must fail here, not at the insert.
+  // sort_order is an int4 column; a larger value must fail here, not at the insert.
   it('bounds sortOrder to int4', () => {
     const widget = (sortOrder: number) => ({
       formatVersion: 1,
@@ -132,7 +132,7 @@ describe('parseManifest', () => {
     for (const bad of [2147483648, -2147483649, 1e20, 1.5]) expect(() => parseManifest(widget(bad))).toThrow();
   });
 
-  // DAT-1905: an imported fraction was stored, and PATCH (DAT-1900) then refused every resize of the widget.
+  // An imported fraction was stored, and PATCH then refused every resize of the widget.
   it('refuses a position off the integer grid', () => {
     const widget = (position: unknown) => ({
       formatVersion: 1,
@@ -222,7 +222,7 @@ describe('portable connections (W.8)', () => {
     expect(bindImportedConnection(again, [finance]).connectionId).toBe('finance');
   });
 
-  // DAT-1807: importing again makes another dashboard, so the hint says to drop this one.
+  // Importing again makes another dashboard, so the hint says to drop this one.
   it('tells the importer how to fix an unbound widget', () => {
     const [w] = exported([{ ...snowflakeWidget, connectionId: 'finance' }], [finance]);
     const detail = bindImportedConnection(w, [appDb]).warning!.detail;
@@ -242,7 +242,7 @@ describe('portable connections (W.8)', () => {
     expect(both).toEqual({ connectionId: 'app_db', dataSource: { kind: 'sql', query: 'SELECT 1' } });
   });
 
-  it("imports a manifest without connections on the org's Snowflake default, by id (DAT-1814), data source untouched", () => {
+  it("imports a manifest without connections on the org's Snowflake default, by id, data source untouched", () => {
     const back = parseManifest({
       formatVersion: 1,
       dashboard: { title: 'T', description: null },
@@ -257,7 +257,7 @@ describe('portable connections (W.8)', () => {
     ]);
   });
 
-  // DAT-1749: SQL that names no connection ran on a Snowflake default; on another engine's it would run in the wrong dialect.
+  // SQL that names no connection ran on a Snowflake default; on another engine's it would run in the wrong dialect.
   it('leaves SQL that names no connection unbound, with a warning, unless the default is Snowflake', () => {
     const sql = { title: 'Revenue', type: 'kpi' as const, dataSource: { kind: 'sql', query: 'SELECT 1' } };
     const unbound = `${UNBOUND_CONNECTION_PREFIX}snowflake:(default)`;
@@ -285,7 +285,7 @@ describe('portable connections (W.8)', () => {
   });
 });
 
-// DAT-1658: a copy (duplicate, version restore) stores a widget's connection again only while the org can use it.
+// A copy (duplicate, version restore) stores a widget's connection again only while the org can use it.
 describe('scopeWidgetConnection', () => {
   const w = (connectionId: string | null, dataSource: Parameters<typeof scopeWidgetConnection>[0]['dataSource'] = null) => ({ title: 'T', type: 'kpi', connectionId, dataSource });
   const sql = (connectionId?: string) => ({ kind: 'sql' as const, query: 'SELECT 1', ...(connectionId !== undefined && { connectionId }) });
@@ -304,7 +304,7 @@ describe('scopeWidgetConnection', () => {
     expect(scopeWidgetConnection(w('theirs'), [finance]).connectionId).toBe(`${UNBOUND_CONNECTION_PREFIX}theirs`);
   });
 
-  // DAT-1761: duplicating again makes another copy, so each copy says how to redo itself.
+  // Duplicating again makes another copy, so each copy says how to redo itself.
   it('tells a duplicate to duplicate again over this copy, a restore to restore again, and neither to just "try again"', () => {
     const detail = (copy?: 'duplicate' | 'restore') => scopeWidgetConnection(w('finance'), [{ ...finance, enabled: false }], copy).warning!.detail;
     expect(detail('duplicate')).toContain("Enable the connection, then delete this copy and duplicate the dashboard again, or recreate the widget on one of this org's connections");
@@ -327,7 +327,7 @@ describe('scopeWidgetConnection', () => {
   });
 });
 
-describe('requestedConnectionIds / refusedConnection (DAT-1658)', () => {
+describe('requestedConnectionIds / refusedConnection', () => {
   it('reads connection_id and a data source connectionId, and refuses any not enabled in the org', () => {
     const named = requestedConnectionIds({ connection_id: 'finance', data_source: { kind: 'sql', connectionId: 'theirs', query: 'SELECT 1' } });
     expect(named).toEqual(['finance', 'theirs']);

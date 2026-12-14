@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { login } from './auth';
 
-// Settings → Databases (W.10, DAT-1665): add a Postgres database, test it and
+// Settings → Databases (W.10): add a Postgres database, test it and
 // save it, end to end through the real form and save route. The test route is
 // mocked, so no database has to be reachable; the save is real (org config,
 // a typed secret stored as DB_<ID>_PASSWORD), and the database and its secret
@@ -51,7 +51,7 @@ test.describe('Settings → Databases (full-stack)', () => {
       await page.getByLabel('Password', { exact: true }).fill(password);
       await page.getByLabel('Label', { exact: true }).fill(label);
       await page.getByLabel('Description', { exact: true }).fill('E2E: live app tables.');
-      // A first database without a description: the add asks for it (DAT-1665).
+      // A first database without a description: the add asks for it.
       for (const other of await page.getByLabel(/^Description of /).all()) await other.fill('Described by the databases e2e.');
       await expect(page.getByLabel('id', { exact: true })).toHaveValue(id);
 

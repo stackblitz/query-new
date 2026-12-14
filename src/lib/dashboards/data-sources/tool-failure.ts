@@ -1,9 +1,9 @@
-/** A tool widget's infrastructure failure, to whoever reads the widget: the tool's, not the warehouse's (DAT-1859). */
+/** A tool widget's infrastructure failure, to whoever reads the widget: the tool's, not the warehouse's. */
 export const TOOL_FAILED_MESSAGE = 'The tool is unavailable. Try again later.';
 
 /**
  * The app database's failure while a tool widget loads the org's tool settings (loadConnectorSetup) or the
- * dashboard's filters: ours, neither the tool's nor the warehouse's, so it names neither (DAT-1888).
+ * dashboard's filters: ours, neither the tool's nor the warehouse's, so it names neither.
  */
 export const TOOL_SETTINGS_FAILED_MESSAGE = "The tool's settings could not be loaded. Try again later.";
 
@@ -20,7 +20,7 @@ export class ToolApiError extends Error {
 
 /**
  * Whether a tool widget's failed fetch is the infrastructure's, not the tool's
- * input (DAT-1781, DAT-1828): a network, TLS or deadline failure, or the
+ * input: a network, TLS or deadline failure, or the
  * upstream API refusing the login, rate-limiting or failing. The first fetch
  * (populateFromToolSource), validation and refresh all read it, so such a
  * failure is a generic message on each while the tool's own words stay readable.
@@ -41,7 +41,7 @@ export function toolInfrastructureCode(error: unknown): string | undefined {
       if (e.name === 'TimeoutError') return 'timeout';
       if (e.name === 'AbortError') return 'aborted';
       // A login, rate-limit or server failure isn't the tool's input.
-      // Linear's GraphQL login failure arrives as a 401 too (DAT-1887), so no connector's text is matched here.
+      // Linear's GraphQL login failure arrives as a 401 too, so no connector's text is matched here.
       if (e instanceof ToolApiError && (e.status === 401 || e.status === 403 || e.status === 429 || e.status >= 500)) return `http ${e.status}`;
     }
   }

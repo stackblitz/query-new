@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppQueries } from '@/lib/workflow-app/types';
 
 /**
- * read_app_files from a builder run (DAT-1965): the saved queries' SQL only
+ * read_app_files from a builder run: the saved queries' SQL only
  * for a caller who may edit the workflow, publicQueryView for a viewer, as
  * GET /api/workflows/[id]/app. The DB is mocked: getWorkflowRole's lookup
  * gives `memberRole` on a 'link' app, the row read gives the app.

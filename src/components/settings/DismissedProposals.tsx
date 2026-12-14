@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { formatIssue, type Issue } from './org-config-issues';
 
 // Settings → Draft org config: the refresh proposals an admin left out when
-// saving a refresh (DAT-1336), over /api/admin/onboarding/dismissed. Bringing
+// saving a refresh, over /api/admin/onboarding/dismissed. Bringing
 // one back saves the config without it, so the next refresh proposes it
 // again. Shows nothing while none is dismissed. `onChanged` runs after each
 // save, so views open on the previous version can reload.

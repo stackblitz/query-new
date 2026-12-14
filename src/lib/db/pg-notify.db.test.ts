@@ -3,7 +3,7 @@ import pg from 'pg';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
 /**
- * The LISTEN connection against a real Postgres (DAT-1441): the server kills
+ * The LISTEN connection against a real Postgres: the server kills
  * the listener's backend, and pg-notify reconnects, LISTENs again and tells
  * the caches to resync. The unit suite has no database, so this runs only
  * with PG_NOTIFY_DB_TESTS=1 and DATABASE_URL (any database: it creates nothing,
@@ -104,13 +104,13 @@ function silenceableProxy(target: { host: string; port: number }) {
 }
 
 /**
- * A LISTEN connection that dies silently (DAT-1490): the proxy between it and
+ * A LISTEN connection that dies silently: the proxy between it and
  * Postgres goes silent and the server kills its backend, so the app hears no
  * error and no end. The heartbeat notices within its bound, pg-notify LISTENs
  * again, and the caches are told to drop everything, since the NOTIFY sent
  * meanwhile was lost. Same gate as above.
  */
-describe.runIf(process.env.PG_NOTIFY_DB_TESTS === '1')('pg-notify heartbeat against Postgres (DAT-1490)', () => {
+describe.runIf(process.env.PG_NOTIFY_DB_TESTS === '1')('pg-notify heartbeat against Postgres', () => {
   const target = new URL(process.env.DATABASE_URL ?? 'postgres://localhost');
   const admin = new pg.Client({ connectionString: process.env.DATABASE_URL });
   const proxy = silenceableProxy({ host: target.hostname, port: Number(target.port || 5432) });

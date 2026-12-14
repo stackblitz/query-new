@@ -372,7 +372,7 @@ export function MessageBubble({ message, sessionId, enableCollaboration = false,
                   onClick={async () => {
                     setIsDownloading(true);
                     try {
-                      // The connection this statement ran on (DAT-1679), else the answer's.
+                      // The connection this statement ran on, else the answer's.
                       const connectionId = statementConnection(message.statementConnections, sql) ?? message.connectionId;
                       const res = await fetch('/api/download/query', {
                         method: 'POST',

@@ -20,7 +20,7 @@ export interface QueryHistoryConnection {
 
 /**
  * GET /api/admin/query-history/connections — the options of query history's
- * connection filter (DAT-1974): every connection the admin's org has, enabled
+ * connection filter: every connection the admin's org has, enabled
  * or disabled, in config order, then the ids its history still names that the
  * config no longer has (removed), sorted. Admin-only, as the history: a
  * removed id is only known from it. Ids the filter would refuse are left out.

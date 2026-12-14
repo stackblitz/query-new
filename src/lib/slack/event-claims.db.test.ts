@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
 /**
- * DAT-1941 against a real, migrated Postgres: a Slack event is claimed once per
+ * Against a real, migrated Postgres: a Slack event is claimed once per
  * org however many deliveries race for it, another org's app claims its own
  * copy, and the retention pass deletes an org's claims older than a day and
  * nothing else. The unit suites mock the database, so this runs only with

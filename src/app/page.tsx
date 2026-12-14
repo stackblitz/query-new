@@ -115,7 +115,7 @@ export default function Home() {
     },
   });
 
-  // The first run is watched here, before /chat/[id] ever mounts (DAT-1417).
+  // The first run is watched here, before /chat/[id] ever mounts.
   useSessionViewed(sessionId, isLoading || isQueued);
 
   const planState = usePlan(sessionId);
@@ -188,7 +188,7 @@ export default function Home() {
       mode: 'dashboard',
       title,
       notifyOnComplete: sendOptions?.notifyOnComplete,
-      // The dashboard's chat is its own useChat: without them its run would use every database (DAT-1992).
+      // The dashboard's chat is its own useChat: without them its run would use every database.
       ...(connectionIds.length > 0 ? { connectionIds } : {}),
     });
     if (!nonce) {

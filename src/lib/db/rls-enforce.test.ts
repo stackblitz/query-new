@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Row-level security, enforced (DAT-1375). Opt-in: runs only with
+// Row-level security, enforced. Opt-in: runs only with
 // RLS_TEST_DATABASE_URL set to a migrated, throwaway database and a superuser
 // to reach it; see docs/DEBUGGING.md ("Row-level security"). Skipped otherwise,
 // so the default `npx vitest run` never touches a database.
@@ -135,7 +135,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
   let s: Schema;
   let ctx: OrgContext;
   let drizzle: typeof import('drizzle-orm');
-  /** Why RLS can't apply to the app's connection, when it can't: every test fails with it (DAT-1912). */
+  /** Why RLS can't apply to the app's connection, when it can't: every test fails with it. */
   let rlsBypassed: string | undefined;
 
   beforeAll(async () => {
@@ -394,7 +394,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     expect((await asA(() => dbm.getPool().query('SELECT 1 AS ok'))).rows).toEqual([{ ok: 1 }]);
   });
 
-  it("a statement under a stream recheck's deadline still runs in its org scope, and is cancelled at the deadline (DAT-1875)", async () => {
+  it("a statement under a stream recheck's deadline still runs in its org scope, and is cancelled at the deadline", async () => {
     const { withStatementDeadline } = await import('./statement-deadline');
     const rows = await asA(() => withStatementDeadline(5_000, () => dbm.db.select({ id: s.sessions.id }).from(s.sessions)));
     expect(seen(rows, [A.session, B.session])).toEqual([A.session]);
@@ -532,7 +532,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
   it('the stale-run reaper frees only its scope\'s runs, and every org\'s across orgs', async () => {
     const { cleanupStaleRuns } = await import('@/lib/agent/run-cleanup');
     const status = async (id: string) => (await admin.query(`SELECT status FROM app.runs WHERE id = $1`, [id])).rows[0].status;
-    // Both orgs listed, so only the scope keeps B's run (`only` keeps other suites' runs out, DAT-1457).
+    // Both orgs listed, so only the scope keeps B's run (`only` keeps other suites' runs out).
     await asA(() => cleanupStaleRuns(new Date(), ORGS));
     expect([await status(A.run), await status(B.run)]).toEqual(['failed', 'running']);
     await ctx.runCrossOrg('test: the reaper sweeps every org', () => cleanupStaleRuns(new Date(), ORGS));
@@ -553,7 +553,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
         [o.org],
       );
     }
-    // An eval run past retention, and its case's session with a message, run and run event (DAT-1525).
+    // An eval run past retention, and its case's session with a message, run and run event.
     const evalSessions: string[] = [];
     for (const o of [A, B]) {
       const [{ id: session }] = (
@@ -589,8 +589,8 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     expect(await asA(() => deleteExpiredBatch(s.warehouseQueryLog, B.org, new Date(), 100))).toBe(0);
     expect(await count('warehouse_query_log', B.org, true)).toBe(1);
 
-    // From no scope at all, as the scheduler tick calls it (DAT-1402): it scopes itself.
-    // Just this suite's orgs: a pass over every org would purge other suites' expired rows (DAT-1457).
+    // From no scope at all, as the scheduler tick calls it: it scopes itself.
+    // Just this suite's orgs: a pass over every org would purge other suites' expired rows.
     await unscoped(() => runRetentionPurge(new Date(), ORGS));
     for (const o of [A, B]) {
       for (const table of ['warehouse_query_log', 'audit_events']) {
@@ -608,7 +608,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     expect(await superuserCount(`SELECT count(*) FROM app.audit_events WHERE org_id = ANY($1) AND action = 'retention.purge'`, [ORGS])).toBe(2);
   });
 
-  // DAT-1303: org purge and account deletion reach across the tables of a whole org, or of every org.
+  // Org purge and account deletion reach across the tables of a whole org, or of every org.
 
   /** A new org with an owner and a member, each with a session; cleaned up with the suite's orgs. */
   async function orgWithPeople(tag: string) {
@@ -733,7 +733,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     expect(records.at(-1)).toMatchObject({ type: 'end', data: { truncated: false } });
   });
 
-  it("the org export with files reads only its org's bytes: under RLS, and across orgs by each read's own org filter (DAT-1989)", async () => {
+  it("the org export with files reads only its org's bytes: under RLS, and across orgs by each read's own org filter", async () => {
     const { ORG_EXPORT_FILE_LIMITS, orgExportRecords, orgExportStream } = await import('@/lib/orgs/export');
     type Files = Record<'paper' | 'paperAsset' | 'deck' | 'deckAsset' | 'version1' | 'version2' | 'replaced' | 'theme' | 'font' | 'brand', string>;
     // Each org's bytes name it, so one org's can't pass for another's.
@@ -839,7 +839,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     }
   });
 
-  // DAT-1402: the paths that ran unscoped, or in the wrong org, under enforcement.
+  // The paths that ran unscoped, or in the wrong org, under enforcement.
 
   /** Run fn in a fresh async context, as a request or a sign-in callback has: no scope of the test's own. */
   const unscoped = <T>(fn: () => Promise<T>) =>
@@ -1021,7 +1021,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     }
   });
 
-  // DAT-1420: the 401 names the product generically, so no org's branding is read before auth.
+  // The 401 names the product generically, so no org's branding is read before auth.
   it('MCP: no branding is read before auth, and an auth failure is audited in the deployment org', async () => {
     const { POST } = await import('@/app/mcp/route');
     mocks.scopes.branding.length = 0;
@@ -1041,7 +1041,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     );
   });
 
-  // DAT-1420: once the token resolves, the server is named from the token's org's branding, read in that org.
+  // Once the token resolves, the server is named from the token's org's branding, read in that org.
   it("MCP: an authenticated call reads its token's org's branding in that org", async () => {
     const { POST } = await import('@/app/mcp/route');
     const { createToken } = await import('@/lib/mcp-server/tokens');
@@ -1058,7 +1058,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     expect(mocks.scopes.branding).toEqual([{ orgId: B.org }]);
   });
 
-  // DAT-1420: Settings → Admin → Email saves org.yaml's email section in the
+  // Settings → Admin → Email saves org.yaml's email section in the
   // admin's org, its audit row (an RLS table) included; the LLM settings and
   // the no-LLM check read that org's config in the request's scope.
   it('Email and LLM settings: an org A admin saves the sender in A, audited in A, and A has no LLM until it sets one', async () => {
@@ -1192,7 +1192,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     }
   });
 
-  /** An admin of org A, as the impersonation start checks the caller's own role there (DAT-1927); cleaned up with the suite's profiles. */
+  /** An admin of org A, as the impersonation start checks the caller's own role there; cleaned up with the suite's profiles. */
   async function adminInA(adminEmail: string) {
     const id = randomUUID();
     extraProfiles.push(id);
@@ -1210,7 +1210,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     const targetA = `rls-a-${A.user.slice(0, 8)}@example.com`;
     const targetB = `rls-b-${B.user.slice(0, 8)}@example.com`;
     mocks.admin = { email: adminEmail, profileId: await adminInA(adminEmail), orgId: A.org, authSessionId: 'sid-1' };
-    // Single-tenant, a start needs a target the sign-in policy admits (DAT-1822); nothing stored here admits example.com.
+    // Single-tenant, a start needs a target the sign-in policy admits; nothing stored here admits example.com.
     mocks.allowedDomains = ['example.com'];
     const startedInB = () => signImpersonationToken({ target: targetB, actor: adminEmail, orgId: B.org, sid: 'sid-1' });
     try {
@@ -1239,7 +1239,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     }
   });
 
-  it("impersonation stop (DAT-1799): a stream finds its start's stop row in the org it started in, from any caller's scope", async () => {
+  it("impersonation stop: a stream finds its start's stop row in the org it started in, from any caller's scope", async () => {
     const route = await import('@/app/api/admin/impersonate/route');
     const { verifyImpersonationToken } = await import('@/lib/impersonation-token');
     const { impersonationStopped } = await import('@/lib/impersonation-stop');
@@ -1249,7 +1249,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     const targetA = `rls-a-${A.user.slice(0, 8)}@example.com`;
     try {
       mocks.admin = { email: adminEmail, profileId: await adminInA(adminEmail), orgId: A.org, authSessionId: 'sid-1' };
-      // As above: the sign-in policy must admit the target (DAT-1822).
+      // As above: the sign-in policy must admit the target.
       mocks.allowedDomains = ['example.com'];
       const started = await unscoped(() => asA(() => route.POST(new Request('http://localhost/api/admin/impersonate', { method: 'POST', body: JSON.stringify({ email: targetA }) }))));
       expect(started.status).toBe(200);
@@ -1270,7 +1270,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     }
   });
 
-  it("impersonation stop sweep (DAT-1877): org B's fallback record gets its stop row in B, from no scope as the tick runs it and from another org's", async () => {
+  it("impersonation stop sweep: org B's fallback record gets its stop row in B, from no scope as the tick runs it and from another org's", async () => {
     const { recordImpersonationStop, impersonationStopRecorded } = await import('@/lib/auth/revoked-tokens');
     const { writeMissingImpersonationStops } = await import('@/lib/impersonation-stop-sweep');
     const { impersonationStopped } = await import('@/lib/impersonation-stop');
@@ -1278,7 +1278,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     const targetB = `rls-b-${B.user.slice(0, 8)}@example.com`;
     const exp = Math.floor(Date.now() / 1000) + 600;
     // Two Exits of sessions started in B that could record their stop only in
-    // revoked_tokens (DAT-1838): a start row in B, no stop row anywhere.
+    // revoked_tokens: a start row in B, no stop row anywhere.
     const [fromNoScope, fromA] = [randomUUID(), randomUUID()];
     for (const startId of [fromNoScope, fromA]) {
       await admin.query(
@@ -1293,7 +1293,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     try {
       // The start lookup spans orgs (the start row is what names the org); the row is written in B.
-      // `only` keeps other suites' records out (DAT-1457).
+      // `only` keeps other suites' records out.
       expect(await unscoped(() => writeMissingImpersonationStops(new Date(), [fromNoScope]))).toEqual({ written: 1, failed: 0 });
       expect(await unscoped(() => asA(() => writeMissingImpersonationStops(new Date(), [fromA])))).toEqual({ written: 1, failed: 0 });
       expect(errors).not.toHaveBeenCalled();
@@ -1310,7 +1310,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     }
   });
 
-  it('impersonation stop (DAT-1851): the lookup reads its row by startId through an index, not the org\'s every stop row', async () => {
+  it('impersonation stop: the lookup reads its row by startId through an index, not the org\'s every stop row', async () => {
     const { impersonationStopped, stopRowQuery } = await import('@/lib/impersonation-stop');
     const { sql } = drizzle;
     // An org that ran many impersonations; seeded as the superuser.
@@ -1391,7 +1391,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
       );
     }
     // Without its own runWithOrg, a caller outside any scope would count nothing (fails closed) and never refuse.
-    // The month to date (DAT-1426) too: the rows above are today's.
+    // The month to date too: the rows above are today's.
     expect(await getOrgWarehouseUsage(A.org)).toEqual({ queriesLastHour: 3, querySecondsLast24h: 6, querySecondsThisMonth: 6 });
     expect(await asA(() => getOrgWarehouseUsage(A.org))).toEqual({ queriesLastHour: 3, querySecondsLast24h: 6, querySecondsThisMonth: 6 });
     expect(await ctx.runWithOrg(B.org, () => getOrgWarehouseUsage(B.org))).toEqual({ queriesLastHour: 5, querySecondsLast24h: 10, querySecondsThisMonth: 10 });
@@ -1414,7 +1414,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     expect((await ctx.runWithOrg(B.org, () => getOrgRunUsage(B.org, dbm.db, { month: true, now }))).llmTokensThisMonth).toBe(5_000);
   });
 
-  it("run starts are written by the run insert's trigger in its org's scope, and read and pruned only there (DAT-1450)", async () => {
+  it("run starts are written by the run insert's trigger in its org's scope, and read and pruned only there", async () => {
     const { db } = dbm;
     const { eq } = drizzle;
     const { getOrgRunUsage } = await import('@/lib/agent/org-run-limits');
@@ -1442,7 +1442,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     expect(await asA(() => db.select({ runId: s.runStarts.runId }).from(s.runStarts).where(eq(s.runStarts.orgId, A.org)))).toEqual([]);
   });
 
-  it("the retention purge's daily query totals are written and read in each org's own scope (DAT-1429)", async () => {
+  it("the retention purge's daily query totals are written and read in each org's own scope", async () => {
     const { db } = dbm;
     const { clearClosedDaysCache } = await import('@/lib/agent/org-run-limits');
     const { getOrgWarehouseUsage } = await import('@/lib/warehouse/warehouse-limits');
@@ -1509,7 +1509,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     }
   });
 
-  it("eval case overrides (DAT-1537): saved and listed in their org's scope; the harness's read scopes itself; none reaches another org", async () => {
+  it("eval case overrides: saved and listed in their org's scope; the harness's read scopes itself; none reaches another org", async () => {
     const { db } = dbm;
     const store = await import('@/lib/evals/override-store');
     const save = (o: typeof A, caseId: string) =>
@@ -1552,8 +1552,8 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     expect(await status(SINGLE_ORG_ID)).toBe('active');
     expect(await setOrgStatus(randomUUID(), 'suspended', platformAdmin, null)).toBe('not-found');
 
-    // A deleted org (DAT-1303) is neither suspended nor reactivated: no CHECK violation, no
-    // audit row, still deleted with its deleted_at (DAT-1440). Only restoreOrg brings it back.
+    // A deleted org is neither suspended nor reactivated: no CHECK violation, no
+    // audit row, still deleted with its deleted_at. Only restoreOrg brings it back.
     const deletedAt = new Date(Date.now() - 86_400_000);
     await admin.query(`UPDATE app.organizations SET status = 'deleted', deleted_at = $2 WHERE id = $1`, [B.org, deletedAt]);
     try {
@@ -1625,7 +1625,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     expect(orgs.find((o) => o.id === A.org)).toMatchObject({ members: await members(A.org), overrides: {} });
   });
 
-  it("platform support sessions (DAT-1433): started, audited, checked and ended in the target org from any caller's scope, its owners notified, and bound to it", async () => {
+  it("platform support sessions: started, audited, checked and ended in the target org from any caller's scope, its owners notified, and bound to it", async () => {
     const support = await import('@/lib/platform/support');
     const platformAdmin = email('support');
     const targetB = `rls-b-${B.user.slice(0, 8)}@example.com`;
@@ -1716,7 +1716,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     await admin.query(`UPDATE app.organizations SET status = 'suspended' WHERE id = $1`, [B.org]);
     try {
       expect(await support.supportSessionActive(third)).toBe(false);
-      // Stopped, not ended (DAT-1489): its requests are refused, saying why.
+      // Stopped, not ended: its requests are refused, saying why.
       expect(await asA(() => support.supportSessionStatus(third))).toEqual({ active: false, stopped: { why: 'org-suspended' } });
     } finally {
       await admin.query(`UPDATE app.organizations SET status = 'active' WHERE id = $1`, [B.org]);
@@ -1731,7 +1731,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     await admin.query(`DELETE FROM app.org_memberships WHERE profile_id = $1`, [ownerB]);
   });
 
-  it("platform support sessions (DAT-1482): an org's owner lists and ends its live ones, and no other org's owner can", async () => {
+  it("platform support sessions: an org's owner lists and ends its live ones, and no other org's owner can", async () => {
     const support = await import('@/lib/platform/support');
     const platformAdmin = email('support-1482');
     const targetB = `rls-b-${B.user.slice(0, 8)}@example.com`;
@@ -1817,7 +1817,7 @@ describe.skipIf(!ADMIN_URL)('row-level security, enforced', () => {
     expect(scopeOf(settled(B))).toEqual({ orgId: B.org });
   });
 
-  it("connection state (DAT-1613) is written in the org it records, from any caller's scope, and seen only there", async () => {
+  it("connection state is written in the org it records, from any caller's scope, and seen only there", async () => {
     const { db } = dbm;
     const { eq } = drizzle;
     const { recordConnectionTest } = await import('@/lib/warehouse/connection-state');

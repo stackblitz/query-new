@@ -8,7 +8,7 @@ import { EXIT_FAILED_NOTICE, announceImpersonation, exitImpersonation, fetchImpe
 type Impersonation = { email: string; support: SupportStatus | null };
 
 // An unknown answer (undefined) keeps what the banner showed: the cookie may
-// still be honoured (DAT-1820). With nothing shown yet it becomes 'unknown',
+// still be honoured. With nothing shown yet it becomes 'unknown',
 // which renders nothing but keeps polling until a check succeeds.
 function follow(state: Impersonation | null | undefined) {
   return (prev: Impersonation | null | 'unknown') => (state !== undefined ? state : (prev ?? 'unknown'));
@@ -21,7 +21,7 @@ const STOPPED_BY_ORG: Record<'org-suspended' | 'org-deleted', string> = {
 
 export function AdminBanner() {
   const [impersonating, setImpersonating] = useState<Impersonation | null | 'unknown'>(null);
-  // Stashed by an Exit the server couldn't record (DAT-1876) just before it
+  // Stashed by an Exit the server couldn't record just before it
   // reloaded; shown until the admin acknowledges it.
   const [exitWarning, setExitWarning] = useState<string | null>(null);
   useEffect(() => {
@@ -30,13 +30,13 @@ export function AdminBanner() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (warning) setExitWarning(warning);
   }, []);
-  // Set by an Exit whose request failed (DAT-1904); cleared when Exit is tried again.
+  // Set by an Exit whose request failed; cleared when Exit is tried again.
   const [exitFailed, setExitFailed] = useState(false);
 
   // The server's verified token is the only source of truth; nothing renders
   // until it answers. Starting impersonation reloads only its own tab, so
   // every banner, showing one or not, re-checks when another tab announces a
-  // start, switch or exit (DAT-1855).
+  // start, switch or exit.
   useEffect(() => {
     let cancelled = false;
     const sync = () => {
@@ -97,7 +97,7 @@ export function AdminBanner() {
   const { email, support } = impersonating;
 
   async function handleExit() {
-    // A support session (DAT-1433) ends on its org's platform route, and the
+    // A support session ends on its org's platform route, and the
     // admin goes back to the platform console.
     if (support) {
       await fetch(`/api/platform/orgs/${support.orgId}/support-session`, { method: 'DELETE' });
@@ -109,7 +109,7 @@ export function AdminBanner() {
     setExitFailed(false);
     const outcome = await exitImpersonation();
     // Announced even on a failure: a request whose answer was lost may still have
-    // cleared the cookie, and other tabs only re-check the status (DAT-1904).
+    // cleared the cookie, and other tabs only re-check the status.
     announceImpersonation('exit');
     if (!outcome.ok) setExitFailed(true);
     else {
@@ -127,14 +127,14 @@ export function AdminBanner() {
           {/* The prefix alone is wider than the Exit button; on a phone the
               email is the only part that carries information. */}
           {support?.stopped?.why === 'ended-by-org' ? (
-            // Ended by one of the org's owners (DAT-1482): requests are refused until they leave.
+            // Ended by one of the org's owners: requests are refused until they leave.
             <>
               <span className="hidden sm:inline">Support access{support.orgName ? ` to ${support.orgName}` : ''} as {email} was ended by the organization: </span>
               <strong>{support.stopped.by}</strong>
               {support.stopped.reason && <span className="hidden sm:inline"> ({support.stopped.reason})</span>}
             </>
           ) : support?.stopped ? (
-            // Stopped server-side otherwise (DAT-1489): refused the same way until they leave.
+            // Stopped server-side otherwise: refused the same way until they leave.
             <>
               <span className="hidden sm:inline">Support access{support.orgName ? ` to ${support.orgName}` : ''} as {email} stopped: </span>
               <strong>

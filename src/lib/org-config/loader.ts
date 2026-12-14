@@ -337,7 +337,7 @@ function toOrgConfig(
  * SQL. With neither `connections` nor `warehouse`, `envFallback`'s
  * `warehouse` is the SNOWFLAKE_* env connection, which reference SQL can name
  * (evalConnections). Also what "Save as eval" checks a drafted case with, so
- * its live check is the save's (DAT-1775).
+ * its live check is the save's.
  */
 export function evalConnectionDialects(org: Partial<Pick<OrgYaml, 'connections' | 'warehouse'>>, envFallback: boolean): Record<string, SqlDialect> {
   if (!org.connections && !org.warehouse) return envFallback ? { [LEGACY_WAREHOUSE_CONNECTION_ID]: 'snowflake' } : {};
@@ -351,12 +351,12 @@ function connectionDialects(org: OrgYaml, envFallback: boolean): (id: string) =>
 }
 
 /**
- * semantic.yaml as a save validates it beside `org` (DAT-1612): each cube's
+ * semantic.yaml as a save validates it beside `org`: each cube's
  * `connection` names one of org.yaml's connections, a Snowflake one, since a
  * semantic view is queried through SEMANTIC_VIEW, which only Snowflake has;
  * each routing rule's, reference query's and retired table's names one of any
- * engine (DAT-1953); a routing rule that names one and prefers a cube names
- * the cube's (DAT-1996).
+ * engine; a routing rule that names one and prefers a cube names
+ * the cube's.
  * Without a valid org.yaml, the file on its own. Only org.yaml's own
  * connections, not the deployment org's env one: most saves check the stored
  * semantic.yaml without that fallback (the settings pages' routes), so a cube
@@ -414,13 +414,13 @@ function semanticYamlSchemaFor(org: OrgYaml | undefined) {
  * org.yaml as a save validates it: the top-level catalog's answer-surface names as check_data_availability's SHOW
  * sends them, when the default connection is Snowflake (the warehouse section, or with neither section the
  * SNOWFLAKE_* env's when `envFallback`). Not in OrgYamlSchema, whose refinements a read keeps
- * (StoredOrgYamlSchema): a read takes a name saved before this rule as it is (DAT-1986).
+ * (StoredOrgYamlSchema): a read takes a name saved before this rule as it is.
  */
 const orgYamlSaveSchema = (envFallback: boolean) =>
   OrgYamlSchema.superRefine((org, ctx) => {
     const engine = org.connections ? Object.values(org.connections).find((c) => c.default)?.type : org.warehouse || envFallback ? 'snowflake' : undefined;
     if (engine === 'snowflake') refuseNonSnowflakeCatalogNames(org.catalog, ctx, ['catalog']);
-    // A rule naming no connection there would restrict nothing: a typo must not leave a role unrestricted (DAT-2132).
+    // A rule naming no connection there would restrict nothing: a typo must not leave a role unrestricted.
     // Save-only: a read that leaves out a connection of an unknown type keeps the rule.
     const ids = orgConnections(org).map((c) => c.id);
     const known = ids.length > 0 ? ids : [LEGACY_WAREHOUSE_CONNECTION_ID];
@@ -434,7 +434,7 @@ const orgYamlSaveSchema = (envFallback: boolean) =>
 /**
  * Parse and validate an org's config files into an {@link OrgConfig}; evals.yaml
  * is validated too, though the config doesn't carry it: its reference SQL in
- * the dialect of the connection it names, from this org.yaml (DAT-1721), and
+ * the dialect of the connection it names, from this org.yaml, and
  * semantic.yaml's entries on its connections (semanticYamlSchemaFor).
  * Throws {@link OrgConfigError} listing every problem across all files, each
  * with its file, dotted path and source line. Strict: an unknown key is an
@@ -472,8 +472,8 @@ export type OrgSectionName = keyof OrgSections;
 const ORG_YAML_SECTIONS = Object.keys(OrgYamlSchema.shape) as (keyof OrgYaml)[];
 
 // What a read validates: a connection's settings as its engine's
-// storedSettingsSchema takes them, so a value saved before a rule (DAT-1634's
-// host, DAT-1638's email.smtp.host) still loads; saving (parseOrgConfigFiles)
+// storedSettingsSchema takes them, so a value saved before a rule (on a
+// host, or on email.smtp.host) still loads; saving (parseOrgConfigFiles)
 // refuses it. safeExtend keeps OrgYamlSchema's refinements.
 const StoredOrgYamlSchema = OrgYamlSchema.safeExtend({
   connections: StoredConnectionsSectionSchema.optional(),
@@ -631,7 +631,7 @@ function turnOffUnsafeSecretRefs(
 }
 
 /**
- * Saving refuses credentials in a URL or host (DAT-1638), and versions were
+ * Saving refuses credentials in a URL or host, and versions were
  * stored before it did. A read drops them rather than failing the section:
  * nothing could send them (fetch refuses a URL with credentials, a host with
  * an "@" doesn't resolve), and the live config then never shows or logs them.
@@ -668,7 +668,7 @@ function leaveOutUnknownConnectionTypes(docs: OrgConfigDocuments, onTurnedOff: T
 
 /**
  * As for connection types: a newer build can know more control-plane
- * providers (connections.<id>.controlPlane.provider, DAT-1758), or let one
+ * providers (connections.<id>.controlPlane.provider), or let one
  * serve more engines, and either fails the whole connections section here. So
  * a read leaves such a controlPlane out, telling `onTurnedOff`, and keeps the
  * connection: /api/health then skips or checks it as without one. Saving

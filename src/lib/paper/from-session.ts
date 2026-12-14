@@ -22,7 +22,7 @@ type Steer = NonNullable<MessageMetadata['steer']>;
 // and its text. The blocks are MCP create_paper's from_session_id
 // (session-blocks.ts).
 //
-// The text (DAT-1962): pasting every question and reply made long chats into
+// The text: pasting every question and reply made long chats into
 // huge papers that read like a log. So by default query drafts it: the picked
 // turns are copied into the paper's own chat, and a paper run there writes a
 // short paper around the charts (PAPER_PROMPT_SECTION's drafting rules), live,
@@ -141,7 +141,7 @@ async function conversation(sessionId: string): Promise<Row[]> {
     })
     .from(messages)
     .where(eq(messages.sessionId, sessionId))
-    // A fork made before DAT-1903 copied its messages with one createdAt
+    // An older fork copied its messages with one createdAt
     // (sessions/fork.ts gives each its own now); by id after it, their order is
     // at least the same every time.
     .orderBy(asc(messages.createdAt), asc(messages.id));
@@ -202,7 +202,7 @@ export async function listSessionTurns(input: { sessionId: string; userId: strin
 }
 
 /**
- * The charts and story blocks a fork copied with its replies (DAT-1903). No
+ * The charts and story blocks a fork copied with its replies. No
  * run of the fork made them, so loadSessionArtifacts never reads them and the
  * paper went without them unsaid. The fork writes them all when it is made
  * (POST /api/sessions), before its first run is created; a run's own come
@@ -230,7 +230,7 @@ function escapeInline(text: string): string {
 }
 
 /**
- * A drill-down's seed (DAT-1917): the message the app wrote first when the
+ * A drill-down's seed: the message the app wrote first when the
  * chat was opened from a dashboard chart, and the chart it seeded. No run made
  * either, so the paper would quote the seed's SQL and raw widget JSON as text
  * and leave the chart out. In its place: a line naming the chart and its

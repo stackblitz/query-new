@@ -44,7 +44,7 @@ export interface SaveOrgConfigInput {
    * the settings forms that save the other files don't carry it, and an empty
    * default would wipe the org's cases on every such save. Kept by a save that
    * moves the default connection, its KPIs with no connection are pinned to the
-   * outgoing one (DAT-1778).
+   * outgoing one.
    */
   evalsYaml?: string;
   /**
@@ -55,7 +55,7 @@ export interface SaveOrgConfigInput {
   evalsPinnedFrom?: number;
   /**
    * The pack sync's: an evals.yaml case on a connection org.yaml lacks or has disabled is logged once
-   * the save commits, not refused (DAT-1782). Refused, the deploy would keep the earlier pack's
+   * the save commits, not refused. Refused, the deploy would keep the earlier pack's
    * org.yaml too, with no admin there to hear why; such a case errors when run, naming the reason.
    */
   warnOnEvalCaseConnections?: boolean;
@@ -94,7 +94,7 @@ export const SAVE_LOCK_KEY = 'query-new:org-config-versions';
 
 /**
  * The audit action recording that a version's evals.yaml is version `pinnedFrom`'s with its eval
- * KPIs pinned (DAT-1778), metadata `{ pinnedFrom, version }`; target the connection a save pinned
+ * KPIs pinned, metadata `{ pinnedFrom, version }`; target the connection a save pinned
  * them to, null when a pack save carried an earlier pin. Read by evalsYamlPin.
  */
 export const EVALS_PIN_ACTION = 'org_config.evals_pin';
@@ -169,14 +169,14 @@ async function insertVersion(
             .where(and(eq(orgConfigVersions.orgId, orgId), eq(orgConfigVersions.version, expectedVersion)));
     // Every writer of evals.yaml comes through here (the import, a restore, the file editor, the pack),
     // so a case it adds on a connection the org.yaml it saves lacks or has disabled is refused for each
-    // of them, not only in the file editor (DAT-1776, DAT-1782). Cases kept from `previous`, read under
+    // of them, not only in the file editor. Cases kept from `previous`, read under
     // the lock, aren't: those, and an evals.yaml the save keeps (or pins), are the org.yaml check's below.
     if (input.evalsYaml !== undefined && input.evalsYaml !== previous?.evalsYaml) {
       const issues = evalCaseConnectionIssues(orgId, config.org, input.evalsYaml, previous?.evalsYaml ?? '');
       if (issues.length > 0 && !input.warnOnEvalCaseConnections) throw new OrgConfigError(issues);
       evalWarnings = issues;
     }
-    // Until the one-time pin (DAT-1739) has committed, this org's unset SQL may be Snowflake SQL
+    // Until the one-time pin has committed, this org's unset SQL may be Snowflake SQL
     // it would pin: pinned first as it would be, so this save can't move it to the outgoing
     // default of another engine, after which the step would skip the org. Read in this
     // transaction, under the lock the step holds until it commits; a failed read fails the save.
@@ -187,11 +187,11 @@ async function insertVersion(
       if (legacy !== undefined) await pinUnsetSavedSql(tx, orgId, legacy.id);
     }
     // Every writer of org.yaml comes through here (the Databases page, the import, the
-    // file editor, a version restore), so the pin can't be skipped by one of them (DAT-1687).
+    // file editor, a version restore), so the pin can't be skipped by one of them.
     const outgoingDefault = unsetSqlPinTarget(orgId, previous ?? null, files);
     if (outgoingDefault !== undefined) await pinUnsetSavedSql(tx, orgId, outgoingDefault);
     // Eval KPIs with no connection are pinned in the evals.yaml this save keeps from the version it
-    // replaces (DAT-1778). One it changes is taken as written. A pin is recorded, for the pack sync.
+    // replaces. One it changes is taken as written. A pin is recorded, for the pack sync.
     let evalsYaml = input.evalsYaml ?? previous?.evalsYaml;
     let pinnedFrom: number | undefined;
     let pinnedTo: string | undefined;
@@ -208,7 +208,7 @@ async function insertVersion(
     // after the pin, so SQL it just pinned to a connection this save drops counts too.
     if (previous?.orgYaml !== files.orgYaml) {
       const orphaned = await savedSqlConnectionIssues(tx, orgId, config.org, previous ?? null, evalsYaml);
-      // An evals.yaml this save keeps wasn't validated with its org.yaml above (DAT-1803): a case it
+      // An evals.yaml this save keeps wasn't validated with its org.yaml above: a case it
       // makes fail would refuse every later Config files save, so this one names it instead.
       const kept = previous && input.evalsYaml === undefined ? keptEvalCaseDialectIssues(orgId, config.org, previous, evalsYaml ?? '') : [];
       const issues = [...orphaned, ...kept];
@@ -241,7 +241,7 @@ async function insertVersion(
       await tx.insert(auditEvents).values({ orgId, actorEmail: input.actor, action: EVALS_PIN_ACTION, target: pinnedTo ?? null, metadata: { pinnedFrom, version } });
     }
     // An org the one-time widget unbind skipped for unreadable connections is revisited by the save
-    // that makes them read (DAT-1815), not only at the next start, which a hosted deployment's admin
+    // that makes them read, not only at the next start, which a hosted deployment's admin
     // can't trigger. Imported here: that module imports SAVE_LOCK_KEY from this one.
     const { revisitSkippedOrgOnSave } = await import('@/lib/dashboards/unbind-foreign-connections');
     revisited = await revisitSkippedOrgOnSave(tx, orgId, { orgYaml: files.orgYaml, schemaVersion: ORG_CONFIG_SCHEMA_VERSION });
@@ -261,7 +261,7 @@ async function insertVersion(
   // callback, which TypeScript doesn't follow.
   const unbound = revisited as number | null;
   if (saved && unbound !== null) {
-    console.log(`[dashboards] Org ${orgId}: revisited by the unbind on saving its config (DAT-1815), unbound ${unbound} widget(s) on an id it has no connection for`);
+    console.log(`[dashboards] Org ${orgId}: revisited by the unbind on saving its config, unbound ${unbound} widget(s) on an id it has no connection for`);
   }
   return saved;
 }
@@ -287,13 +287,13 @@ export function unsetSqlPinTarget(orgId: string, previous: StoredOrgConfigFiles 
 }
 
 /**
- * The evals.yaml a save of `files` over `previous` stores when it keeps `previous`'s (DAT-1778): when
+ * The evals.yaml a save of `files` over `previous` stores when it keeps `previous`'s: when
  * the save moves the default (unsetSqlPinTarget), whatever its engine, its KPIs with referenceSql
  * and no connection pinned there, where they graded (runner.ts grades them on a default of any
- * engine, DAT-1774), instead of grading on the new default. Only those whose SQL is a query in
+ * engine), instead of grading on the new default. Only those whose SQL is a query in
  * that default's dialect: saving checks a KPI without connection as Snowflake SQL, and one pinned
  * to a PostgreSQL default in SQL only Snowflake reads would refuse every later save of the file.
- * Also the editor's live check (orgConfigFileIssues), so it counts the cases the save does (DAT-1783).
+ * Also the editor's live check (orgConfigFileIssues), so it counts the cases the save does.
  */
 export function keptEvalsYaml(orgId: string, previous: StoredOrgConfigFiles & { evalsYaml: string }, files: Omit<StoredOrgConfigFiles, 'schemaVersion'>): string {
   const outgoing = unsetSqlPinTarget(orgId, previous, files);
@@ -311,7 +311,7 @@ function storedConnectionDialect(files: StoredOrgConfigFiles, id: string): SqlDi
 }
 
 /**
- * The pin recorded for `latest`'s evals.yaml (EVALS_PIN_ACTION, DAT-1778), for the pack sync, which
+ * The pin recorded for `latest`'s evals.yaml (EVALS_PIN_ACTION), for the pack sync, which
  * must not take it for a change to the pack: the version whose evals.yaml was pinned, the file the
  * pack shipped before the pin, and that file. Null when none was recorded: the stored file is as
  * its writer saved it. Recorded versions never change, so this needs no lock.
@@ -332,7 +332,7 @@ export async function evalsYamlPin(orgId: string, latest: OrgConfigVersionRow): 
 }
 
 /**
- * Where the one-time pin (DAT-1739) sets saved SQL with no connection. `id` is what it stores:
+ * Where the one-time pin sets saved SQL with no connection. `id` is what it stores:
  * `ranOn`, or when that isn't a Snowflake connection now an unbound id (portable.ts's
  * `unbound:snowflake:<id>`) that no connection can ever take. `ranOn` is the Snowflake connection
  * that SQL last ran on, null when none is known.
@@ -353,7 +353,7 @@ export function unsetSqlStaysOnDefault(orgId: string, current: StoredOrgConfigFi
 }
 
 /**
- * Where the one-time pin (DAT-1739) sets the saved SQL with no connection of an org, from
+ * Where the one-time pin sets the saved SQL with no connection of an org, from
  * `history`, its versions newest (the current one) first, empty before its first. Undefined when
  * unsetSqlStaysOnDefault. Otherwise the current default is none, another engine, or sections this
  * build can't read, and main refused that SQL: it last ran on the newest Snowflake default in

@@ -13,9 +13,9 @@ import type { DashboardWidget } from '@/types';
 
 /**
  * Rebinds a widget left unbound (import, duplicate, restore) to one of the org's enabled connections, from the
- * dashboard (DAT-1785): before, an unbound id never resolved and only a re-import or a new widget fixed it. GET lists
+ * dashboard: before, an unbound id never resolved and only a re-import or a new widget fixed it. GET lists
  * the connections a PUT accepts; both are for the dashboard's editors only. The id is checked as the widget APIs check
- * one (refusedConnection, DAT-1658), so another org's connection, or a disabled one, is refused.
+ * one (refusedConnection), so another org's connection, or a disabled one, is refused.
  */
 
 /** An error response when the user cannot edit the dashboard, else null. As in ../route.ts. */
@@ -105,7 +105,7 @@ export async function PUT(
   if (!current) {
     return NextResponse.json({ error: 'Widget not found' }, { status: 404 });
   }
-  // Only what the dashboard badges as unbound (DAT-1760): moving a bound widget's SQL to another engine is an edit of
+  // Only what the dashboard badges as unbound: moving a bound widget's SQL to another engine is an edit of
   // its SQL, not a fix.
   const unbound = unboundWidgetConnection({
     config: current.config as DashboardWidget['config'],

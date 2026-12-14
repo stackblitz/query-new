@@ -85,7 +85,7 @@ describe('POST /api/runs/[runId]/steer', () => {
     expect(inserted).toEqual([]);
   });
 
-  // DAT-1975: the run's audit events name its acting user (runs.acting_user_id), so a
+  // The run's audit events name its acting user (runs.acting_user_id), so a
   // steer from another real sender would act under their name. It runs as its own run.
   it("refuses an impersonating admin's steer into a run the member started, and saves nothing", async () => {
     currentUser = IMPERSONATED_STARTER;
@@ -179,7 +179,7 @@ describe('POST /api/runs/[runId]/steer', () => {
     expect((inserted[0].metadata as Record<string, unknown>).model).toBeUndefined();
   });
 
-  // A requeued steer runs on its own: it keeps the connections the run's message picked (DAT-1667).
+  // A requeued steer runs on its own: it keeps the connections the run's message picked.
   it('carries the picked connections of the run it steers', async () => {
     selects.push([RUN], [{ metadata: { connection_ids: ['app_db'] } }], [{ id: RUN.id }]);
     await steer({ message: 'only EMEA' });

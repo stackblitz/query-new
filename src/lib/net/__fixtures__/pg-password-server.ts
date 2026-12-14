@@ -9,7 +9,7 @@ export const AMBIENT_PASSWORDS = { PGPASSWORD: 'env-pgpassword-0451', pgpass: 'p
 
 export type AmbientCredential = 'PGPASSWORD' | '~/.pgpass';
 
-/** The deployment's own PGUSER / PGDATABASE in these tests: neither may reach a tenant's host either (DAT-1624). */
+/** The deployment's own PGUSER / PGDATABASE in these tests: neither may reach a tenant's host either. */
 export const AMBIENT_IDENTITY = { PGUSER: 'env-pguser-0451', PGDATABASE: 'env-pgdatabase-0451' } as const;
 
 /**

@@ -7,7 +7,7 @@ import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 vi.mock('@/lib/db/ensure-profile', () => ({
   ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })),
 }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -99,7 +99,7 @@ describe('GET /api/admin/org-config/versions/[version]', () => {
     });
   });
 
-  it('diffs org.yaml without the credentials a URL in either version holds (DAT-1638)', async () => {
+  it('diffs org.yaml without the credentials a URL in either version holds', async () => {
     rows.splice(0, rows.length, row(1), row(2, { orgYaml: `${ACME}  appUrl: https://admin:hunter2@q.acme.com\n` }));
     const body = await (await get(2)).json();
     expect(JSON.stringify(body)).not.toContain('hunter2');

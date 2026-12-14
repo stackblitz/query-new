@@ -42,7 +42,7 @@ export class OrgSecretExistsError extends Error {
  * silent overwrite.
  *
  * Saves and lookups go by (org_id, name). The name-only primary key stays until
- * step 2 of DAT-1541 (older builds on the shared preview database upsert on
+ * step 2 of per-org secret names (older builds on the shared preview database upsert on
  * it), so a name another org holds is refused, without saying another org has it.
  *
  * With ORG_DATA_KEYS=on the value is encrypted under the org's own data key
@@ -101,7 +101,7 @@ const NAME_UNAVAILABLE = "That name can't be used. Choose a different one.";
 
 // The upsert's arbiter is (org_id, name), so another org's row of the same
 // name is a unique violation on the name-only primary key, or, once step 2
-// drops that, on org_secrets_v1_name_key when both rows are v1 (DAT-1542).
+// drops that, on org_secrets_v1_name_key when both rows are v1.
 // Drizzle wraps the pg error in `cause`. One refusal is misleading: after step
 // 2 with ORG_DATA_KEYS turned off again before the backfill finishes, an org
 // rotating a name it holds as v2 writes v1, and if another org holds that name
@@ -142,7 +142,7 @@ function saveOrgSecret(
     if (!row) {
       // Only createOnly gets here. The org's own: in its list, to rotate.
       // Otherwise another org holds the name (the name-only key until step 2,
-      // then org_secrets_v1_name_key for a v1 row, DAT-1542).
+      // then org_secrets_v1_name_key for a v1 row).
       const [own] = await tx
         .select({ name: orgSecrets.name })
         .from(orgSecrets)

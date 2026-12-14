@@ -62,7 +62,7 @@ beforeEach(() => {
   };
 });
 
-describe('acting-as dashboard publication (DAT-2033)', () => {
+describe('acting-as dashboard publication', () => {
   it.each(actors)('refuses public sharing for %j without leaving a grant', async (actor) => {
     h.user = actor;
     const res = await PATCH(request({ is_public: true }), params);

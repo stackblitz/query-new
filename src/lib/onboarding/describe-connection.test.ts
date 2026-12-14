@@ -6,7 +6,7 @@ import { CONNECTION_DESCRIPTION_MAX_CHARS } from '@/lib/org-config/connections-s
 import { acmeWarehouse } from './__fixtures__/acme';
 
 /**
- * "Draft from schema" (DAT-1663): one saved connection snapshotted as the
+ * "Draft from schema": one saved connection snapshotted as the
  * onboarding drafter does, Snowflake over its login and another engine through
  * its adapter, and one plain-text LLM call. The database, the logins and the
  * LLM are stubbed; nothing is stored but the LLM usage.

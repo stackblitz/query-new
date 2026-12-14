@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Owners see and end the platform support sessions live in their org
-// (DAT-1482). auth, the org each user acts in and their role are mocked, and
+// Owners see and end the platform support sessions live in their org.
+// auth, the org each user acts in and their role are mocked, and
 // so are the sessions: one live in org A. Each email's prefix is its role and
 // its domain its org.
 
@@ -10,7 +10,7 @@ const ORG_B = '00000000-0000-4000-8000-0000000000b2';
 const SESSION = '11111111-1111-4111-8111-111111111111';
 
 let sessionEmail: string | null = null;
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),

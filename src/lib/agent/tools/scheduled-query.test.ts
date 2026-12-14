@@ -66,7 +66,7 @@ vi.mock('@/lib/warehouse/saved-sql', async (importOriginal) => ({
   savedSqlDialect: async () => 'snowflake',
 }));
 
-// The one-time pin (DAT-1739) has run unless a test says otherwise.
+// The one-time pin has run unless a test says otherwise.
 const unsetSavedSqlFollowsDefault = vi.hoisted(() => vi.fn(async (): Promise<boolean> => true));
 vi.mock('@/lib/warehouse/pin-off-snowflake-defaults', () => ({ unsetSavedSqlFollowsDefault }));
 
@@ -359,7 +359,7 @@ describe('executeCreateScheduledQuery', () => {
     ]);
   });
 
-  // DAT-1971: recordRunAuditEvent then names the admin as the actor, the user as actingAs (audit.test.ts).
+  // recordRunAuditEvent then names the admin as the actor, the user as actingAs (audit.test.ts).
   it('records the admin who started the run while impersonating, and still saves the alert as the run user', async () => {
     await run(INPUT, source(), 'admin-1');
     expect(inserted).toEqual([expect.objectContaining({ userId: USER_ID, orgId: ORG_ID })]);
@@ -550,7 +550,7 @@ describe('the connection an alert runs on', () => {
     expect(await runOn({ ...INPUT, connection: 'nope' }, ALL, null)).toEqual({ type: 'error', error: 'No connection "nope". Use one of: finance, product, app_db.' });
   });
 
-  it('saves an alert on another engine, which the scheduler runs through its adapter (DAT-1668)', async () => {
+  it('saves an alert on another engine, which the scheduler runs through its adapter', async () => {
     const ON_APP_DB = `${PROPOSAL}, on connection "app_db"`;
     expect(await runOn({ ...INPUT, connection: 'app_db' }, ALL, null)).toEqual({ type: 'data', data: expect.objectContaining({ created: false, proposal: ON_APP_DB }) });
     expect(await runOn({ ...INPUT, connection: 'app_db' }, ALL, source({ asked: ask(ON_APP_DB) }))).toMatchObject({ type: 'data', data: { created: true, condition: ON_APP_DB } });
@@ -559,7 +559,7 @@ describe('the connection an alert runs on', () => {
     expect(inserted).toEqual([expect.objectContaining({ connectionId: 'app_db' }), expect.objectContaining({ connectionId: 'app_db' })]);
   });
 
-  it("checks the SQL by the dialect of the connection it runs on: valid Postgres is proposed, and refused on Snowflake (DAT-1689)", async () => {
+  it("checks the SQL by the dialect of the connection it runs on: valid Postgres is proposed, and refused on Snowflake", async () => {
     // Postgres's ->> reads a jsonb field as text; on Snowflake ->> chains statements, which its guard refuses.
     const sqlQuery = "SELECT payload->>'id' AS id FROM t";
     const refused = { type: 'error', error: 'Only SELECT queries are allowed' };
@@ -579,7 +579,7 @@ describe('the connection an alert runs on', () => {
     expect(inserted).toHaveLength(0);
   });
 
-  it("checks SQL with no connection as Snowflake on a Postgres default until the one-time pin has run (DAT-1845)", async () => {
+  it("checks SQL with no connection as Snowflake on a Postgres default until the one-time pin has run", async () => {
     const sqlQuery = "SELECT payload->>'id' AS id FROM t";
     const create = vi.fn(async (_raw: unknown, _owner: Record<string, unknown>) => ({ ok: false as const, error: 'stop' }));
     const onDefault = (input: Record<string, unknown>, connections: RunConnection[], confirmation: AlertConfirmationSource | null) =>
@@ -602,7 +602,7 @@ describe('the connection an alert runs on', () => {
     expect(inserted).toHaveLength(0);
   });
 
-  it("refuses, proposing and saving nothing, when every pick is stale, instead of saving on the org's default (DAT-1813)", async () => {
+  it("refuses, proposing and saving nothing, when every pick is stale, instead of saving on the org's default", async () => {
     // As loadRunConnections builds it when no pick is an enabled connection any more; run.ts's connection id is then the org's client's.
     const stale = new RunConnections([], {} as never, [], { picked: ['gone'], unpicked: ['finance'], orgDefault: 'finance' });
     const onStale = (confirmation: AlertConfirmationSource | null) =>

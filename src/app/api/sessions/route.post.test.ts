@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { DECK_TITLE_MAX } from '@/lib/deck/validation';
 
 /**
- * POST /api/sessions (create and fork, DAT-1885): the body must be a JSON
+ * POST /api/sessions (create and fork): the body must be a JSON
  * object and a given title a non-empty string of at most DECK_TITLE_MAX
  * characters, as for PATCH. Unparseable JSON threw as a 500, any title was
  * stored as sent, and a fork's " (forked)" could push it past the cap.

@@ -294,7 +294,7 @@ describe('certificationContentHash', () => {
     expect(certificationContentHash([widget, { ...widget, id: 'w2' }], [], 'Revenue')).not.toBe(hash(widget));
   });
 
-  // DAT-1658: a restore that leaves a widget unbound must not keep its certification.
+  // A restore that leaves a widget unbound must not keep its certification.
   it('changes when the connection its SQL runs on is unbound', () => {
     const on = (connectionId: string | null) => hash({ ...widget, connectionId });
     expect(on('unbound:snowflake:finance')).not.toBe(on('finance'));
@@ -306,7 +306,7 @@ describe('certificationContentHash', () => {
     expect(sql(undefined, 'unbound:snowflake:finance')).not.toBe(sql('finance', 'finance'));
   });
 
-  // DAT-1681: certified SQL moved to another database is no longer what was certified.
+  // Certified SQL moved to another database is no longer what was certified.
   it('changes when the bound connection its SQL runs on moves', () => {
     const on = (connectionId: string | null) => hash({ ...widget, connectionId });
     expect(on('finance')).not.toBe(on('sales'));
@@ -329,7 +329,7 @@ describe('certificationContentHash', () => {
     expect(hash({ ...sql, connectionId: 'sales' })).toBe(hash(sql));
   });
 
-  // Digests computed on main before DAT-1681: a certification of any of these stays valid across the deploy.
+  // Digests computed before the hash covered the connection: a certification of any of these stays valid across the deploy.
   it('hashes a widget with no, the default or an unbound connection byte for byte as before', () => {
     const grainedOnly = { ...widget, query: null, config: { ...widget.config, granularity: { active: 'day', options: [{ key: 'day', label: 'Daily', data: [], query: 'SELECT 1' }] } } };
     const before: [CertifiableWidget, string, string][] = [
@@ -515,7 +515,7 @@ describe('widgetCertificationHash', () => {
     expect(widgetCertificationHash({ ...w, title: 'ARR (EU)' }, [region])).not.toBe(widgetCertificationHash(w, [region]));
   });
 
-  // DAT-1692: a stored 'sql' source (W.8) is SQL, as refresh reads it.
+  // A stored 'sql' source (W.8) is SQL, as refresh reads it.
   it("changes with a filter a 'sql' source reads", () => {
     const sql = { ...w, query: null, dataSource: { kind: 'sql' as const, connectionId: 'finance', query: w.query } };
     const base = widgetCertificationHash(sql, [region, other]);
@@ -653,7 +653,7 @@ describe('extractTableRefs — per dialect', () => {
     expect(tablesIn('SELECT 1 # FROM raw.secret\nFROM t', 'mysql')).toEqual(['REPORTING.MARTS.t']);
   });
 
-  // DAT-1795: the pre-audit lists a table as its engine names it.
+  // The pre-audit lists a table as its engine names it.
   it('folds unquoted names as the engine does: lower-case on Postgres, Redshift and Databricks, upper-case on Snowflake', () => {
     const sql = 'SELECT * FROM Raw.Stripe.Invoices';
     expect(tablesIn(sql, 'postgres')).toEqual(['raw.stripe.invoices']);

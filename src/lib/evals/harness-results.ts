@@ -4,7 +4,7 @@ import type { EvalRunRow } from './run-store';
 import type { EvalCaseGrades } from './run-types';
 
 // A pack's TypeScript eval suite (`npm run eval`, run by hand or on a schedule) in
-// the in-app tables (DAT-1522, absorbs DAT-1242): with EVAL_RESULTS_TO_DB=1 its
+// the in-app tables: with EVAL_RESULTS_TO_DB=1 its
 // teardown records the finished run in the deployment's org as a completed
 // eval run with trigger 'harness' and its pack, so the Evals page shows it
 // next to the org's own runs. The harness maps its CaseResults to these inputs

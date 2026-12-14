@@ -37,7 +37,7 @@ export async function POST(request: Request): Promise<Response> {
     NextResponse.redirect(authorizationRedirect(redirectUri, { error: 'access_denied', error_description: description, state, iss: urls.issuer }), 303);
 
   if (form.get('decision') !== 'approve') return refuse('The user declined');
-  // The grant would outlive the impersonation and act as the member afterwards (DAT-1481).
+  // The grant would outlive the impersonation and act as the member afterwards.
   if (isActingAsSomeoneElse(user)) return text('Connecting an app is not possible while acting as another user.', 403);
 
   // The grant acts in the org the page showed: switching org in another tab

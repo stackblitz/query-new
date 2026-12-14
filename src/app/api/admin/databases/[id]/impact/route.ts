@@ -7,10 +7,10 @@ import { listOrgSecretNames } from '@/lib/org-config/secrets';
 import { getLatestOrgConfigVersion } from '@/lib/org-config/store';
 import { edited, refused, secretsSavedFor, storedConnections } from '../../shared';
 
-// GET: what deleting connection `id` touches (W.10 Danger zone, W.8; DAT-1665),
+// GET: what deleting connection `id` touches (W.10 Danger zone, W.8),
 // before the admin confirms: the saved SQL that runs on it (chat artifacts,
 // dashboard widgets, scheduled queries, workflow apps) and the eval cases whose
-// KPIs name it, which the delete's save refuses to orphan (DAT-1673), and the
+// KPIs name it, which the delete's save refuses to orphan, and the
 // org secrets saved for it that the delete can take along. Names and counts
 // only, never a secret's value. Admin-only, in the admin's own org.
 

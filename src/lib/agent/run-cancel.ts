@@ -40,7 +40,7 @@ async function cancelActiveRuns(orgId: string, which: SQL): Promise<string[]> {
     // the run's own failure handling can call it a failure.
     await stopCertificationLoopForRun(id, 'cancelled');
     // A live process ends the stream when its checkpoint sees the cancel. With
-    // none left, open session streams would show the run as running (DAT-1475).
+    // none left, open session streams would show the run as running.
     // Only this update moved the run to cancelled, so only one cancel gets here;
     // pending and queued runs never streamed anything.
     if (orphaned) {
@@ -50,7 +50,7 @@ async function cancelActiveRuns(orgId: string, which: SQL): Promise<string[]> {
         // The run is cancelled either way; the stop must still go through.
         console.error(`[run-cancel] Failed to end the event stream of orphaned run ${id}:`, err);
       }
-      // The rest of what the runner's failRun does after a cancel (DAT-1479).
+      // The rest of what the runner's failRun does after a cancel.
       // Stop means stop: steers the run never received are discarded, not
       // requeued. No Slack reply or completion DM: both skip a cancelled run.
       // Delivered ones too: the dead process may have claimed steers it never
@@ -64,7 +64,7 @@ async function cancelActiveRuns(orgId: string, which: SQL): Promise<string[]> {
     }
   }
   // Its plan steps' links to the reply and charts it never saved, which its
-  // releasePlanLinks would have dropped (DAT-1488). Before the next run starts:
+  // releasePlanLinks would have dropped. Before the next run starts:
   // its own links aren't saved yet either. The stream has ended, so open plan
   // panels are told to reload.
   for (const sessionId of orphanedSessions) {
@@ -95,7 +95,7 @@ export async function cancelRun(runId: string, orgId: string): Promise<boolean> 
   return (await cancelActiveRuns(orgId, eq(runs.id, runId))).length > 0;
 }
 
-/** Stops every active run of a conversation, before it is deleted (DAT-1461). */
+/** Stops every active run of a conversation, before it is deleted. */
 export async function cancelSessionRuns(sessionId: string, orgId: string): Promise<string[]> {
   return cancelActiveRuns(orgId, eq(runs.sessionId, sessionId));
 }

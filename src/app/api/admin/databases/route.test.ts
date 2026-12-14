@@ -6,7 +6,7 @@ import { SINGLE_ORG_ID } from '@/lib/db/schema';
 import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 
 /**
- * Settings → Databases list and add (DAT-1560) over a mocked store and secret
+ * Settings → Databases list and add over a mocked store and secret
  * store; the YAML edit and the save path's strict validation (host policy
  * included) run for real. A typed secret is stored under DB_<ID>_<WHAT> and
  * never comes back.
@@ -15,7 +15,7 @@ import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 const acting = vi.hoisted(() => ({ orgId: '' }));
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: vi.fn(async () => acting.orgId) }));
 vi.mock('@/lib/db/ensure-profile', () => ({ ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })) }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -156,7 +156,7 @@ describe('GET /api/admin/databases', () => {
     expect(JSON.stringify(body)).not.toContain('SF_TOKEN');
   });
 
-  it("gives each connection's queries in the last 7 days (DAT-1665)", async () => {
+  it("gives each connection's queries in the last 7 days", async () => {
     const now = Date.now();
     connectionUsageSince.mockResolvedValue(new Map([['finance', { queries: 2310, failed: 4, durationMs: 98_000 }]]));
     const body = await (await GET()).json();
@@ -190,7 +190,7 @@ describe('GET /api/admin/databases', () => {
     expect(store.getLatestOrgConfigVersion).toHaveBeenCalledWith(OTHER_ORG);
   });
 
-  it("says while the one-time widget unbind still waits on the org's connections (DAT-1757)", async () => {
+  it("says while the one-time widget unbind still waits on the org's connections", async () => {
     stored.set(SINGLE_ORG_ID, row(`${EMPTY_ORG_YAML}connections:\n  finance:\n    type: snowflake\n`));
     unbindAwaitsOrg.mockImplementation(async (orgId: string) => orgId === SINGLE_ORG_ID);
     const body = await (await GET()).json();
@@ -255,7 +255,7 @@ describe('POST /api/admin/databases', () => {
     expect(JSON.stringify(recordAuditEventBestEffort.mock.calls)).not.toContain(PASSWORD);
   });
 
-  it('adds a connection with its health check off as healthCheck: false (DAT-1751)', async () => {
+  it('adds a connection with its health check off as healthCheck: false', async () => {
     expect((await post({ healthCheck: false })).status).toBe(201);
     expect(parse(savedYaml()).connections.app_db).toMatchObject({ type: 'postgres', healthCheck: false });
   });
@@ -281,7 +281,7 @@ describe('POST /api/admin/databases', () => {
     expect(parse(savedYaml()).connections.lake.default).toBe(true);
   });
 
-  it('makes a first connection of another engine the default: saved SQL runs on every engine (DAT-1687)', async () => {
+  it('makes a first connection of another engine the default: saved SQL runs on every engine', async () => {
     stored.set(SINGLE_ORG_ID, row(EMPTY_ORG_YAML));
     expect((await post({})).status).toBe(201);
     expect(parse(savedYaml()).connections.app_db).toMatchObject({ type: 'postgres', default: true });
@@ -402,7 +402,7 @@ describe('POST /api/admin/databases', () => {
     expect((await res.json()).error).toMatch(/Company & sign-in/);
   });
 
-  it('describes the first database in the same save when the second is added (DAT-1665)', async () => {
+  it('describes the first database in the same save when the second is added', async () => {
     stored.set(SINGLE_ORG_ID, row(FINANCE_YAML.replace('    description: Revenue marts.\n', '')));
     const res = await post({ descriptions: { finance: '  Revenue marts.  ' } });
     expect(res.status).toBe(201);
@@ -413,7 +413,7 @@ describe('POST /api/admin/databases', () => {
     expect(recordAuditEventBestEffort).toHaveBeenCalledWith(expect.objectContaining({ action: 'connection.create', metadata: expect.objectContaining({ described: ['finance'] }) }));
   });
 
-  it("describes the legacy warehouse section's connection as it moves into connections (DAT-1665)", async () => {
+  it("describes the legacy warehouse section's connection as it moves into connections", async () => {
     stored.set(SINGLE_ORG_ID, row(PACK_ORG_YAML));
     expect((await post({ descriptions: { warehouse: 'Example marts.' } })).status).toBe(201);
     const { connections } = parse(savedYaml());

@@ -345,7 +345,7 @@ describe('runQuery', () => {
     expect(error.message).toBe("Databricks returned HTTP 200 with a body that isn't JSON (a proxy in the way?).");
   });
 
-  // JSON can run several times the 25 MiB the inline limit counts (DAT-1741).
+  // JSON can run several times the 25 MiB the inline limit counts.
   it('reports a result over the body cap as too large, an input error that says to narrow the query', async () => {
     mock.onStatement = () => numbers(5000);
     // A chunk read as pinnedFetch errors one over MAX_BODY_BYTES.
@@ -470,7 +470,7 @@ describe('runQuery', () => {
     expect(error).toBeInstanceOf(DatabricksError);
     expect(error.message).toContain('[TABLE_OR_VIEW_NOT_FOUND]');
     expect(adapter.errorCode(error)).toBe('SQLSTATE 42P01');
-    // What query history records for it (DAT-1944): the client's own code.
+    // What query history records for it: the client's own code.
     expect(client.errorCode(error)).toBe('SQLSTATE 42P01');
     expect(adapter.isInputError(error)).toBe(true);
   });
@@ -613,7 +613,7 @@ describe('introspection', () => {
     expect(seen?.params).toEqual([]);
   });
 
-  it('throws rather than return a schema list cut at 10,000 rows, naming schemas, not the configured ones (DAT-1997)', async () => {
+  it('throws rather than return a schema list cut at 10,000 rows, naming schemas, not the configured ones', async () => {
     const rows: Row[] = Array.from({ length: 10_001 }, (_, i) => [`s${String(i).padStart(5, '0')}`, '0']);
     mock.onStatement = () => ({ columns: [col('schema_name', 'STRING'), col('table_count', 'BIGINT')], rows });
     await expect((await connect({ catalog: 'prod' })).listSchemas()).rejects.toMatchObject({
@@ -661,7 +661,7 @@ describe('introspection', () => {
     const client = await connect();
     await expect(client.describeTable({ schema: 'staging', name: 'x' })).rejects.toThrow(/not found \(or not visible/);
     await expect(client.describeTable({ catalog: 'other', schema: 'marts', name: 'x' })).rejects.toThrow(/not found/);
-    // Our words naming only what it was given and the configured catalog: the agent tool passes it on as it is (DAT-1826).
+    // Our words naming only what it was given and the configured catalog: the agent tool passes it on as it is.
     await expect(client.describeTable({ schema: 'staging', name: 'x' })).rejects.toBeInstanceOf(ObjectNameError);
     expect(mock.requests).toHaveLength(0);
     mock.onStatement = () => ({ columns: [col('column_name', 'STRING')], rows: [] });
@@ -672,7 +672,7 @@ describe('introspection', () => {
   it('throws rather than return a table list cut at 10,000 rows', async () => {
     const rows: Row[] = Array.from({ length: 10_001 }, (_, i) => ['marts', `t${String(i).padStart(5, '0')}`, 'MANAGED', null]);
     mock.onStatement = () => ({ columns: [col('table_schema', 'STRING'), col('table_name', 'STRING'), col('table_type', 'STRING'), col('comment', 'STRING')], rows });
-    // A ListingTooLargeError, which the agent's tools hand on as it is (DAT-1826).
+    // A ListingTooLargeError, which the agent's tools hand on as it is.
     await expect((await connect()).listTables({ pattern: 't10000' })).rejects.toMatchObject({
       name: 'ListingTooLargeError',
       message: "More than 10,000 tables in main.marts, main.finance: an incomplete list isn't returned. Configure fewer schemas.",
@@ -750,7 +750,7 @@ describe('OAuth M2M', () => {
   });
 });
 
-// DAT-1712: /api/health's check, which must not start a stopped warehouse.
+// /api/health's check, which must not start a stopped warehouse.
 describe('ping', () => {
   it.each(['RUNNING', 'STOPPED', 'STOPPING', 'STARTING'])('reads a %s warehouse from the warehouses API and sends no statement', async (state) => {
     mock.warehouse = { status: 200, body: { id: WAREHOUSE, name: 'Analytics', state } };
@@ -822,7 +822,7 @@ describe('ping', () => {
   });
 });
 
-// DAT-1771: test() reads STATEMENT_TIMEOUT only when a connection is set up; connections read it again after their first statement, once per warehouse per hour.
+// test() reads STATEMENT_TIMEOUT only when a connection is set up; connections read it again after their first statement, once per warehouse per hour.
 describe('STATEMENT_TIMEOUT on every connection', () => {
   // The shared adapter turns the check off so the request counts above stay exact; each test here gets its own cache and clock.
   let clock: number;
@@ -1073,7 +1073,7 @@ describe('test()', () => {
     expect(JSON.stringify(result)).not.toMatch(SECRET_PATTERN);
   });
 
-  // DAT-1697: the Statement Execution API takes no timeout, so the warehouse's or workspace's STATEMENT_TIMEOUT is all that stops a statement this process left behind.
+  // The Statement Execution API takes no timeout, so the warehouse's or workspace's STATEMENT_TIMEOUT is all that stops a statement this process left behind.
   describe('statement timeout', () => {
     const FIX = [
       '-- On this warehouse only: statement_timeout in the SQL warehouses API (Beta, no UI). Send it with the warehouse\'s other settings, as GET /api/2.0/sql/warehouses/abc123def456 returns them; it restarts a running warehouse.',

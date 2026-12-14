@@ -32,7 +32,7 @@ import { mysqlForm } from '../forms/mysql';
 import { mysqlAccountPart, mysqlSetupGuide } from '../guides/mysql';
 
 // MySQL and MariaDB, and what speaks them: Aurora MySQL, RDS, Cloud SQL,
-// PlanetScale (DAT-1569, W.17). One adapter; the settings' flavor picks the
+// PlanetScale (W.17). One adapter; the settings' flavor picks the
 // dialect and the time-limit variable. Layers, outermost first:
 // 1. grants are the boundary (setupGuide; test() reads SHOW GRANTS);
 // 2. every call runs in START TRANSACTION READ ONLY with a per-call time limit
@@ -319,7 +319,7 @@ export function isMysqlInputError(error: unknown): boolean {
     if (TIMEOUT_ERRNOS.has(errno) || NOT_INPUT_ERRNOS.has(errno)) return false;
   }
   if (code && NETWORK_CODES.has(code)) return false;
-  // The server's errno with it: a SQL state alone is another engine's error, or one of unknown shape (DAT-1718).
+  // The server's errno with it: a SQL state alone is another engine's error, or one of unknown shape.
   return errno !== undefined && sqlState !== undefined && /^(42|22)/.test(sqlState);
 }
 
@@ -443,7 +443,7 @@ export function sessionTimeLimitMs(flavor: MysqlFlavor, value: unknown): number 
  * One connection, each call in its own `START TRANSACTION READ ONLY` with the
  * time limit set, rolled back. The limit is never above the session's own (the
  * server's global, or a lower one the customer set), read once before the
- * first call's SET SESSION, which outlasts the call (DAT-1675). Unreadable:
+ * first call's SET SESSION, which outlasts the call. Unreadable:
  * no limit is set, and theirs holds. Calls run one after another: a connection runs
  * one statement at a time, and two interleaved calls would put the second
  * call's query inside the first one's transaction, or after its ROLLBACK

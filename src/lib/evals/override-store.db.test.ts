@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 
 /**
- * Overrides of repo eval cases (DAT-1537) against a real, migrated Postgres:
+ * Overrides of repo eval cases against a real, migrated Postgres:
  * one per org, pack and case, saved and replaced, listed per org and pack,
  * discarded, re-applied only while the patch still fits the case, read for
  * the harness (a stored patch today's rules refuse comes back with why), and

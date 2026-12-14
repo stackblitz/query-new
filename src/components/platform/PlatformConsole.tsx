@@ -23,9 +23,9 @@ import { clearOrgScopedStorage } from '@/components/orgs/types';
 import { formatQueryBytes, formatQuerySeconds } from '@/lib/warehouse/usage-format';
 
 /**
- * The platform console's org list (DAT-1302): status, members, usage, and per
- * org a suspend / reactivate action, its limit overrides (DAT-1427) and support
- * access as one of its members (DAT-1433). The server checks every rule; this
+ * The platform console's org list: status, members, usage, and per
+ * org a suspend / reactivate action, its limit overrides and support
+ * access as one of its members. The server checks every rule; this
  * only shows what it answers.
  */
 export function PlatformConsole({ orgs, limitKeys }: { orgs: PlatformOrg[]; limitKeys: readonly string[] }) {
@@ -133,7 +133,7 @@ export function PlatformConsole({ orgs, limitKeys }: { orgs: PlatformOrg[]; limi
                   <td className="px-3 py-2 text-right tabular-nums">
                     {pair(org.usage.last24h.warehouseQueries, org.usage.last30d.warehouseQueries)}
                     {org.warehouseConnections.length > 0 && (
-                      // Per connection over 30 days (DAT-1960); bytes only from engines that report them.
+                      // Per connection over 30 days; bytes only from engines that report them.
                       <ul aria-label={`Warehouse usage by connection in ${org.name}`} title="Last 30 days: queries · query time · bytes processed" className="mt-1 space-y-0.5 text-xs text-muted-foreground">
                         {org.warehouseConnections.map((c) => (
                           <li key={c.connectionId} className="whitespace-nowrap">
@@ -235,7 +235,7 @@ interface SupportMember {
 }
 
 /**
- * Starts support access (DAT-1433): acting as a chosen member of the org, for
+ * Starts support access: acting as a chosen member of the org, for
  * a reason its owners are shown, until it is ended or expires. Then the app
  * opens as that member.
  */
@@ -279,7 +279,7 @@ function SupportAccessDialog({ org, onClose }: { org: PlatformOrg; onClose: () =
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? 'Could not start support access');
       // A full load: every request from here on runs as the member, in other
-      // tabs too, which show it once told (DAT-1855).
+      // tabs too, which show it once told.
       clearOrgScopedStorage();
       announceImpersonation('start');
       window.location.href = '/';
@@ -313,7 +313,7 @@ function SupportAccessDialog({ org, onClose }: { org: PlatformOrg; onClose: () =
             >
               <option value="">{members ? 'Choose a member' : 'Loading…'}</option>
               {members?.map((m) => (
-                // A disabled account can't be acted as (DAT-1821): the POST answers 404.
+                // A disabled account can't be acted as: the POST answers 404.
                 <option key={m.email} value={m.email} disabled={m.disabled}>
                   {m.email} ({m.role}{m.disabled ? ', disabled' : ''})
                 </option>

@@ -2,7 +2,7 @@ import { createHash, createHmac } from 'node:crypto';
 
 // AWS Signature Version 4 for one request
 // (https://docs.aws.amazon.com/IAM/latest/UserGuide/create-signed-request.html),
-// on node:crypto: the app has no AWS SDK (DAT-1758). It signs what the
+// on node:crypto: the app has no AWS SDK. It signs what the
 // control-plane readers send: a path with nothing to encode, no query string,
 // and a string body. The secret access key only keys the HMAC; it is never sent.
 

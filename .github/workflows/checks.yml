@@ -1,7 +1,7 @@
 # The unit suite and the migration files check, on every PR and on the merge
-# queue (DAT-1362). The unit suite needs no database or network; the
-# migrations check also migrates a service Postgres as a non-superuser
-# (DAT-1599), then runs the org-deletion DB suites on it (DAT-2008).
+# queue. The unit suite needs no database or network; the
+# migrations check also migrates a service Postgres as a non-superuser,
+# then runs the org-deletion DB suites on it.
 # evals.yml also runs npm test, but only for PRs touching agent, db or eval paths.
 name: checks
 
@@ -39,7 +39,7 @@ jobs:
 
   migrations-check:
     runs-on: ubuntu-latest
-    # For the non-superuser migrate step (DAT-1599) and the DB suites after it.
+    # For the non-superuser migrate step and the DB suites after it.
     services:
       postgres:
         image: postgres:16
@@ -68,7 +68,7 @@ jobs:
         run: node scripts/db/non-superuser-check.mjs migrations_check
       # Every ORG_DELETION_DB_TESTS, SHARE_LINK_DB_TESTS and MONITOR_DB_TESTS suite, as query_owner
       # on the database the step above migrated. deletion.db.test.ts fails while an org_id table has
-      # no row in its seed(), so a new one can't merge unseeded (DAT-2008).
+      # no row in its seed(), so a new one can't merge unseeded.
       # One file at a time: run in parallel, reapply-deletions and
       # deleted-account-writes fail intermittently on each other's rows.
       - name: Org deletion DB tests
@@ -83,7 +83,7 @@ jobs:
           test -n "$files" # with no files, vitest would run the whole unit suite instead
           npx vitest run --no-file-parallelism $files
       # The Acme Freight sample data loads on PostgreSQL and gives the figures the Snowflake
-      # warehouse is verified with (DAT-2162). In a database of its own, which the test creates
+      # warehouse is verified with. In a database of its own, which the test creates
       # and drops.
       - name: Sample data on PostgreSQL
         env:

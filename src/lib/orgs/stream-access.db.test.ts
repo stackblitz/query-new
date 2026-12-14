@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * streamAccessHolds (DAT-1492) against a real, migrated Postgres: the
+ * streamAccessHolds against a real, migrated Postgres: the
  * memberships, profiles and access-cache reads a run-events or notification
  * stream re-asks while it lives. Each case takes away one thing a fresh
  * request checks. The unit suite has no database, so this runs only with
@@ -20,14 +20,14 @@ const signIn = vi.hoisted(() => ({ allowedEmailDomains: [] as string[] }));
 vi.mock('@/lib/auth/config', () => ({
   getAuthSettings: async () => ({ source: 'org-config', allowedEmailDomains: signIn.allowedEmailDomains, allowedEmails: [] }),
 }));
-// POST/DELETE /api/admin/impersonate as the admin (DAT-1799): their check and cookie jar.
-// authSessionId: the sign-in an impersonation is started under, and honoured in (DAT-1889).
+// POST/DELETE /api/admin/impersonate as the admin: their check and cookie jar.
+// authSessionId: the sign-in an impersonation is started under, and honoured in.
 const asAdmin = vi.hoisted(() => ({ admin: null as null | { email: string; profileId: string; orgId: string; authSessionId: string }, jar: new Map<string, string>() }));
 vi.mock('@/lib/auth/require-admin', () => ({ requireAdmin: async () => asAdmin.admin }));
-// A fresh request as that admin (getAuthenticatedUser, DAT-1823); the owner claim isn't under test.
+// A fresh request as that admin (getAuthenticatedUser); the owner claim isn't under test.
 vi.mock('@/auth', () => ({ auth: async () => (asAdmin.admin ? { user: { email: asAdmin.admin.email }, authSessionId: asAdmin.admin.authSessionId } : null) }));
 vi.mock('@/lib/roles/bootstrap', () => ({ bootstrapRoles: async () => 'initialised' }));
-// Exit's stop row failing to write, this many times (DAT-1838).
+// Exit's stop row failing to write, this many times.
 const audit = vi.hoisted(() => ({ failingStops: 0 }));
 vi.mock('@/lib/audit', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/audit')>();
@@ -68,9 +68,9 @@ describe.runIf(process.env.STREAM_ACCESS_DB_TESTS === '1')('stream access re-che
   let otherOrg = '';
 
   beforeAll(async () => {
-    const [o] = await db.insert(organizations).values({ slug: `dat-1492-${run}`, name: 'DAT-1492' }).returning({ id: organizations.id });
+    const [o] = await db.insert(organizations).values({ slug: `stream-access-${run}`, name: 'Stream access' }).returning({ id: organizations.id });
     org = o.id;
-    const [o2] = await db.insert(organizations).values({ slug: `dat-1492-b-${run}`, name: 'DAT-1492 B' }).returning({ id: organizations.id });
+    const [o2] = await db.insert(organizations).values({ slug: `stream-access-b-${run}`, name: 'Stream access B' }).returning({ id: organizations.id });
     otherOrg = o2.id;
     for (const key of Object.keys(email) as (keyof typeof email)[]) {
       const [row] = await db.insert(profiles).values({ email: email[key], role: 'member' }).returning({ id: profiles.id });
@@ -104,7 +104,7 @@ describe.runIf(process.env.STREAM_ACCESS_DB_TESTS === '1')('stream access re-che
     if (orgs.length) await db.delete(organizations).where(inArray(organizations.id, orgs));
   });
 
-  // The sid getAuthenticatedUser hands a stream: the admin's sign-in (DAT-1902).
+  // The sid getAuthenticatedUser hands a stream: the admin's sign-in.
   const member = () => ({ id: ids.member, email: email.member, authSessionId: 'sid-1' });
   const impersonating = (exp = Math.floor(Date.now() / 1000) + 3600) => ({
     id: ids.member,
@@ -174,7 +174,7 @@ describe.runIf(process.env.STREAM_ACCESS_DB_TESTS === '1')('stream access re-che
       expect(await streamAccessHolds(impersonating(Math.floor(Date.now() / 1000)), org)).toBe(false);
     });
 
-    it("ends a stream left open in another tab once the admin exits, or switches target, and not a new impersonation's (DAT-1799)", async () => {
+    it("ends a stream left open in another tab once the admin exits, or switches target, and not a new impersonation's", async () => {
       vi.stubEnv('AUTH_SECRET', 'stream-access-db-test');
       await db.insert(orgMemberships).values({ orgId: org, profileId: ids.solo, role: 'member' });
       const solo = { id: ids.solo, email: email.solo, authSessionId: 'sid-1' };
@@ -214,7 +214,7 @@ describe.runIf(process.env.STREAM_ACCESS_DB_TESTS === '1')('stream access re-che
       expect(await streamAccessHolds(solo, SINGLE_ORG_ID)).toBe(false);
     });
 
-    it("ends an org admin's impersonation once its target is removed, which disables them (DAT-1809)", async () => {
+    it("ends an org admin's impersonation once its target is removed, which disables them", async () => {
       await db.update(profiles).set({ role: 'admin' }).where(eq(profiles.id, ids.admin));
       try {
         const asTarget = { ...impersonating(), actingOrgId: SINGLE_ORG_ID };
@@ -230,7 +230,7 @@ describe.runIf(process.env.STREAM_ACCESS_DB_TESTS === '1')('stream access re-che
       }
     });
 
-    it('ends a stream left open in another tab once the admin exits (DAT-1799)', async () => {
+    it('ends a stream left open in another tab once the admin exits', async () => {
       vi.stubEnv('AUTH_SECRET', 'stream-access-db-test');
       await db.update(profiles).set({ role: 'admin' }).where(eq(profiles.id, ids.admin));
       invalidateProfileAccessCache();
@@ -248,7 +248,7 @@ describe.runIf(process.env.STREAM_ACCESS_DB_TESTS === '1')('stream access re-che
       }
     });
 
-    it('runs a fresh request carrying a copy of an exited cookie as the admin, and honours a new start (DAT-1823)', async () => {
+    it('runs a fresh request carrying a copy of an exited cookie as the admin, and honours a new start', async () => {
       vi.stubEnv('AUTH_SECRET', 'stream-access-db-test');
       await db.update(profiles).set({ role: 'admin' }).where(eq(profiles.id, ids.admin));
       invalidateProfileAccessCache();
@@ -269,7 +269,7 @@ describe.runIf(process.env.STREAM_ACCESS_DB_TESTS === '1')('stream access re-che
       }
     });
 
-    it("ends other tabs' streams and refuses a copied cookie on another replica when Exit's stop row fails to write (DAT-1838)", async () => {
+    it("ends other tabs' streams and refuses a copied cookie on another replica when Exit's stop row fails to write", async () => {
       vi.stubEnv('AUTH_SECRET', 'stream-access-db-test');
       await db.update(profiles).set({ role: 'admin' }).where(eq(profiles.id, ids.admin));
       invalidateProfileAccessCache();
@@ -301,7 +301,7 @@ describe.runIf(process.env.STREAM_ACCESS_DB_TESTS === '1')('stream access re-che
       }
     });
 
-    it('refuses to impersonate an email with no account, and creates no profile for it (DAT-1822)', async () => {
+    it('refuses to impersonate an email with no account, and creates no profile for it', async () => {
       vi.stubEnv('AUTH_SECRET', 'stream-access-db-test');
       await db.update(profiles).set({ role: 'admin' }).where(eq(profiles.id, ids.admin));
       invalidateProfileAccessCache();

@@ -6,7 +6,7 @@ import type { WorkflowApp } from '@/hooks/useWorkflowApp';
 import type { AppQueries } from '@/lib/workflow-app/types';
 import { DataPane } from './DataPane';
 
-/** The workflow app's saved-query list names the connection each query runs on (DAT-1561), over a fake GET /api/connections. */
+/** The workflow app's saved-query list names the connection each query runs on, over a fake GET /api/connections. */
 
 const FINANCE: OrgConnectionInfo = { id: 'finance', label: 'Finance', type: 'snowflake', engine: 'Snowflake' };
 const APP_DB: OrgConnectionInfo = { id: 'app_db', label: 'App database', type: 'postgres', engine: 'PostgreSQL' };

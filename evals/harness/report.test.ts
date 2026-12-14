@@ -244,7 +244,7 @@ test('a case with a skipped KPI reads partial, not passed or failed, and lists t
   vi.restoreAllMocks();
 });
 
-test('a case whose KPI reference query failed says the KPI errored, and reads errored when every KPI did (DAT-1726)', () => {
+test('a case whose KPI reference query failed says the KPI errored, and reads errored when every KPI did', () => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
   const table = vi.spyOn(console, 'table').mockImplementation(() => {});
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

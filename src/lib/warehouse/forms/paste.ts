@@ -1,6 +1,6 @@
 import type { FormValues, PastedConnection } from './form.ts';
 
-// Paste parsers (DAT-1635): Settings → Databases' "Paste a connection string,
+// Paste parsers: Settings → Databases' "Paste a connection string,
 // URL or key file" fills the form from what an engine's console hands out. A
 // parser returns only what it read, for the form to merge over its values, and
 // a password, token or key comes back as `secret`, never in `values`. Nothing

@@ -341,7 +341,7 @@ describe('ScheduledQueryList', () => {
   });
 });
 
-describe('ScheduledQueryList connection (DAT-1561)', () => {
+describe('ScheduledQueryList connection', () => {
   const FINANCE = { id: 'finance', label: 'Finance', type: 'snowflake', engine: 'Snowflake' };
   const APP_DB = { id: 'app_db', label: 'App database', type: 'postgres', engine: 'PostgreSQL' };
   const queries = () => [scheduledQuery('q1', 'Daily signups', { connectionId: 'app_db' }), scheduledQuery('q2', 'Weekly churn', { connectionId: 'finance' })];

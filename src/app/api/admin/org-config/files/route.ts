@@ -33,7 +33,7 @@ export async function GET() {
     packManaged: row?.createdBy === PACK_ACTOR,
     // Saved by a newer build: this one refuses to save over it.
     newerSchema: row ? row.schemaVersion > ORG_CONFIG_SCHEMA_VERSION : false,
-    // Credentials a URL in a version saved before DAT-1638 holds aren't shown; saving the file drops them.
+    // Credentials a URL holds in a version saved before they were refused aren't shown; saving the file drops them.
     files: Object.fromEntries(CONFIG_FILE_NAMES.map((file) => [file, file === 'org.yaml' ? redactUrlCredentials(row?.orgYaml ?? '') : (row?.[CONFIG_FILE_KEYS[file]] ?? '')])),
     maxChars: CONFIG_FILE_MAX_CHARS,
   });

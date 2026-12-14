@@ -159,7 +159,7 @@ describe('POST /api/slack/webhook/[orgId]', () => {
     expect(handleReply).not.toHaveBeenCalled();
   });
 
-  // DAT-1941: a 404 here told a caller which org ids exist.
+  // A 404 here told a caller which org ids exist.
   it("refuses an org without Slack like a bad signature, even signed with the deployment's secret", async () => {
     const res = await toOrg(NO_SLACK_ORG, signed('deployment-signing', REPLY));
     expect(await answer(res)).toEqual(REFUSED);
@@ -179,7 +179,7 @@ describe('POST /api/slack/webhook/[orgId]', () => {
     }
   });
 
-  // DAT-1941: Slack retries an event whose answer was slow or failed, and a
+  // Slack retries an event whose answer was slow or failed, and a
   // captured signed request can be sent again within the replay window.
   it('starts one run for an event Slack delivers again, and acknowledges the retry', async () => {
     expect((await toOrg(SLACK_ORG, signed('org-signing', REPLY))).status).toBe(200);

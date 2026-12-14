@@ -10,7 +10,7 @@ import { OrgConfigError, readStoredOrgConfig, withIssueLines, type OrgConfigIssu
 import type { OrgYaml } from './schema';
 
 // A save of evals.yaml must not add a case whose reference SQL names a
-// connection org.yaml doesn't have, or has disabled (DAT-1776): it saved fine
+// connection org.yaml doesn't have, or has disabled: it saved fine
 // and errored only when run ("can't be used", evals/runner.ts). Checked against
 // the org.yaml the save stores, without the database.
 
@@ -98,7 +98,7 @@ function evalConnectionDialects(orgId: string, org: ConnectionSections): Map<str
 /**
  * Issues for each case of `evalsYaml`, the evals.yaml a save keeps from `stored` (the version it
  * replaces) without validating it, whose reference SQL passes the check saving makes under
- * `stored`'s org.yaml and fails it under `org` (DAT-1803): a connection a KPI names is added, or
+ * `stored`'s org.yaml and fails it under `org`: a connection a KPI names is added, or
  * reads SQL another way (a MySQL connection made MariaDB). Left unreported, every later Config
  * files save, of any file, is refused over that KPI. A connection retyped under the same id is
  * the saved SQL guard's (savedSqlConnectionIssues names its cases, whatever their SQL); a KPI

@@ -76,7 +76,7 @@ describe('DashboardChatSidebar SQL editor button', () => {
   });
 });
 
-// DAT-1992: a home-page question routed to a new dashboard keeps its Sources.
+// A home-page question routed to a new dashboard keeps its Sources.
 describe('DashboardChatSidebar initial prompt', () => {
   it('sends it limited to the databases picked on the home page, and keeps them as the Sources', async () => {
     render(<DashboardChatSidebar sessionId="s1" dashboardId="d1" widgetCount={0} initialPrompt="Churn by plan" initialConnectionIds={['finance']} />);

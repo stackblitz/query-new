@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 
 /**
  * POST /api/dashboards/[id]/widgets/[widgetId]/chat for a widget on a
- * connection of another engine than Snowflake (DAT-1668): the seed artifact's
+ * connection of another engine than Snowflake: the seed artifact's
  * SQL, which the artifact route re-runs on that connection, inlines the
  * dashboard's values as that engine's literals, with date-cast range bounds.
  * The DB, auth and the org's connections are mocked; the seed builders and the
@@ -58,7 +58,7 @@ vi.mock('@/lib/warehouse/run-connections', () => ({
   ],
 }));
 
-// Whether the one-time pin of unset saved SQL (DAT-1739) has committed.
+// Whether the one-time pin of unset saved SQL has committed.
 let stepDone = true;
 vi.mock('@/lib/warehouse/pin-off-snowflake-defaults', () => ({ unsetSavedSqlFollowsDefault: async () => stepDone }));
 
@@ -150,7 +150,7 @@ beforeEach(() => {
   tx.updates.length = 0;
 });
 
-describe('the drill-down of a widget on another engine (DAT-1668)', () => {
+describe('the drill-down of a widget on another engine', () => {
   it("inlines Postgres literals and date casts into the artifact SQL, on the widget's connection", async () => {
     selects.push([DASHBOARD], [widget('app_db')]);
     await open();
@@ -163,7 +163,7 @@ describe('the drill-down of a widget on another engine (DAT-1668)', () => {
     expect(seedArtifact()).toMatchObject({ query: "SELECT day, n FROM signups WHERE day BETWEEN '2026-08-01' AND '2026-10-31' AND owner = 'O''Brien\\\\'" });
   });
 
-  // DAT-1692 merged with DAT-1668: the SQL, params and connection come from where refresh reads them.
+  // The SQL, params and connection come from where refresh reads them.
   it("inlines Postgres literals for a 'sql' source on Postgres, though the column names a Snowflake connection", async () => {
     selects.push([DASHBOARD], [widget('finance', { kind: 'sql', connectionId: 'app_db', query: SQL, queryParams: { owner: 'owner' } })]);
     const res = await open();
@@ -183,7 +183,7 @@ describe('the drill-down of a widget on another engine (DAT-1668)', () => {
     expect(seedArtifact()).toMatchObject({ query: "SELECT day, n FROM signups WHERE day BETWEEN '2026-08-01' AND '2026-10-31' AND owner = 'O''Brien\\\\'", connectionId: 'finance' });
   });
 
-  // DAT-1687: a save that moves the default pins unset saved SQL, which a seed artifact not yet inserted isn't.
+  // A save that moves the default pins unset saved SQL, which a seed artifact not yet inserted isn't.
   it('keeps the connection a save pinned the widget to after it was read, in its dialect, not the new default', async () => {
     selects.push(
       [DASHBOARD],
@@ -204,7 +204,7 @@ describe('the drill-down of a widget on another engine (DAT-1668)', () => {
     expect(seedArtifact()).toMatchObject({ query: PG_SQL, connectionId: 'app_db' });
   });
 
-  // DAT-1739: until the step has run, that widget's SQL is Snowflake's and is refused on the Postgres default; the step pins
+  // Until the step has run, that widget's SQL is Snowflake's and is refused on the Postgres default; the step pins
   // what is still unset then. Recorded on the default, the artifact would skip both and run it on Postgres.
   it('leaves the connection unset, in Snowflake literals, on a Postgres default before the one-time pin has run', async () => {
     moved = true;

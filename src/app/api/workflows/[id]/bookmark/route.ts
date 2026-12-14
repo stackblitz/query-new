@@ -7,7 +7,7 @@ import { workflowBookmarks } from '@/lib/db/schema';
 import { and, eq } from 'drizzle-orm';
 
 /**
- * Keeps an app in the caller's My Apps (DAT-1669). Any app they can open:
+ * Keeps an app in the caller's My Apps. Any app they can open:
  * org-visible ones from Explore, and 'link' ones, which Explore never lists,
  * so a bookmark is how someone keeps an app they were sent.
  */

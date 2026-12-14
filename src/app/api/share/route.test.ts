@@ -143,7 +143,7 @@ describe('GET /api/share', () => {
     expect(body.messages).toHaveLength(1);
   });
 
-  it("returns only what the share page renders: no message metadata, owner id, comments, reactions or emails (DAT-1963)", async () => {
+  it("returns only what the share page renders: no message metadata, owner id, comments, reactions or emails", async () => {
     links.push({ id: SHARE_ID, expiresAt: null });
     const at = '2026-12-01T10:00:00.000Z';
     // Full rows, as a select of every column would return them; then the
@@ -182,7 +182,7 @@ describe('GET /api/share', () => {
     }
   });
 
-  it('selects no message metadata, comments, reactions or profile columns (DAT-1963)', async () => {
+  it('selects no message metadata, comments, reactions or profile columns', async () => {
     links.push({ id: SHARE_ID, expiresAt: null });
     selectResults.push([{ id: SESSION_ID, title: 'Signups', createdAt: null }], [], [{ id: 'a1' }]);
     await open(SHARE_ID);

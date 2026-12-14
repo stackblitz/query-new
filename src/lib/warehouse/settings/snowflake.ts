@@ -6,7 +6,7 @@ const nonEmpty = z.string().trim().min(1);
 
 // The SDK's own rule for an account (it builds <account>.snowflakecomputing.com
 // from it): no scheme, user:password@, port or path, which would keep a
-// pasted URL's password in org.yaml (DAT-1634).
+// pasted URL's password in org.yaml.
 const ACCOUNT_PATTERN = /^\w+([.-]\w+)*$/;
 
 /** A Snowflake connection's settings: org.yaml's `warehouse` section is these plus `type: snowflake`. */

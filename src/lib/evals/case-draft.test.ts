@@ -214,7 +214,7 @@ describe('checkNewCase', () => {
     ]);
   });
 
-  it("checks referenceSql in the dialect of the connection it names, given the org's (DAT-1775)", () => {
+  it("checks referenceSql in the dialect of the connection it names, given the org's", () => {
     // One SELECT in Snowflake, where a backslash escapes the quote; a SELECT and a DELETE in PostgreSQL.
     const named = (connection: string) =>
       caseToYaml({ id: 'n', question: 'Q?', expect: { kpis: [{ name: 'n', column: 'N', referenceSql: "SELECT 'x\\'; DELETE FROM t; --' AS n", connection }] } });

@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 /**
- * The deployment org's membership in SQL against a real, migrated Postgres
- * (DAT-1437): deploymentMemberCondition admits exactly the profiles
+ * The deployment org's membership in SQL against a real, migrated Postgres:
+ * deploymentMemberCondition admits exactly the profiles
  * isDeploymentMember does, so multi-tenant an account outside the sign-in
  * policy loses MCP tokens and scheduled queries in the deployment's org and is
  * left out of its member export; single-tenant everyone stays in. The unit
@@ -57,7 +57,7 @@ describe.runIf(process.env.MEMBERSHIP_DB_TESTS === '1')('deployment org membersh
       ids[key] = row.id;
     }
     // The stranger is also a member of another org, with a token there.
-    const [org] = await db.insert(organizations).values({ slug: `dat-1437-${run}`, name: 'DAT-1437' }).returning({ id: organizations.id });
+    const [org] = await db.insert(organizations).values({ slug: `membership-other-${run}`, name: 'Other org' }).returning({ id: organizations.id });
     otherOrg = org.id;
     await db.insert(orgMemberships).values({ orgId: otherOrg, profileId: ids.stranger, role: 'member' });
     for (const [who, orgId, userId] of [['ann', SINGLE_ORG_ID, ids.ann], ['stranger', SINGLE_ORG_ID, ids.stranger], ['strangerInOther', otherOrg, ids.stranger]] as const) {
@@ -128,7 +128,7 @@ describe.runIf(process.env.MEMBERSHIP_DB_TESTS === '1')('deployment org membersh
       expect(await resolveToken(tokens.strangerInOther)).toMatchObject({ orgId: otherOrg });
       // A rejection, not "not a member": the scheduler leaves the schedule due and retries it.
       await expect(canRunScheduledQuery(ids.ann, SINGLE_ORG_ID)).rejects.toThrow('Sign-in settings unavailable');
-      // DAT-1470: the policy is the deployment org's alone, so other orgs' schedules don't wait on it.
+      // The policy is the deployment org's alone, so other orgs' schedules don't wait on it.
       expect(await canRunScheduledQuery(ids.stranger, otherOrg)).toBe(true);
     } finally {
       policy.unreadable = false;

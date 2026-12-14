@@ -5,7 +5,7 @@ import { changedSavedSqlConnections, evalCasesOnConnections, savedSqlConnectionI
 
 /**
  * changedSavedSqlConnections without a database. SQL can name `warehouse` with no such connection
- * stored (the one-time pin, DAT-1739, leaves it so in a tenant with none): adding the id as another
+ * stored (the one-time pin, leaves it so in a tenant with none): adding the id as another
  * engine retypes that Snowflake SQL, adding it as Snowflake doesn't.
  */
 
@@ -36,7 +36,7 @@ const WAREHOUSE_SNOWFLAKE = FINANCE.replace('  finance:', '  warehouse:').replac
 const stored = { orgYaml: `connections:\n${FINANCE}`, schemaVersion: ORG_CONFIG_SCHEMA_VERSION };
 const org = (orgYaml: string) => parseOrgConfigFiles({ orgYaml }).org;
 
-describe('changedSavedSqlConnections and an id saved SQL names with no connection stored (DAT-1739)', () => {
+describe('changedSavedSqlConnections and an id saved SQL names with no connection stored', () => {
   it('counts adding "warehouse" as another engine as retyping Snowflake SQL', () => {
     expect(changedSavedSqlConnections(TENANT, org(`connections:\n${FINANCE}${WAREHOUSE_POSTGRES}`), stored)).toEqual([['warehouse', 'snowflake']]);
   });
@@ -50,7 +50,7 @@ describe('changedSavedSqlConnections and an id saved SQL names with no connectio
   });
 });
 
-describe('eval cases whose reference SQL names a connection (DAT-1722)', () => {
+describe('eval cases whose reference SQL names a connection', () => {
   const kpi = (connection?: string) => `        - { name: N, column: N, referenceSql: "SELECT 1 AS n"${connection ? `, connection: ${connection}` : ''} }\n`;
   const evalCase = (id: string, ...kpis: string[]) => `  - id: ${id}\n    question: ${id}?\n    expect:\n      kpis:\n${kpis.join('')}`;
   const EVALS = `cases:\n${evalCase('arr', kpi('warehouse'), kpi('warehouse'))}${evalCase('churn', kpi(), kpi('warehouse'))}${evalCase('seats', kpi('finance'))}${evalCase('fixed', '        - { name: N, column: N, value: 3 }\n')}`;
@@ -98,7 +98,7 @@ describe('eval cases whose reference SQL names a connection (DAT-1722)', () => {
     ]);
   });
 
-  it('counts cases on a connection of any engine: reference SQL runs in its own engine (DAT-1721)', async () => {
+  it('counts cases on a connection of any engine: reference SQL runs in its own engine', async () => {
     const onPostgres = { orgYaml: `connections:\n${FINANCE}${WAREHOUSE_POSTGRES}`, schemaVersion: ORG_CONFIG_SCHEMA_VERSION };
     // Retyped to Snowflake: the cases' PostgreSQL SQL would run as Snowflake SQL.
     const toSnowflake = org(`connections:\n${FINANCE}${WAREHOUSE_SNOWFLAKE}`);
@@ -116,7 +116,7 @@ describe('eval cases whose reference SQL names a connection (DAT-1722)', () => {
     ]);
   });
 
-  it('counts no case on "warehouse" when the stored version has no such connection: the case errors already (DAT-1739)', async () => {
+  it('counts no case on "warehouse" when the stored version has no such connection: the case errors already', async () => {
     const addedAsPostgres = org(`connections:\n${FINANCE}${WAREHOUSE_POSTGRES}`);
     expect(await savedSqlConnectionIssues(noSavedSql, TENANT, addedAsPostgres, stored, EVALS)).toEqual([]);
     // Saved SQL pinned to it still counts.
@@ -126,7 +126,7 @@ describe('eval cases whose reference SQL names a connection (DAT-1722)', () => {
     ]);
   });
 
-  it('refuses disabling a connection saved SQL or an eval case runs on, listing both (DAT-1777)', async () => {
+  it('refuses disabling a connection saved SQL or an eval case runs on, listing both', async () => {
     const disabled = org(`connections:\n${FINANCE}${WAREHOUSE_SNOWFLAKE}    enabled: false\n`);
     const rows = { execute: async () => ({ rows: [{ connection_id: 'warehouse', kind: 'widgets', n: 3 }] }) } as never;
     expect(changedSavedSqlConnections(TENANT, disabled, twoConnections)).toEqual([['warehouse', 'snowflake']]);
@@ -143,7 +143,7 @@ describe('eval cases whose reference SQL names a connection (DAT-1722)', () => {
     expect(await savedSqlConnectionIssues(noSavedSql, TENANT, disabled, twoConnections, EVALS.replaceAll('connection: warehouse', 'connection: finance'))).toEqual([]);
   });
 
-  it("doesn't count a connection the stored version disables already, kept disabled or enabled again (DAT-1777)", () => {
+  it("doesn't count a connection the stored version disables already, kept disabled or enabled again", () => {
     const disabledYaml = `connections:\n${FINANCE}${WAREHOUSE_SNOWFLAKE}    enabled: false\n`;
     const storedDisabled = { orgYaml: disabledYaml, schemaVersion: ORG_CONFIG_SCHEMA_VERSION };
     // Broken already: refusing would only block edits that don't touch it.

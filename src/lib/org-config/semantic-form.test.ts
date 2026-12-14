@@ -128,7 +128,7 @@ describe('applySemanticEdit, form fields', () => {
     expect(rule.metrics).toEqual(['METRIC_MRR', 'METRIC_ARR']);
   });
 
-  it("reads, sets, keeps and removes the connection of a cube, routing rule, reference query and retired table (DAT-1995)", () => {
+  it("reads, sets, keeps and removes the connection of a cube, routing rule, reference query and retired table", () => {
     const yaml = 'cubes:\n  - name: C\nroutingRules:\n  - when: signups\n    prefer: public.users\n    connection: app_db # the app\nreferenceQueries:\n  - question: Q\n    sql: SELECT 1\nretiredTables:\n  - name: old\n';
     const stored = semanticItems(yaml);
     const rule = stored.routingRules[0].fields as RoutingRuleFields;

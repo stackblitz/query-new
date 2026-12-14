@@ -2,7 +2,7 @@ import { getTableName, type Table } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * A monitor run (DAT-2077): a scheduled update the owner gets on a timer. It
+ * A monitor run: a scheduled update the owner gets on a timer. It
  * has its own prompt and a default-deny tool list, never touches the chat's
  * frozen prompt, starts with no history and no session memory, and cannot be
  * steered. A plain chat run in the same harness shows each assertion can fail:

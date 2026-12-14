@@ -146,8 +146,8 @@ export async function bootstrapRoles(
   const { source, allowedEmailDomains, allowedEmails } = await getAuthSettings(SIGN_IN_ORG_ID);
   const seeds = await readRoleSeeds(opts.env ?? process.env, allowedEmailDomains, allowedEmails);
   const hasOwnerSeed = seeds.some((s) => s.role === 'owner');
-  // Multi-tenant, an account the sign-in policy doesn't admit (open sign-up,
-  // DAT-1371) isn't in the deployment's org, so it can't claim it.
+  // Multi-tenant, an account the sign-in policy doesn't admit (open sign-up)
+  // isn't in the deployment's org, so it can't claim it.
   const claimant = opts.signedInEmail ? normalizeEmail(opts.signedInEmail) : null;
   const signedInEmail =
     claimant && (!isMultiTenant() || isAllowedSignInEmail(claimant, allowedEmailDomains, allowedEmails)) ? claimant : null;

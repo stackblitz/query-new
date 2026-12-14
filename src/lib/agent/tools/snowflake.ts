@@ -144,7 +144,7 @@ export function describeTableForModel<T extends { columns: ModelColumn[] }>(resu
 }
 
 // Tool execution functions. The metadata ones take queryDeadline('metadata', <the run's signal>), and the tableAccess
-// policy of the run's user on the connection (DAT-2132): a listing leaves out the tables it refuses, describe_table
+// policy of the run's user on the connection: a listing leaves out the tables it refuses, describe_table
 // refuses them before DESCRIBE or COUNT(*) runs.
 
 /** Throws TableAccessRefusedError when `policy` keeps the run's user from `table` (exact names). */
@@ -158,10 +158,10 @@ const visible = (policy: TableAccessPolicy | null | undefined) => (t: { table_ca
   !policy || tableNameVerdict({ catalog: t.table_catalog, schema: t.table_schema, name: t.table_name }, policy).ok;
 
 /**
- * list_tables on Snowflake, through the adapter's listTables (DAT-1639): `schema` as the agent wrote it
+ * list_tables on Snowflake, through the adapter's listTables: `schema` as the agent wrote it
  * (`marts`, `PROD.MARTS`), and each row as SHOW OBJECTS gave it: its own kind (MATERIALIZED VIEW, DYNAMIC TABLE),
  * a row count only on a table. A listing that may be incomplete (Snowflake's SHOW row cap) says so in
- * `truncated` and `truncated_reason` (DAT-1938), so a table missing from it isn't taken as absent.
+ * `truncated` and `truncated_reason`, so a table missing from it isn't taken as absent.
  */
 export async function executeListTables(
   client: SnowflakeClient,
@@ -185,14 +185,14 @@ export async function executeListTables(
   };
 }
 
-/** describe_table's retired check (DAT-1994): semantic.yaml's retired tables, and the connection the call ran on. */
+/** describe_table's retired check: semantic.yaml's retired tables, and the connection the call ran on. */
 export interface DescribeRetired {
   retiredTables: SemanticYaml['retiredTables'] | undefined;
   connectionId: string | undefined;
 }
 
 /**
- * describe_table on Snowflake, through the adapter's describeTable (DAT-1639): `table` as the agent wrote it
+ * describe_table on Snowflake, through the adapter's describeTable: `table` as the agent wrote it
  * (`DIM_USERS`, `marts.dim_users`), a semantic view's semantic_role and logical_table, and include_stats' row count.
  * With `retired`, the retired mark of the object the name resolved to, not of the name as written.
  */
@@ -305,7 +305,7 @@ export async function executeDescribeTableOn(
 }
 
 /**
- * How list_tables and describe_table mark a table semantic.yaml retires (DAT-1994): `retired` and its
+ * How list_tables and describe_table mark a table semantic.yaml retires: `retired` and its
  * `replacement`, for the table named by `parts` (catalog, schema, name as listed, or as describe_table resolved it). Names match case-insensitively from the right, so a bare entry matches in any schema. An entry naming a
  * connection retires the table there only; unnamed, or on a call whose connection is unknown, everywhere, as the
  * dashboard check reads them (widget-lint.ts). Nothing for a table that isn't retired.

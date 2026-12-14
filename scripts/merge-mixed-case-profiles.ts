@@ -1,9 +1,9 @@
 /**
  * Finds profiles whose email sign-in can never match: written before sign-in
- * lowercased emails (DAT-1162), like `Bob@Acme.com`. With --apply, normalizes
+ * lowercased emails, like `Bob@Acme.com`. With --apply, normalizes
  * each one's email in place, or, when the normalized email already has a
- * profile, moves everything onto that profile and deletes the legacy row
- * (DAT-1471). See docs/SECURITY.md ("Legacy mixed-case profiles") first.
+ * profile, moves everything onto that profile and deletes the legacy row.
+ * See docs/SECURITY.md ("Legacy mixed-case profiles") first.
  *
  *   npx tsx scripts/merge-mixed-case-profiles.ts
  *       Dry run: lists every such profile, whether its normalized twin exists,

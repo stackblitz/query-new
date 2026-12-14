@@ -122,7 +122,7 @@ describe('enabledConnectors', () => {
     expect([...enabled].filter((c) => !BUILT_IN.includes(c)).sort()).toEqual(['linear', 'mintlify', 'scoping']);
   });
 
-  // dbt lineage is off too: the pack sets no dbt manifest source (DAT-979).
+  // dbt lineage is off too: the pack sets no dbt manifest source.
   // GitHub too: the pack has no github section, and it has no env fallback.
   it("turns on every connector for a full pack but Sentry, the pack connector without its section, Stripe, dbt lineage, GitHub, Bolt and MCP servers, with Mintlify on its env", async () => {
     const orgYaml = read(`${EXAMPLE_PACK_DIR}/example/org.yaml`);
@@ -235,7 +235,7 @@ describe("loadConnectorSetup for another org than the deployment's", () => {
     expect([...(await loadConnectorSetup(SINGLE_ORG_ID)).enabled].filter((c) => !BUILT_IN.includes(c)).sort()).toEqual(['linear', 'mintlify', 'scoping']);
   });
 
-  it('reports the SQL connector ok for a connections-only org with a Snowflake default, as for warehouse (DAT-1610)', async () => {
+  it('reports the SQL connector ok for a connections-only org with a Snowflake default, as for warehouse', async () => {
     for (const name of CONNECTOR_ENV) vi.stubEnv(name, 'set');
     const settings = 'account: a, username: u, warehouse: w, database: d, schema: s, auth: { mode: pat, secretRef: "secret:T" }';
     const snowflake = (deploymentEnv: boolean) =>
@@ -250,7 +250,7 @@ describe("loadConnectorSetup for another org than the deployment's", () => {
     expect(await snowflake(true)).toEqual({ status: 'unconfigured', source: 'org-config' });
   });
 
-  it('offers the scope check on a default of another engine with catalog.answerSurface, never from the ANSWER_SURFACE_* env (DAT-1690)', async () => {
+  it('offers the scope check on a default of another engine with catalog.answerSurface, never from the ANSWER_SURFACE_* env', async () => {
     vi.stubEnv('ANSWER_SURFACE_DATABASE', 'REPORTING');
     vi.stubEnv('ANSWER_SURFACE_SCHEMAS', 'MARTS');
     const surface = 'catalog:\n  answerSurface:\n    database: DB\n    schemas: [S]\n';

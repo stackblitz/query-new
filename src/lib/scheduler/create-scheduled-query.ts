@@ -19,7 +19,7 @@ export type CreateScheduledQueryResult =
 
 /**
  * The refusal for SQL the scheduler would refuse when it runs (its connection's
- * read-only guard), by that engine's rules (DAT-1792): Snowflake's would refuse
+ * read-only guard), by that engine's rules: Snowflake's would refuse
  * valid Postgres. Null when it passes. `checkSql`: every check query the request
  * stores. `reportSqlQuery` as stored (normalizeReportConfig's: trimmed, blank or
  * report mode off: null).

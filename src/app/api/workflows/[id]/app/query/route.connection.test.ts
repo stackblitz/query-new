@@ -4,8 +4,8 @@ import { NextRequest } from 'next/server';
 import type { AppQueries } from '@/lib/workflow-app/types';
 
 /**
- * POST /api/workflows/[id]/app/query on the query's saved connection (DAT-1626,
- * W.8): a stored connectionId must be an enabled connection of the workflow's
+ * POST /api/workflows/[id]/app/query on the query's saved connection
+ * (W.8): a stored connectionId must be an enabled connection of the workflow's
  * org, then resolves by id; a removed or disabled one fails naming it, before
  * any warehouse is resolved. An entry without one resolves the default, as
  * before. The DB, auth and execution are mocked; the connection check's error
@@ -37,7 +37,7 @@ vi.mock('@/lib/warehouse/adapters/snowflake/resolve', async (importOriginal) => 
 }));
 
 const { WarehouseConnectionError } = await import('@/lib/warehouse/adapters/snowflake/resolve');
-// The connection's dialect, as the route reads it from the config before any session opens (DAT-1689).
+// The connection's dialect, as the route reads it from the config before any session opens.
 const savedSqlDialect = vi.hoisted(() => vi.fn(async (_orgId: string, _id?: string | null): Promise<string> => 'snowflake'));
 vi.mock('@/lib/warehouse/saved-sql', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/warehouse/saved-sql')>()), savedSqlDialect }));
 const { POST } = await import('./route');
@@ -72,7 +72,7 @@ describe('POST /api/workflows/[id]/app/query on the saved connection', () => {
     expect(resolveConnectionId).toHaveBeenCalledWith(SINGLE_ORG_ID, 'sales');
     expect(resolveWarehouse).toHaveBeenCalledWith(CTX, 'sales', expect.anything(), expect.anything());
     expect(runBoundAppQuery).toHaveBeenCalledTimes(1);
-    // In history on that connection (DAT-1628).
+    // In history on that connection.
     expect(runBoundAppQuery).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.any(Number), expect.objectContaining({ connectionId: 'sales' }), expect.anything());
   });
 
@@ -99,7 +99,7 @@ describe('POST /api/workflows/[id]/app/query on the saved connection', () => {
 
     expect(resolveConnectionId).not.toHaveBeenCalled();
     expect(resolveWarehouse.mock.calls).toEqual([[CTX, undefined, { id: 'warehouse' }, expect.anything()]]);
-    // In history on the connection the default resolved to, not null (DAT-1628).
+    // In history on the connection the default resolved to, not null.
     expect(runBoundAppQuery).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.any(Number), expect.objectContaining({ connectionId: 'warehouse' }), expect.anything());
   });
 });

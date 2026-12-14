@@ -12,7 +12,7 @@ import { joinSections, when } from './compose';
 import { connectionsSection } from './connections';
 import type { EnabledConnectors, PromptConfig } from './types';
 
-// A monitor run (DAT-2077): a scheduled update the chat's owner gets on a
+// A monitor run: a scheduled update the chat's owner gets on a
 // timer, with nobody there to answer. The report shape replaces the chat's
 // analysis workflow, memory protocol and offer rules; the data knowledge is the
 // certification review's. The run's message (src/lib/monitors/prompt.ts) holds

@@ -9,19 +9,19 @@ import type { OrgYaml } from './schema';
 import type { OrgConfigTx } from './store';
 
 // Server-only: a save of org.yaml must not take away a connection that saved
-// SQL still runs on (DAT-1673). Saved SQL (chat artifacts, dashboard widgets,
+// SQL still runs on. Saved SQL (chat artifacts, dashboard widgets,
 // scheduled queries, workflow app queries) records its connection's id (W.8);
 // SQL from before connections, and from an org on the SNOWFLAKE_* env, records
 // LEGACY_WAREHOUSE_CONNECTION_ID. Once a stored `connections` section lacks an
 // id, every refresh and run of that SQL fails with `no connection "<id>"`; once
-// the id names another engine, the SQL is sent there in its old dialect (DAT-1678).
+// the id names another engine, the SQL is sent there in its old dialect.
 // Refused rather than mapped to another connection: which database the SQL
 // ran on is the admin's to decide, and a refusal can say what depends on it.
-// An evals.yaml case whose KPI names a connection (expect.kpis[].connection,
-// DAT-1627) runs its reference SQL there, in that engine's dialect (DAT-1721),
-// so it counts too (DAT-1722). Disabling one takes it away as well: its saved
+// An evals.yaml case whose KPI names a connection (expect.kpis[].connection)
+// runs its reference SQL there, in that engine's dialect,
+// so it counts too. Disabling one takes it away as well: its saved
 // SQL and cases fail ("is disabled", warehouse/connections.ts) until it is
-// re-enabled, so a save that disables it is refused the same way (DAT-1777).
+// re-enabled, so a save that disables it is refused the same way.
 
 type ConnectionSections = Partial<Pick<OrgYaml, 'connections' | 'warehouse'>>;
 
@@ -202,7 +202,7 @@ export function changedSavedSqlConnections(
   const [wasDisabled, disabled] = [disabledConnectionIds(sections), disabledConnectionIds(org)];
   const changed = [...before].filter(([id, type]) => after.get(id) !== type || (disabled.has(id) && !wasDisabled.has(id)));
   // SQL can name LEGACY_WAREHOUSE_CONNECTION_ID with no such connection stored: the one-time pin
-  // (DAT-1739) leaves it so in an org with none. It is Snowflake SQL, so adding the id as another
+  // leaves it so in an org with none. It is Snowflake SQL, so adding the id as another
   // engine retypes it.
   const legacy = after.get(LEGACY_WAREHOUSE_CONNECTION_ID);
   if (!before.has(LEGACY_WAREHOUSE_CONNECTION_ID) && legacy !== undefined && legacy !== 'snowflake') {
@@ -231,7 +231,7 @@ export async function savedSqlConnectionIssues(
   const after = savedSqlConnectionIds(orgId, org);
   const ids = changed.map(([id]) => id);
   const counts = await savedSqlCounts(tx, orgId, ids);
-  // Any engine: reference SQL runs on its connection's (DAT-1721), so a retype sends it to another dialect.
+  // Any engine: reference SQL runs on its connection's, so a retype sends it to another dialect.
   // Only ids the stored version has: a case naming the legacy id added above, with no such connection, errors already.
   const before = storedConnectionIds(orgId, stored);
   const evalCases = evalCasesOnConnections(evalsYaml, ids.filter((id) => before?.has(id)));

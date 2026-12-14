@@ -3,7 +3,7 @@ import { z } from 'zod';
 // Credentials in a URL's userinfo (https://user:pass@host, https://user@host)
 // or before a host name (user:pass@smtp.example.com) would sit in clear text in
 // org.yaml, outside the secrets store, and show wherever the config does
-// (Settings, Config history diffs, exports, logs). DAT-1638: saving refuses
+// (Settings, Config history diffs, exports, logs). So saving refuses
 // them (refuseUrlCredentials); a read of a stored version, which may predate
 // the rule, drops them (withoutStoredCredentials); routes that send stored
 // org.yaml text out redact it (redactUrlCredentials, redact-url-credentials.ts). Same import rules as

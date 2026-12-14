@@ -6,7 +6,7 @@ import { getTableName } from 'drizzle-orm';
  * POST /api/double-agent/chat checks the org's limits (run-admission.ts)
  * before it writes a session or message; the session slot is then decided as
  * on main, right before the run insert. Its run's earlier turns are the
- * session's stored ones, not the request's (DAT-1966).
+ * session's stored ones, not the request's.
  */
 
 const ORG = '00000000-0000-4000-8000-00000000000a';
@@ -80,7 +80,7 @@ describe('POST /api/double-agent/chat and the org limits', () => {
     expect(executeRun).not.toHaveBeenCalled();
   });
 
-  it('answers 429 with a warehouse cap message, writing nothing (DAT-1425)', async () => {
+  it('answers 429 with a warehouse cap message, writing nothing', async () => {
     const message = 'Your organization has run 1,000 warehouse queries in the last hour, its limit of 1,000 an hour. Try again in a few minutes.';
     checkOrgRunLimits.mockResolvedValue({ refused: 'warehouseQueriesPerHour', message });
     const res = await post();

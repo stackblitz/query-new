@@ -9,7 +9,7 @@ import { QueryRefusedError } from './query-errors';
 import { hasUncertainSpace, leadingWord, scanSqlWithVariants } from './sql-lexer';
 import type { SqlDialect } from './types';
 
-// Table access by role (DAT-2132): org config's tableAccess rules say which
+// Table access by role: org config's tableAccess rules say which
 // tables each org role may read, and every query run for someone (withQueryLog,
 // query-log.ts) is checked against them before it reaches the database. Like
 // the read-only guard (read-only.ts) this is defence in depth: the warehouse

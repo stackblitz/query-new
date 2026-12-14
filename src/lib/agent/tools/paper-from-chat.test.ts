@@ -35,7 +35,7 @@ describe('executeSaveChatAsPaper', () => {
     expect(await executeSaveChatAsPaper({}, ctx)).toEqual({ id: 'p1', title: 'Q3', url: '/paper/p1', view_access: 'private', blocks_added: 3, refreshable: 2 });
   });
 
-  it("has query draft the text, steered by the focus, and says it's writing (DAT-1962)", async () => {
+  it("has query draft the text, steered by the focus, and says it's writing", async () => {
     h.create.mockResolvedValue({ ...made, snapshotOnly: [], warnings: [], draftRunId: 'run-9' });
     const r = await executeSaveChatAsPaper({ focus: 'churn' }, ctx);
     expect(h.create.mock.calls[0][0]).toMatchObject({ draft: { focus: 'churn' } });
@@ -49,7 +49,7 @@ describe('executeSaveChatAsPaper', () => {
     expect(h.audit).toHaveBeenCalledWith({ userId: 'u1', actingUserId: undefined }, { orgId: 'o1', action: 'paper.create', target: 'p1', metadata: { via: 'agent', viewAccess: 'private', fromSessionId: SESSION, sessionBlocks: 3 } });
   });
 
-  // DAT-1971: recordRunAuditEvent then names the admin as the actor, the user as actingAs (audit.test.ts).
+  // recordRunAuditEvent then names the admin as the actor, the user as actingAs (audit.test.ts).
   it('records the admin who started the run while impersonating, beside the run user', async () => {
     await executeSaveChatAsPaper({}, { ...ctx, actingUserId: 'admin-1' });
     expect(h.audit).toHaveBeenCalledWith({ userId: 'u1', actingUserId: 'admin-1' }, expect.objectContaining({ action: 'paper.create', target: 'p1' }));

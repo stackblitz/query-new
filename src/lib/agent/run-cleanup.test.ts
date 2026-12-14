@@ -5,13 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // in its own org (the hook reads the reply's message by id, under RLS).
 
 // Swept runs also end their event stream: `error` then `done`, NOTIFYed on
-// both channels the stream routes listen on (DAT-1472).
+// both channels the stream routes listen on.
 
 // So does a cancelled run whose process died after the Stop, and its session's
-// next queued run is started (DAT-1491).
+// next queued run is started.
 
 // A stuck or dead cancelled run's plan links to what it never saved are
-// dropped before that start (DAT-1488).
+// dropped before that start.
 
 // So is a running run whose process stopped beating (a rollout or crash
 // mid-run): failed long before the runtime rule would, so the messages
@@ -92,7 +92,7 @@ vi.mock('@/lib/db', async () => {
 });
 const discardUnsettledSteers = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock('./run-steering', () => ({ discardUnsettledSteers }));
-// Each session that lost runs gets one queue update (DAT-1474).
+// Each session that lost runs gets one queue update.
 const notifyQueueChanged = vi.hoisted(() => vi.fn(async (_sessionId: string) => {}));
 vi.mock('./run-admission', () => ({ notifyQueueChanged }));
 const posted = vi.hoisted(() => [] as Array<{ runId: string; orgId: string; outcome: unknown; scope: unknown }>);
@@ -108,7 +108,7 @@ vi.mock('@/lib/slack/queued-reply', async () => {
   };
 });
 
-// A stuck run's session starts its next queued run, as failRun does (DAT-1478).
+// A stuck run's session starts its next queued run, as failRun does.
 const started = vi.hoisted(() => [] as Array<{ sessionId: string; orgId: string; scope: unknown; eventInserts: number; queueUpdates: number }>);
 // Each plan link clear: its session, org and scope, and how many runs had started by then.
 const planClears = vi.hoisted(() => [] as Array<{ sessionId: string; orgId: string; scope: unknown; startedBefore: number }>);
@@ -320,7 +320,7 @@ describe('cleanupStaleRuns', () => {
     expect(posted).toHaveLength(5);
   });
 
-  it("drops the plan links of each stuck or dead cancelled run's session once, in its org, before its next run starts (DAT-1488)", async () => {
+  it("drops the plan links of each stuck or dead cancelled run's session once, in its org, before its next run starts", async () => {
     updates.push(
       [
         { id: 'stuck-1', sessionId: 's1', orgId: 'org-a' },
@@ -512,7 +512,7 @@ describe('cleanupStaleRuns', () => {
     ]);
   });
 
-  it("ends a dead cancelled run's stream as cancelled, discards its steers, and starts its session's next run instead of failing it (DAT-1491)", async () => {
+  it("ends a dead cancelled run's stream as cancelled, discards its steers, and starts its session's next run instead of failing it", async () => {
     cancelledRows.rows = [
       { id: 'cancelled-1', session_id: '11111111-1111-4111-8111-111111111111', org_id: 'org-a' },
       // Its done landed between the SELECT and the write: nothing to hand on.

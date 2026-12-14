@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextResponse } from 'next/server';
 
-// Who is a platform admin (DAT-1302): PLATFORM_ADMIN_EMAILS only, by the real
+// Who is a platform admin: PLATFORM_ADMIN_EMAILS only, by the real
 // session email, and a 404 for everyone else.
 
 const auth = vi.hoisted(() => vi.fn(async (): Promise<{ user?: { email?: string }; authSessionId?: string } | null> => null));
 vi.mock('@/auth', () => ({ auth }));
 
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -63,7 +63,7 @@ describe('requirePlatformAdmin', () => {
     expect(await sessionPlatformAdmin()).toBe('second@example.com');
   });
 
-  it("answers 404 for a copy of a signed-out admin's cookie, and when the sign-out can't be checked (DAT-1871)", async () => {
+  it("answers 404 for a copy of a signed-out admin's cookie, and when the sign-out can't be checked", async () => {
     auth.mockResolvedValue({ user: { email: 'ops@example.com' }, authSessionId: 'sid-1' });
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.mocked(sessionSignedOut).mockRejectedValueOnce(new Error('connect ECONNREFUSED'));
@@ -74,7 +74,7 @@ describe('requirePlatformAdmin', () => {
     vi.mocked(sessionSignedOut).mockResolvedValueOnce(true);
     expect(await sessionPlatformAdmin()).toBeNull();
 
-    // With the sign-in it came with, which a support session is bound to (DAT-1895).
+    // With the sign-in it came with, which a support session is bound to.
     expect(await requirePlatformAdmin()).toEqual({ email: 'ops@example.com', authSessionId: 'sid-1' });
   });
 

@@ -366,7 +366,7 @@ describe('sendPendingSlackNotifications', () => {
     expect(blocks.indexOf(`_${RESULT_TRUNCATED_NOTE}_`)).toBeGreaterThan(blocks.indexOf(CHECK_RESULT_TRUNCATED_NOTE));
   });
 
-  // DAT-1934: a late post reads the cut from the stored notes (storedTruncation): the check's and the report's counts
+  // A late post reads the cut from the stored notes (storedTruncation): the check's and the report's counts
   // are more than the cap, not the rows the run kept.
   it('tells the summary a late report run cut at the row cap has more than 100,000 rows, in its check and its report', async () => {
     pending.rows = [{
@@ -408,7 +408,7 @@ describe('sendRunToSlack', () => {
     expect(prompts).toEqual([]);
   });
 
-  it('claims, summarises and posts nothing for an org suspended while its query ran (DAT-1439)', async () => {
+  it('claims, summarises and posts nothing for an org suspended while its query ran', async () => {
     isOrgActive.mockImplementation(async (orgId) => orgId !== OTHER_ORG);
 
     await sendRunToSlack({ ...ITEM, reportSqlQuery: null, orgId: OTHER_ORG }, run, params);
@@ -461,7 +461,7 @@ describe('sendRunToSlack', () => {
     warn.mockRestore();
   });
 
-  it('says the monthly budget is what is used up, when it is (DAT-1426)', async () => {
+  it('says the monthly budget is what is used up, when it is', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     checkOrgRunLimits.mockResolvedValue({ refused: 'monthlyLlmTokens', message: 'Monthly budget used.' });
 
@@ -475,7 +475,7 @@ describe('sendRunToSlack', () => {
     warn.mockRestore();
   });
 
-  // DAT-1420: an org with no LLM set up still gets its alert, with the fallback summary.
+  // An org with no LLM set up still gets its alert, with the fallback summary.
   it('posts the alert with the fallback summary and a note pointing at Settings when the org has no LLM set up', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -525,7 +525,7 @@ describe('sendRunToSlack', () => {
     expect(posted[1]).toMatchObject({ text: 'CSV truncated to 10,000 rows (full result: more than 100,000 rows).' });
   });
 
-  // DAT-1934: what the AI summary is told, its fallback and the alert line all say more than the cap.
+  // What the AI summary is told, its fallback and the alert line all say more than the cap.
   it('tells the summary a cut result has more than 100,000 rows, and says so in the alert line', async () => {
     const cut = { ...run, resultRowCount: 100_000, resultTruncated: true, checkResultTruncated: false };
     await sendRunToSlack({ ...ITEM, reportSqlQuery: null, orgId: OTHER_ORG }, cut, { thresholdTriggered: true, thresholdActualValue: 100_000 });
@@ -568,7 +568,7 @@ describe('sendRunToSlack', () => {
   });
 });
 
-// DAT-1972: a schedule saved before the save-time check (DAT-1964), or whose
+// A schedule saved before the save-time check, or whose
 // owner left a channel since, posts only to the channels its owner is in.
 describe("the owner's channels, rechecked at each post", () => {
   const run = { ...REPORT_RUN, reportSql: null, checkSql: null, checkResultSnapshot: null, checkResultColumns: null, checkResultRowCount: null };
@@ -680,7 +680,7 @@ describe("the owner's channels, rechecked at each post", () => {
     const sent = new Set<unknown>();
     owner.recentNotices = (where) => (paramsOf(where).some((p) => sent.has(p)) ? [{ id: 'notif-0' }] : []);
     const skip = async () => {
-      // Each run on a later minute, past the shared check (DAT-1988).
+      // Each run on a later minute, past the shared check.
       clearOwnerChannelsCache();
       await sendRunToSlack({ ...PLAIN, slackChannels: ['C1', 'C-PRIVATE'] }, run, params);
       sent.add(inserted.at(-1)?.type);
@@ -711,7 +711,7 @@ describe("the owner's channels, rechecked at each post", () => {
     error.mockRestore();
   });
 
-  // DAT-1988: the schedules of one owner firing on the same minute share one check.
+  // The schedules of one owner firing on the same minute share one check.
   it('looks the owner up and lists their channels once for ten schedules firing together', async () => {
     await Promise.all(
       Array.from({ length: 10 }, (_, i) =>
@@ -874,7 +874,7 @@ describe("the owner's channels, rechecked at each post", () => {
   });
 });
 
-// DAT-2000: scheduled_query_runs has no org_id, so each raw claim and reset
+// scheduled_query_runs has no org_id, so each raw claim and reset
 // names the run's scheduled query too, not the run's id alone.
 describe("a run's Slack claim", () => {
   const dialect = new PgDialect();

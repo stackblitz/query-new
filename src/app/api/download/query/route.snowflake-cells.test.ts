@@ -5,8 +5,8 @@ import { DOWNLOAD_ROW_LIMIT } from '@/lib/download/csv';
 import { sdkConnection, type WireAnswer, type WireColumn } from '@/lib/warehouse/__fixtures__/snowflake-sdk';
 
 /**
- * POST /api/download/query on Snowflake: the CSV cells on SnowflakeClient.runQuery
- * (DAT-1642), against a stand-in for snowflake-sdk's Connection whose values
+ * POST /api/download/query on Snowflake: the CSV cells on SnowflakeClient.runQuery,
+ * against a stand-in for snowflake-sdk's Connection whose values
  * come from the pinned SDK's own Column (__fixtures__/snowflake-sdk.ts). No
  * Snowflake account is used; session access, the query history write and the
  * warehouse limit check are mocked.
@@ -66,7 +66,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('POST /api/download/query on Snowflake: the CSV cells on the adapter (DAT-1642)', () => {
+describe('POST /api/download/query on Snowflake: the CSV cells on the adapter', () => {
   const COLUMNS: WireColumn[] = [
     { name: 'ID', type: 'fixed' },
     { name: 'ID', type: 'fixed' },

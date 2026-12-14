@@ -209,7 +209,7 @@ describe('GET /api/workflows (Explore)', () => {
   });
 });
 
-describe('bookmarks (DAT-1669)', () => {
+describe('bookmarks', () => {
   it.each(['link', 'org'])('%s: a viewer bookmarks an app they can open', async (visibility) => {
     currentUser = OTHER;
     selectResults.push(roleRow(visibility));
@@ -345,7 +345,7 @@ describe('PATCH /api/workflows/[id] visibility', () => {
   });
 });
 
-// DAT-1932: the same rule as PATCH (getWorkflowRole), not membership alone; owner-only stays owner-only.
+// The same rule as PATCH (getWorkflowRole), not membership alone; owner-only stays owner-only.
 describe('DELETE and the member routes refuse exactly what PATCH refuses', () => {
   const OUTSIDER = { id: 'x', email: 'x@elsewhere.com' };
   const ownerOnly = [
@@ -432,7 +432,7 @@ describe('workflow-builder agent tools', () => {
     expect(writes.some((w) => w.table === auditEvents)).toBe(false);
   });
 
-  // DAT-1971: as recordUserAuditEvent records an impersonating admin's web request.
+  // As recordUserAuditEvent records an impersonating admin's web request.
   it('create_workflow in a run an admin started while impersonating names the admin, acting as the owner', async () => {
     getOrgSection.mockResolvedValue(undefined);
     selectResults.push([{ id: 'owner', email: 'owner@example.com' }, { id: 'admin', email: 'admin@example.com' }]);
@@ -447,7 +447,7 @@ describe('workflow-builder agent tools', () => {
     ]);
   });
 
-  // DAT-1928: the same rule as PATCH /api/workflows/[id] (getWorkflowRole), not membership alone.
+  // The same rule as PATCH /api/workflows/[id] (getWorkflowRole), not membership alone.
   describe('update_workflow refuses exactly what PATCH refuses', () => {
     const OUTSIDER = { id: 'x', email: 'x@elsewhere.com' };
 

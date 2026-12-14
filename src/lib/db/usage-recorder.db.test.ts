@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 /**
  * recordClaudeCall against a real, migrated Postgres, for a call that lands
- * after its conversation, and so its run, was deleted mid-run (DAT-1451): the
+ * after its conversation, and so its run, was deleted mid-run: the
  * run's id would fail claude_calls' foreign key, so the call is recorded with
  * no run, in the caller's org, and still counts toward the org's token budgets.
  * The unit suite has no database, so this runs only with
@@ -64,7 +64,7 @@ describe.runIf(process.env.USAGE_RECORDER_DB_TESTS === '1')('recordClaudeCall ag
     expect(after.llmTokensLast24h).toBe(before.llmTokensLast24h + 1_111);
   });
 
-  // DAT-1583: the surface outlives the run, so Usage can still leave out an eval's calls.
+  // The surface outlives the run, so Usage can still leave out an eval's calls.
   it("records the run's surface on the call, and 0094 backfills it for calls of eval runs", async () => {
     const { default: pg } = await import('pg');
     const { loadMigrations, resolveConnectionConfig } = await import('../../../scripts/migrate.mjs');

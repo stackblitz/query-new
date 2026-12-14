@@ -66,7 +66,7 @@ beforeEach(() => {
   getOrgAccess.mockReset().mockResolvedValue({ role: 'member', disabled: false });
 });
 
-describe('queued run reauthorization (DAT-2050)', () => {
+describe('queued run reauthorization', () => {
   it.each([null, { role: null }, { role: 'viewer' }])('fails a run after session access is revoked: %j', async (access) => {
     getSessionAccess.mockResolvedValue(access);
     await startNextQueuedRun('session', 'org');

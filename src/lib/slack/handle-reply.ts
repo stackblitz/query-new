@@ -356,7 +356,7 @@ async function answerReply(event: SlackMessageEvent, orgId: string, teamId: stri
   }
 
   // The turns before this message, as a queued run reads them when it starts:
-  // without steers its sender was told never reached the agent (DAT-1973).
+  // without steers its sender was told never reached the agent.
   const history = await loadHistoryBefore(sessionId, userMessage.id);
 
   await executeRun({

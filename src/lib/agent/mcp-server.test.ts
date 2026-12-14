@@ -127,7 +127,7 @@ describe('executeTool gating', () => {
 });
 
 // fetch's own header check (undici) quotes the value it refuses: a key with a line break in it
-// would reach the model and the run's record (DAT-1755).
+// would reach the model and the run's record.
 describe('executeTool takes the secrets a tool read out of its error', () => {
   const headerCheckingFetch = async (_url: string, init?: RequestInit) => {
     new Headers(init?.headers);

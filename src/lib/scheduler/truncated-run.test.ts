@@ -8,7 +8,7 @@ describe('truncated-run', () => {
     expect(CHECK_RESULT_TRUNCATED_NOTE).toBe('Check result truncated to 100,000 rows (full result: more than 100,000 rows).');
   });
 
-  // DAT-1934: the kept rows' count of a cut result reads as exact; the whole result had more.
+  // The kept rows' count of a cut result reads as exact; the whole result had more.
   it('says a cut result has more than the cap rows, and a whole one its count', () => {
     expect(rowCountText(100_000, true)).toBe('more than 100,000');
     expect(rowCountText(100_000, false)).toBe('100000');

@@ -20,7 +20,7 @@ vi.mock('@/lib/warehouse/adapters/snowflake/resolve', async (importOriginal) => 
 }));
 
 /**
- * POST /api/workflows/[id]/app/query's connection check (DAT-1626, W.8)
+ * POST /api/workflows/[id]/app/query's connection check (W.8)
  * against a real, migrated Postgres, through the real config store: a saved
  * query's connection must be an enabled connection of the workflow's org.
  * Another org's connection, an unknown or a disabled one fails naming it,
@@ -125,7 +125,7 @@ describe.runIf(process.env.WORKFLOW_APP_CONNECTION_DB_TESTS === '1')('the workfl
     expect(resolveWarehouse.mock.calls).toEqual([[{ purpose: 'workflow-app', orgId: multi.orgId, requesterId: 'u-1', ownerId }, undefined, {}, { deadline: expect.anything() }]]);
   });
 
-  // DAT-1702: a save that moves the default while the request resolves it pins the unset query (pinUnsetSavedSql, in the save's transaction).
+  // A save that moves the default while the request resolves it pins the unset query (pinUnsetSavedSql, in the save's transaction).
   it('runs an unset query on the connection a save pinned it to after the workflow was read', async () => {
     const moved = await org(`connections:\n${entry('finance', '    default: true\n')}${entry('sales', '    default: false\n')}`);
     resolveWarehouse.mockImplementationOnce(async () => {

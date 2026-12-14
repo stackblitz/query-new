@@ -35,7 +35,7 @@ describe('AuditLog', () => {
     expect(params.get('to')).toBe(new Date('2026-11-13T00:00:00').toISOString());
   });
 
-  it("starts filtered to initialAction, a support-access notification's link (DAT-1433)", async () => {
+  it("starts filtered to initialAction, a support-access notification's link", async () => {
     render(<AuditLog initialAction="support.start" />);
     await screen.findByText('user.add');
     expect((screen.getByLabelText('Action') as HTMLInputElement).value).toBe('support.start');

@@ -3,7 +3,7 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * A chat reply names the connection its run's SQL ran on (DAT-1630, W.8): the
+ * A chat reply names the connection its run's SQL ran on (W.8): the
  * saved reply's metadata.connection_id and the run's `done` event carry it, so
  * the answer's Download CSV posts it. With W.9 that is the connection run_sql's
  * results named (the run's query log, seeded here). A run without a warehouse
@@ -178,7 +178,7 @@ describe("a reply's connection", () => {
   });
 
   // Not absent: a reply with none is taken for one from before #657, whose download follows the one-time pin.
-  it('is null when run_sql ran on two connections: one reply-level id would be wrong for one of them (DAT-1679)', async () => {
+  it('is null when run_sql ran on two connections: one reply-level id would be wrong for one of them', async () => {
     ranOn.push('sales', 'finance');
     await execute({ connectionId: 'finance' });
     expect(reply()?.metadata).toMatchObject({ connection_id: null });
@@ -202,7 +202,7 @@ describe("a reply's connection", () => {
   });
 });
 
-describe("a reply's statements' connections (DAT-1679)", () => {
+describe("a reply's statements' connections", () => {
   it('names the connection each statement the reply shows ran on, on the saved reply and its done event', async () => {
     ranSql.push(['SELECT region, mrr FROM sales', 'sales'], ['SELECT arr\nFROM finance;', 'finance'], ['SELECT 1 FROM probe', 'finance']);
     answer.text = `MRR by region:\n\n${sqlBlock('SELECT region, mrr FROM sales')}\n\nARR:\n\n${sqlBlock('SELECT arr FROM finance')}`;
@@ -224,7 +224,7 @@ describe("a reply's statements' connections (DAT-1679)", () => {
   });
 });
 
-describe("a reply's Sources (DAT-1561)", () => {
+describe("a reply's Sources", () => {
   it('records each connection its SQL ran on and how many statements, shown in the reply or not, on the saved reply and its done event', async () => {
     ranSql.push(['SELECT mrr FROM sales', 'sales'], ['SELECT arr FROM finance', 'finance'], ['SELECT churn FROM finance', 'finance'], ['SELECT arr FROM finance;', 'finance']);
     answer.text = `MRR by region:\n\n${sqlBlock('SELECT mrr FROM sales')}`;

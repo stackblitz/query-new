@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NextAuthConfig } from 'next-auth';
 
 /**
- * Sign-out ends a platform admin's support session as leaving it does
- * (DAT-1872), as it ends an impersonation (DAT-1854): src/auth.ts's
+ * Sign-out ends a platform admin's support session as leaving it does,
+ * as it ends an impersonation: src/auth.ts's
  * events.signOut and getAuthenticatedUser run for real, so signing back in
  * acts as the admin in their own org. next-auth is mocked to capture the
  * config and serve the session; the cookie jar and the support session's
@@ -18,7 +18,7 @@ const OWN_ORG = '00000000-0000-0000-0000-0000000000b2';
 const jar = new Map<string, string>();
 type Row = { action: 'support.end'; sessionId: string; actorEmail: string };
 const rows: Row[] = [];
-// A session stopped server-side other than by its admin (DAT-1482, DAT-1489).
+// A session stopped server-side other than by its admin.
 const stoppedByOrg = new Set<string>();
 
 const supportDb = vi.hoisted(() => ({
@@ -29,7 +29,7 @@ const supportDb = vi.hoisted(() => ({
 vi.mock('@/lib/platform/support', () => supportDb);
 
 // The admin is signed in throughout: after signing out, again. sid is the
-// sign-in (DAT-1837) a support session is started under and bound to (DAT-1895).
+// sign-in a support session is started under and bound to.
 const { nextAuth, session } = vi.hoisted(() => {
   const session = { sid: 'sid-1' };
   const auth = vi.fn(async () => ({ user: { email: 'ops@example.com' }, authSessionId: session.sid }));
@@ -72,7 +72,7 @@ vi.mock('@/lib/audit', () => ({ recordAuditEvent }));
 vi.mock('@/lib/auth/revoked-tokens', async (actual) => ({
   ...(await actual<typeof import('@/lib/auth/revoked-tokens')>()),
   recordSignOut: async () => {},
-  // Whether a session has signed out (DAT-1853) is the DB's.
+  // Whether a session has signed out is the DB's.
   sessionSignedOut: async () => false,
 }));
 vi.mock('@/lib/impersonation-stop', () => ({ impersonationStopped: async () => false }));
@@ -127,7 +127,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('sign-out ends a platform support session (DAT-1872)', () => {
+describe('sign-out ends a platform support session', () => {
   it('after sign-out and sign-in, requests run as the platform admin in their own org', async () => {
     startSupport();
     const during = await getAuthenticatedUser();
@@ -248,7 +248,7 @@ describe('sign-out ends a platform support session (DAT-1872)', () => {
   });
 });
 
-describe('a session that ended without a sign-out (DAT-1895)', () => {
+describe('a session that ended without a sign-out', () => {
   it('a new sign-in never honours its support cookie: requests run as the platform admin in their own org', async () => {
     startSupport();
     expect(await getAuthenticatedUser()).toMatchObject({ email: MEMBER, realEmail: OPS, actingOrgId: ORG });

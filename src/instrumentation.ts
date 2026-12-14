@@ -56,10 +56,10 @@ export async function register() {
     )
       .then(() => bootstrapDemoOrgs())
       .catch((err) => console.error('[demo-orgs] Bootstrap failed:', err))
-      // Once per database, across orgs (DAT-1711), after the pack and the demo
+      // Once per database, across orgs, after the pack and the demo
       // orgs whatever they did: either may add a connection widgets already
       // name, and the step never runs again (beyond the orgs it skipped, each
-      // revisited once its connections read, DAT-1752). A failure unbinds nothing, and the
+      // revisited once its connections read). A failure unbinds nothing, and the
       // next start tries again. Busy: another replica holds the demo lock and
       // may not have saved a demo org's connections yet, so it runs the step
       // once they are (a replica that predates the step leaves it to a later start).
@@ -77,7 +77,7 @@ export async function register() {
         console.error(`[dashboards] One-time unbind of widgets off their org's connections failed (${code}); they stay as stored until a start runs it`);
       });
 
-    // Once per database, across orgs, beside the rest (DAT-1739). Until it has
+    // Once per database, across orgs, beside the rest. Until it has
     // committed, saved SQL with no connection is refused on a default of another
     // engine (unsetSavedSqlFollowsDefault), so a failure leaves it refused, as
     // before this build, and the next start tries again.

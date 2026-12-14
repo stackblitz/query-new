@@ -38,7 +38,7 @@ export async function POST(
   try {
     result = await restoreDashboardVersion(id, versionId, user.id, orgId);
   } catch (error) {
-    // Refused before anything was written: retrying gets the same answer (DAT-1832).
+    // Refused before anything was written: retrying gets the same answer.
     if (error instanceof VersionWidgetsTakenError) return NextResponse.json({ error: error.message }, { status: 409 });
     if (!(error instanceof ConnectionsUnreadableError)) throw error;
     console.warn('[dashboard-restore]', error.message);

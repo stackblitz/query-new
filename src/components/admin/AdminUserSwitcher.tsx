@@ -18,7 +18,7 @@ interface User {
 
 export function AdminUserSwitcher() {
   const [users, setUsers] = useState<User[]>([]);
-  // The admin's own role: only an owner can impersonate an owner (DAT-1927).
+  // The admin's own role: only an owner can impersonate an owner.
   const [viewerRole, setViewerRole] = useState<Role | null>(null);
   // Why the server refused the last Switch, e.g. a role that changed since the list loaded.
   const [switchError, setSwitchError] = useState<string | null>(null);
@@ -26,7 +26,7 @@ export function AdminUserSwitcher() {
   const [loading, setLoading] = useState(true);
   const [switching, setSwitching] = useState(false);
   const [impersonating, setImpersonating] = useState<string | null>(null);
-  // Set by an Exit whose request failed (DAT-1904); cleared when Exit is tried again.
+  // Set by an Exit whose request failed; cleared when Exit is tried again.
   const [exitFailed, setExitFailed] = useState(false);
 
   useEffect(() => {
@@ -61,7 +61,7 @@ export function AdminUserSwitcher() {
       body: JSON.stringify({ email }),
     });
     if (res.ok) {
-      // The new cookie is the whole browser's: other tabs show the new target (DAT-1855).
+      // The new cookie is the whole browser's: other tabs show the new target.
       clearOrgScopedStorage();
       announceImpersonation('start');
       window.location.assign('/');
@@ -77,12 +77,12 @@ export function AdminUserSwitcher() {
     setExitFailed(false);
     const outcome = await exitImpersonation();
     if (!outcome.ok) {
-      // The cookie may still be set: keep the controls usable for a retry (DAT-1904).
+      // The cookie may still be set: keep the controls usable for a retry.
       setExitFailed(true);
       setSwitching(false);
     } else {
       clearOrgScopedStorage();
-      // AdminBanner shows the warning after the reload (DAT-1876).
+      // AdminBanner shows the warning after the reload.
       if (outcome.unrecordedUntil && impersonating) stashExitWarning(unrecordedExitWarning(impersonating, outcome.unrecordedUntil));
       window.location.reload();
     }
@@ -148,8 +148,8 @@ export function AdminUserSwitcher() {
                   variant="ghost"
                   size="sm"
                   onClick={() => handleSwitch(user.email)}
-                  // A disabled account can't be impersonated (DAT-1809): the POST answers 404.
-                  // Nor can a role above the admin's own (DAT-1927): it answers 403.
+                  // A disabled account can't be impersonated: the POST answers 404.
+                  // Nor can a role above the admin's own: it answers 403.
                   disabled={switching || user.email === impersonating || Boolean(user.disabledAt) || outranks}
                   title={outranks ? 'Only an owner can impersonate an owner' : undefined}
                 >

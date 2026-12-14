@@ -1,6 +1,6 @@
 // `npm run eval`: runs vitest with this script's arguments and, when the run
 // fails before the harness could report (a config that won't load, a crash on
-// startup — DAT-1533), posts the exit code and the output's tail to
+// startup), posts the exit code and the output's tail to
 // SLACK_EVAL_CHANNEL. The harness's own report and alerts live in its
 // globalSetup (harness/global-setup.ts), which such a run never reaches.
 //

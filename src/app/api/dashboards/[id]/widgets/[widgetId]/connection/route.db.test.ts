@@ -11,7 +11,7 @@ vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: async () => ({ id: sc
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: async () => scope.orgId }));
 
 /**
- * GET / PUT /api/dashboards/[id]/widgets/[widgetId]/connection (DAT-1785) against a real, migrated Postgres and config
+ * GET / PUT /api/dashboards/[id]/widgets/[widgetId]/connection against a real, migrated Postgres and config
  * store: an editor rebinds an unbound widget to one of the org's enabled connections, which its refresh then runs on
  * (widgetSqlSource); a viewer can't, and another org's connection id, or a disabled one, is refused. Runs only with
  * DASHBOARD_WIDGET_DB_TESTS=1 and a database (DATABASE_URL).

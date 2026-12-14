@@ -51,7 +51,7 @@ import { AccessChangeError } from './manage';
 import { reassignOwnedContent, type Reassigned } from './members';
 import { soleOwnedOrgs } from './other-orgs';
 
-// A person deleting their own account (DAT-1303, GDPR erasure). What happens
+// A person deleting their own account (GDPR erasure). What happens
 // to what, precisely (also in docs/DATA_DELETION.md):
 //
 // - Refused while they are the only active owner of any org, the deployment's
@@ -74,13 +74,13 @@ import { soleOwnedOrgs } from './other-orgs';
 //   config, secret, branding and draft rows that name who saved them. The
 //   audit log's after commit, recorded in pending_audit_rewrites until done,
 //   and with it every org's Bolt connection, which holds it encrypted: who
-//   connected it, and their authorizations in progress (DAT-1923).
+//   connected it, and their authorizations in progress.
 // - Signing in again with the same email starts a new, empty account.
 // - A request of theirs still in flight can't grant the deleted profile access
 //   or ownership afterwards: drizzle/0095's triggers refuse those rows, waiting
-//   on this transaction's FOR UPDATE on the profile (DAT-1584). Nor leave the
+//   on this transaction's FOR UPDATE on the profile. Nor leave the
 //   personal rows deleted above or start a run: drizzle/0096's refuse or skip
-//   them, and a run admitted before is refused at its claim (DAT-1586).
+//   them, and a run admitted before is refused at its claim.
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -256,7 +256,7 @@ async function deleteAccount(match: { profileId: string; email?: string }, opera
 
       // The email where it was stored as text: the pseudonym keeps one person's rows together.
       // The audit log's is rewritten after commit (rewriteAuditLog). In any case: rows written
-      // before DAT-1162 may spell it in mixed case (DAT-1484).
+      // before sign-in lowercased emails may spell it in mixed case.
       // org-scope: who saved each org's config versions, in every org.
       await tx.update(orgConfigVersions).set({ createdBy: pseudonym }).where(sql`lower(${orgConfigVersions.createdBy}) = ${email}`);
       // org-scope: who last set each org's secrets, in every org.
@@ -461,7 +461,7 @@ export async function runPendingAuditRewrites(now: Date = new Date(), only?: str
  * Audit actions whose metadata.member is an existing profile's email, looked up
  * by the share routes (sessions, decks, workflows) before they write, without
  * the role lock: one written after the cutoff, before a new profile took the
- * email, names the deleted account (DAT-1495).
+ * email, names the deleted account.
  */
 const MEMBER_LOOKUP_ACTIONS = ['session.member_add', 'session.member_role_change', 'deck.member_add', 'deck.member_remove', 'workflow.member_add'];
 
@@ -472,11 +472,11 @@ function literalPattern(text: string): string {
 
 /**
  * Replaces the email with the pseudonym in the audit log (actor, target and
- * metadata), in any case (rows written before DAT-1162 may spell it in mixed
+ * metadata), in any case (rows written before sign-in lowercased emails may spell it in mixed
  * case; `email` is normalized), walking audit_events in primary-key batches, each its own
  * statement. No index finds an email across orgs, so this is a full scan of the
- * log: it runs after the deletion's transaction, not under its role lock
- * (DAT-1435). Only rows created by `cutoff` (a timestamptz, as text), the end of
+ * log: it runs after the deletion's transaction, not under its role lock.
+ * Only rows created by `cutoff` (a timestamptz, as text), the end of
  * the deletion's transaction: the same email invited or signed up again while
  * the scan runs is a new person, whose rows keep it. And only rows created after
  * `since`, an earlier deletion's cutoff for the same email whose rewrite is still
@@ -508,7 +508,7 @@ export async function rewriteAuditLog(
   } = {},
 ): Promise<number> {
   const { since = null, actorSince = null, grace = null, batchSize = AUDIT_REWRITE_BATCH, afterBatch } = opts;
-  // Sign-ins record the email's hash as their actor (DAT-2068).
+  // Sign-ins record the email's hash as their actor.
   const actorIs = sql`(lower(a.actor_email) = ${email} OR a.actor_email = ${authenticatedActor(email)})`;
   const asActor = sql`${actorIs}${actorSince === null ? sql`` : sql` AND a.created_at >= ${actorSince}::timestamptz`}`;
   // Whole JSON strings only, quotes included: "joann@…" holds "ann@…" as a substring.

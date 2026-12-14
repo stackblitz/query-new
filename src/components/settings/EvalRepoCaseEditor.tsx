@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 import { RepoStateChip } from './EvalRepoCases';
 import { caseState, overrideUrl, type RepoCaseJson } from './repo-cases-api';
 
-// One repo eval case on the Evals page (DAT-1539): the repo version, read-only,
+// One repo eval case on the Evals page: the repo version, read-only,
 // and an override editor built from repoPatchForm (fields written as code stay
 // read-only), checked live with the API's own rules (validateOverridePatch).
 // Each edited field replaces the repo's whole; a field back at the repo's value

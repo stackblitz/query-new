@@ -55,7 +55,7 @@ export function surfaceAllowsAskUser(surface: string | null | undefined): boolea
   return surface != null && ASK_USER_SURFACES.has(surface as RunSurface);
 }
 
-// Eval runs (the harness's and an org's in-app runs, DAT-1519) leave no memory
+// Eval runs (the harness's and an org's in-app runs) leave no memory
 // behind: no session memory extracted after the run, and the memory tool can
 // read but not write. Otherwise an admin's eval run would teach their own
 // chats, and one case's notes would feed the next case's answer. Workflow
@@ -75,7 +75,7 @@ export function surfaceEditsPapers(surface: string | null | undefined): boolean 
 }
 
 // save_chat_as_paper is the web chat's, a dashboard chart's drill-down chat
-// included (DAT-1917): its user sees the paper's link in the reply, and it
+// included: its user sees the paper's link in the reply, and it
 // makes a real paper. Not MCP (create_paper takes from_session_id), Slack,
 // evals, saved workflows or the dashboard, paper and builder chats.
 const SAVES_CHAT_AS_PAPER: ReadonlySet<RunSurface> = new Set(['chat', 'drilldown']);
@@ -84,7 +84,7 @@ export function surfaceSavesChatAsPaper(surface: string | null | undefined): boo
   return surface != null && SAVES_CHAT_AS_PAPER.has(surface as RunSurface);
 }
 
-// The plan tools (DAT-1408) go where ask_user goes: someone is watching the
+// The plan tools go where ask_user goes: someone is watching the
 // plan panel. Never MCP, Slack, evals, saved workflows or certification runs.
 export function surfaceAllowsPlanTools(surface: string | null | undefined): boolean {
   return surfaceAllowsAskUser(surface);

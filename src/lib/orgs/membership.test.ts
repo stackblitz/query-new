@@ -42,7 +42,7 @@ describe('isOrgMember', () => {
     expect(getAuthSettings).not.toHaveBeenCalled();
   });
 
-  it("multi-tenant, holds in the deployment's org only what its sign-in policy admits (DAT-1371)", async () => {
+  it("multi-tenant, holds in the deployment's org only what its sign-in policy admits", async () => {
     vi.stubEnv('MULTI_TENANT', 'true');
     expect(await isDeploymentMemberEmail('Bob@Acme.com')).toBe(true);
     expect(await isDeploymentMemberEmail('owner@gmail.com')).toBe(true);
@@ -103,7 +103,7 @@ describe('orgMemberCondition', () => {
     expect(getAuthSettings).not.toHaveBeenCalled();
   });
 
-  it("multi-tenant, passes the deployment's own org only for a profile its sign-in policy admits (DAT-1437)", async () => {
+  it("multi-tenant, passes the deployment's own org only for a profile its sign-in policy admits", async () => {
     vi.stubEnv('MULTI_TENANT', 'true');
     const { sql, params } = new PgDialect().sqlToQuery(await orgMemberCondition(apiTokens.userId, apiTokens.orgId));
     expect(sql).toBe(

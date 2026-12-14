@@ -4,7 +4,7 @@ import type { FetchLike } from './guarded-fetch';
 /**
  * Routes the requests a client sends to one origin through `fetch`, for a
  * client that takes no fetch option and calls the global one: the Anthropic
- * SDK client zidane's anthropic() builds inside every call (DAT-1603).
+ * SDK client zidane's anthropic() builds inside every call.
  *
  * The global fetch is wrapped once, and the wrapper only acts inside
  * withOriginFetch's async scope, on requests to its origin; anything else, in

@@ -4,7 +4,7 @@ import type { DeckRole } from '@/lib/deck/access';
 import { queries, type RecordedQuery } from '@/test-utils/query-recorder';
 
 /**
- * The version endpoints (DAT-1931): a version's snapshot carries every slide's
+ * The version endpoints: a version's snapshot carries every slide's
  * query, connection label and speaker notes, so listing and reading versions
  * is for editors and owners only, and restoring one for the owner. A viewer
  * who could read them would get what the GET /api/decks/[id] DTO withholds.
@@ -92,7 +92,7 @@ describe('deck version endpoints by role', () => {
 });
 
 /**
- * Org scoping (DAT-1940). deck_versions has no org_id: the routes reached a
+ * Org scoping. deck_versions has no org_id: the routes reached a
  * version by deck id alone and relied on the role check for the org. Now each
  * version query also goes through its deck, filtered by the caller's org.
  */
@@ -119,7 +119,7 @@ describe('deck version endpoints and the caller\'s org', () => {
 });
 
 /**
- * A deck in another org (DAT-1940): the real resolveDeckAccess looks the deck up
+ * A deck in another org: the real resolveDeckAccess looks the deck up
  * by id and the caller's org, finds none, and list, read and restore answer
  * exactly as GET /api/decks/[id] does, before reading or restoring a version.
  */

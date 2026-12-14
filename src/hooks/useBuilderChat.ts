@@ -33,7 +33,7 @@ interface Options {
   /** Fires when a run's stream attaches and when it ends (done, error, abort). */
   onRunStart?: () => void;
   onRunEnd?: () => void;
-  /** The builder wrote the session plan (DAT-1408). */
+  /** The builder wrote the session plan. */
   onPlan?: (plan: SessionPlan) => void;
 }
 

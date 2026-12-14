@@ -10,7 +10,7 @@ import { withConnectionTools } from '../tools/connections';
 import { snowflakeConnector } from './snowflake';
 
 /**
- * An org whose only connection is BigQuery (DAT-1559, W.9), its datasets entry
+ * An org whose only connection is BigQuery (W.9), its datasets entry
  * a public dataset in another project than the billing one
  * ("bigquery-public-data.samples"), end to end through the agent's SQL tools:
  * the tool text and prompt, list_tables, describe_table and run_sql, over the
@@ -109,7 +109,7 @@ describe.runIf(process.env.BIGQUERY_EMULATOR_TESTS === '1')('a BigQuery-only org
       expect((top as { data: object }).data).not.toHaveProperty('connection');
       expect(await call('run_sql', { sql })).toMatchObject({ data: { row_count: 3 } });
 
-      // The refusal is ours, so the agent reads it as it is (DAT-1826).
+      // The refusal is ours, so the agent reads it as it is.
       expect(await call('run_sql', { sql: 'DELETE FROM `bigquery-public-data.samples.shakespeare` WHERE TRUE' })).toEqual({ type: 'error', error: expect.stringMatching(/^Only one read-only statement is allowed: /) });
       expect(await call('run_sql', { sql: 'SELECT COUNT(*) AS n FROM `bigquery-public-data.samples.shakespeare`' })).toMatchObject({ data: { rows: [{ n: 7 }] } });
     } finally {

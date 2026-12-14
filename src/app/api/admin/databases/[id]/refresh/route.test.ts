@@ -3,7 +3,7 @@ import { SINGLE_ORG_ID } from '@/lib/db/schema';
 import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 
 /**
- * A connection's Data tab Refresh (DAT-1665) over a fake adapter: it lists the
+ * A connection's Data tab Refresh over a fake adapter: it lists the
  * saved connection's tables with its resolved secrets under the org's host
  * policy, records the refresh with its table count, and returns them by
  * schema; a failure is recorded and returned with secrets and the host

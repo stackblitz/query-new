@@ -50,7 +50,7 @@ describe('boundByStatementDeadline', () => {
     expect(sent).toEqual([]);
   });
 
-  it('in a scope, runs the statement in a transaction whose statement_timeout is the time left (DAT-1875)', async () => {
+  it('in a scope, runs the statement in a transaction whose statement_timeout is the time left', async () => {
     const { pool, sent, own, release } = fakePool();
     const result = await withStatementDeadline(10_000, () => pool.query({ text: 'SELECT $1', rowMode: 'array' } as never, [1]));
     expect(result).toEqual({ rows: ['SELECT $1'] });

@@ -330,7 +330,7 @@ function snapshotRows(kind: 'chart' | 'story', payload: ChartConfig | StoryBlock
  * the org's default: the one named with two or more, else the run's.
  */
 function blockConnection(ctx: PaperToolCtx, named: string | undefined): { connectionId: string | null } | { error: string } {
-  // Every pick is stale: connectionId is the org's default, which the user left out (DAT-1813).
+  // Every pick is stale: connectionId is the org's default, which the user left out.
   const stale = ctx.connections?.stalePicksRefusal;
   if (stale) return { error: stale };
   if (!ctx.connections?.multi) return { connectionId: ctx.connectionId ?? null };

@@ -31,7 +31,7 @@ describe('buildCertificationPreAudit', () => {
     });
   });
 
-  it("runs the widgets on the run's connections, so a widget on another engine runs on its own (DAT-1668)", async () => {
+  it("runs the widgets on the run's connections, so a widget on another engine runs on its own", async () => {
     const connections = { list: [] } as never;
     await buildCertificationPreAudit('d-1', null, 'org-a', { userId: 'u-1', runId: 'r-1', connectionId: 'app_db' }, connections);
     expect(executeValidateDashboardWidgets).toHaveBeenLastCalledWith(

@@ -91,7 +91,7 @@ describe('suggestionsRequest', () => {
     }
   });
 
-  // DAT-1720: frozen before the prompt named other engines; Snowflake's must not move.
+  // Frozen before the prompt named other engines; Snowflake's must not move.
   it("is unchanged for Snowflake: the system prompts match the golden", async () => {
     const golden = { anthropic: suggestionsRequest(ANTHROPIC, 'd').system, bedrock: suggestionsRequest(BEDROCK, 'd').system };
     await expect(`${JSON.stringify(golden, null, 2)}\n`).toMatchFileSnapshot('./__golden__/drafter-system-prompt.json');

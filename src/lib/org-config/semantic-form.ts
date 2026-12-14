@@ -4,7 +4,7 @@ import { TO_STRING, withAliasesExpanded } from '@/lib/onboarding/review';
 import { YAML_FILE_MAX_CHARS } from './config-files';
 import { OrgYamlEditError } from './warehouse-form';
 
-// Settings → Admin → Semantic layer (DAT-1298): semantic.yaml's cubes, metrics
+// Settings → Admin → Semantic layer: semantic.yaml's cubes, metrics
 // and routing rules as the items the page lists, and one item's edit. The form
 // owns a few common fields of an item and leaves the rest as written; the
 // item's YAML replaces it whole. Edits go through the yaml Document, so
@@ -31,7 +31,7 @@ export type StringSectionName = (typeof STRING_SECTIONS)[number];
 const text = z.string().max(20_000);
 const names = z.array(z.string().max(1_000)).max(500);
 /**
- * An entry's connection id (DAT-1995), checked against org.yaml's connections
+ * An entry's connection id, checked against org.yaml's connections
  * on save. Left out, the stored one stays: the page sends it only with two or
  * more connections to pick from, and the agent needn't name it.
  */

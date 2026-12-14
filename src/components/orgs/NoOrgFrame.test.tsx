@@ -3,9 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 
 /**
- * An account in no org (DAT-1371) gets its welcome page for every path but a
- * paper's or a dashboard's, which it reads as a signed-out visitor does
- * (DAT-1873, DAT-1898).
+ * An account in no org gets its welcome page for every path but a
+ * paper's or a dashboard's, which it reads as a signed-out visitor does.
  */
 
 const nav = vi.hoisted(() => ({ pathname: '/' }));
@@ -33,14 +32,14 @@ describe('NoOrgFrame', () => {
     expect(screen.queryByText('welcome')).toBeNull();
   });
 
-  it.each([DASHBOARD, `${DASHBOARD}/`])("draws a dashboard's page (%s) in the app frame (DAT-1898)", (pathname) => {
+  it.each([DASHBOARD, `${DASHBOARD}/`])("draws a dashboard's page (%s) in the app frame", (pathname) => {
     nav.pathname = pathname;
     render(<NoOrgFrame><main>dashboard</main></NoOrgFrame>);
     expect(screen.getByTestId('frame').textContent).toBe('dashboard');
     expect(screen.queryByText('welcome')).toBeNull();
   });
 
-  it.each([PAPER, DASHBOARD])('tells the page on %s that the account is in no org, so its header leaves out the bell and switcher (DAT-1898)', (pathname) => {
+  it.each([PAPER, DASHBOARD])('tells the page on %s that the account is in no org, so its header leaves out the bell and switcher', (pathname) => {
     nav.pathname = pathname;
     render(<NoOrgFrame><InNoOrg /></NoOrgFrame>);
     expect(screen.getByText('in no org')).toBeTruthy();

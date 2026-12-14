@@ -5,8 +5,8 @@ import type { AppQueries } from '@/lib/workflow-app/types';
 vi.mock('@/lib/auth/config', () => ({ getAllowedEmailDomains: async () => ['example.test'] }));
 
 /**
- * read_app_files from a builder run against a real, migrated Postgres
- * (DAT-1965): the run's user gets the workflow's saved queries' SQL only when
+ * read_app_files from a builder run against a real, migrated Postgres:
+ * the run's user gets the workflow's saved queries' SQL only when
  * they may edit the workflow (owner or invited editor), as GET
  * /api/workflows/[id]/app does. A viewer (an org member on a 'link' or 'org' app) gets
  * the files and publicQueryView: no SQL. Runs only with

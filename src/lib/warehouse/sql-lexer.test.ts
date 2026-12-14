@@ -160,7 +160,7 @@ describe('scanSql', () => {
 
   // Each engine's own lexer: Postgres scan.l, DuckDB's libpg_query scan.l (DuckDB 1.4.5), Redshift's docs,
   // ZetaSQL flex_tokenizer.l, Spark SqlBaseLexer.g4, ClickHouse Lexer.cpp (26.12 local), MySQL and MariaDB
-  // sql_lex.cc, and Snowflake as the guard before DAT-1621 lexed it. 'comment' masks the form; 'code'
+  // sql_lex.cc, and Snowflake as the previous guard lexed it. 'comment' masks the form; 'code'
   // leaves it as code, so what follows it is still checked; 'refused' is SQL the guard won't run (a nesting
   // the dialect lists both ways, a hint read as code).
   describe('masks exactly the comment forms each engine lexes as comments', () => {
@@ -224,7 +224,7 @@ describe('scanSql', () => {
     });
   });
 
-  it('spells every string as \'\' in `named`, whatever its quote (DAT-1579)', () => {
+  it('spells every string as \'\' in `named`, whatever its quote', () => {
     const sql = 'SELECT * FROM "s3://b/x.csv", `p.d.t`';
     const scan = scanSql(sql, bigquery.lex)!;
     expect(scan.masked).toBe('SELECT * FROM "", ``');
@@ -234,7 +234,7 @@ describe('scanSql', () => {
     expect(readings.ok && [...new Set(readings.readings.map((r) => r.named))]).toEqual(["SELECT * FROM '', t", 'SELECT * FROM "s3://b/x.csv", t']);
   });
 
-  it('reads ClickHouse \u2018...\u2019 as a string and \u201c...\u201d as a quoted name, with no escapes (DAT-1585)', () => {
+  it('reads ClickHouse \u2018...\u2019 as a string and \u201c...\u201d as a quoted name, with no escapes', () => {
     const scan = scanSql("SELECT \u2018'\u2019, \u201cfile\u201d('x.csv'), \u2018\\\u2019 --'", clickhouse.lex)!;
     expect(scan.masked).toBe("SELECT '', \"\"(''), ''  ");
     expect(scan.unquoted).toBe("SELECT '', file(''), ''  ");

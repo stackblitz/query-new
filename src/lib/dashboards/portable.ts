@@ -29,14 +29,14 @@ export const DASHBOARD_EXPORT_FORMAT = 1;
 export const MAX_MANIFEST_BYTES = 25 * 1024 * 1024;
 
 /**
- * Grid cells, as PATCH on a widget requires (DAT-1900). Shared by the manifest and widget POST: a widget stored
- * with a fraction had every resize refused by PATCH (DAT-1905).
+ * Grid cells, as PATCH on a widget requires. Shared by the manifest and widget POST: a widget stored
+ * with a fraction had every resize refused by PATCH.
  */
 export const widgetPositionSchema = z.object({
   x: z.int(), y: z.int(), w: z.int(), h: z.int(),
 });
 
-/** A stored position rounded to grid cells, so a widget stored off the grid resizes and round-trips through export (DAT-1905). */
+/** A stored position rounded to grid cells, so a widget stored off the grid resizes and round-trips through export. */
 export function onGrid(pos: WidgetPosition): WidgetPosition {
   return { x: Math.round(pos.x), y: Math.round(pos.y), w: Math.round(pos.w), h: Math.round(pos.h) };
 }
@@ -59,7 +59,7 @@ const widgetSchema = z.object({
   connection: connectionRefSchema.nullable().optional(),
   /**
    * int4, as `dashboard_widgets.sort_order` is: a larger value fails the parse (a 400) rather than the insert
-   * (a 500). No default: a widget without one takes its manifest position on import (DAT-1882).
+   * (a 500). No default: a widget without one takes its manifest position on import.
    */
   sortOrder: z.int32().optional(),
 });
@@ -189,8 +189,8 @@ const sameLabel = (a: string, b: string) => a.trim().toLowerCase() === b.trim().
  * manifest has no `connection` (made between W.8 and this).
  *
  * A widget with neither ran on its org's default, which before W.8 was always
- * Snowflake (DAT-1749). It binds to the target's default only while that is
- * Snowflake, and by id, not as no connection (DAT-1814): a save that moves the
+ * Snowflake. It binds to the target's default only while that is
+ * Snowflake, and by id, not as no connection: a save that moves the
  * default between the caller's read of `connections` and its insert pins only
  * the rows already stored (pinUnsetSavedSql), so one stored unset would run on
  * the new default, of another engine maybe. On any other default,
@@ -202,7 +202,7 @@ const sameLabel = (a: string, b: string) => a.trim().toLowerCase() === b.trim().
  *
  * Each warning says to delete the imported dashboard before importing again:
  * an import makes another dashboard rather than fixing this one, whose unbound
- * id never resolves (DAT-1807).
+ * id never resolves.
  */
 export function bindImportedConnection(
   widget: Pick<DashboardManifest['widgets'][number], 'title' | 'type' | 'dataSource' | 'connection'>,
@@ -260,7 +260,7 @@ export function bindImportedConnection(
 
 /**
  * The connection ids a widget API request names: its `connection_id` and its
- * 'sql' `data_source`'s own `connectionId` (DAT-1658). The APIs store neither,
+ * 'sql' `data_source`'s own `connectionId`. The APIs store neither,
  * but one that isn't an enabled connection of the caller's org is refused, so
  * a client never reads a 2xx as having bound it.
  */
@@ -279,7 +279,7 @@ export function refusedConnection(ids: unknown[], connections: PortableConnectio
 
 /**
  * A stored widget's connection as a copy (duplicate, version restore) writes it
- * again (DAT-1658): kept while it is an enabled connection of the org, or
+ * again: kept while it is an enabled connection of the org, or
  * already unbound. Otherwise it is stored unbound with a warning, as an import
  * leaves it, and its data source's own connectionId is dropped. A row imported
  * before W.8's checks may name another org's connection; one the org has since
@@ -287,7 +287,7 @@ export function refusedConnection(ids: unknown[], connections: PortableConnectio
  *
  * The warning says how to redo `copy` once the connection is enabled: an
  * unbound id never resolves, and duplicating again makes another copy rather
- * than fixing this one (DAT-1761). A restored version is the active one, which
+ * than fixing this one. A restored version is the active one, which
  * version history offers no Restore for, so a restore is redone through another
  * version. An id the org has no connection for at all is added, not enabled.
  * Without `copy` it names recreating only.

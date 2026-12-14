@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * DAT-1966 against a real, migrated Postgres: a run that POST /api/chat or
+ * Against a real, migrated Postgres: a run that POST /api/chat or
  * POST /api/double-agent/chat starts at once gets the session's stored turns
  * before the message it saved, as a queued run does; a forged `history` in
  * the body, assistant turns included, never reaches it. A steer the sender

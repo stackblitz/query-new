@@ -15,7 +15,7 @@ import { orgSecretRef } from '@/lib/org-config/secret-names';
 import { ConsumerDomainConfirm } from './ConsumerDomainConfirm';
 import { OrgSecretInput } from './OrgSecretInput';
 
-// Settings → Onboarding, once a draft is ready (DAT-1252): accept, edit or
+// Settings → Onboarding, once a draft is ready: accept, edit or
 // reject each drafted section, set the company details (name, email domains,
 // sign-in methods), check the result and save it as the org config.
 

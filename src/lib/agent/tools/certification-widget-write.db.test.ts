@@ -7,11 +7,11 @@ vi.mock('@/lib/db/pg-notify', async (importOriginal) => ({
 }));
 
 /**
- * apply_certification_proposal's widget write against a real, migrated Postgres (DAT-1947): it writes a widget
+ * apply_certification_proposal's widget write against a real, migrated Postgres: it writes a widget
  * through the run's dashboard, in the run's org. dashboard_widgets has no org_id, so a write by the widget's id
  * alone would change a widget of any dashboard, in any org. A widget id of another dashboard of the same org, or
  * of another org's, changes nothing. submit_certification_review saves its review the same way, and so does a
- * review run's pre-audit (updateReviewOnRunDashboard, DAT-1950).
+ * review run's pre-audit (updateReviewOnRunDashboard).
  * Runs only with CERTIFICATION_WIDGET_WRITE_DB_TESTS=1 and DATABASE_URL.
  */
 describe.runIf(process.env.CERTIFICATION_WIDGET_WRITE_DB_TESTS === '1')("a certification fix run's widget write against Postgres", async () => {

@@ -32,7 +32,7 @@ const stored = vi.hoisted(() => ({ llm: undefined as unknown }));
 // The org whose llm section and secrets the call under test may read.
 const tested = vi.hoisted(() => ({ org: '' }));
 
-// Requests go to the global fetch stubbed below, after the guard's lookup (DAT-1738).
+// Requests go to the global fetch stubbed below, after the guard's lookup.
 vi.mock('@/lib/net/pinned-fetch', () => import('@/lib/net/__fixtures__/pinned-fetch'));
 vi.mock('@/lib/org-config/current', () => ({
   getOrgLlmSection: async (orgId: string) => {
@@ -62,7 +62,7 @@ vi.mock('@/lib/slack/credentials', () => ({
   getSlackClient: async () => ({
     postMessage: vi.fn(async () => ({ ts: '1' })),
     getSlackUserIdByEmail: async () => 'U1',
-    // The schedule's owner, in its channel C1 (DAT-1972).
+    // The schedule's owner, in its channel C1.
     findSlackUserIdByEmail: async () => 'U1',
     listSlackUserChannels: async () => [{ id: 'C1', name: 'c1' }],
     uploadFile: vi.fn(),
@@ -549,7 +549,7 @@ describe.each<Omit<Endpoint, 'structuredOutputs'>>([
 ])('request shape, OpenAI-compatible $name', (endpoint) => {
   it.each(CALLERS)('$name ($role model)', async (caller) => {
     setUp(endpoint);
-    // A configured gateway passes the host policy before every request (DAT-1591).
+    // A configured gateway passes the host policy before every request.
     answerDns({ 'llm.acme.com': '203.0.113.10' });
     await runAs(caller, endpoint.org);
     const { url, headers, body } = onlyRequest();
@@ -825,7 +825,7 @@ describe('several providers', () => {
     expect(fellBack).toEqual(['us.anthropic.claude-opus-5-5']);
   });
 
-  // DAT-1671: an OpenAI-compatible target whose stream reports an error under the 200
+  // An OpenAI-compatible target whose stream reports an error under the 200
   // (OpenRouter's mid-stream error) ended the run on it instead of failing over.
   it('fails an agent run over when an OpenAI-compatible stream reports an error mid-stream', async () => {
     tested.org = ORG;
@@ -1006,7 +1006,7 @@ describe('Bedrock project (workspace) header', () => {
   });
 });
 
-// DAT-1420: only the deployment's org may use the deployment's env and key.
+// Only the deployment's org may use the deployment's env and key.
 describe('an org other than the deployment\'s with no LLM set up', () => {
   it.each([
     { name: 'nothing stored', llm: () => undefined },

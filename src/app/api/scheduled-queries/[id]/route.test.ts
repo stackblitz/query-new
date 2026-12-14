@@ -162,11 +162,11 @@ vi.mock('@/lib/db/helpers', () => ({
 }));
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: vi.fn(async () => ORG_ID) }));
 
-// The dialect of the connection the item's SQL runs on (DAT-1792).
+// The dialect of the connection the item's SQL runs on.
 const savedSqlDialect = vi.hoisted(() => vi.fn(async (_orgId: string, _id?: string | null): Promise<string> => 'snowflake'));
 vi.mock('@/lib/warehouse/saved-sql', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/warehouse/saved-sql')>()), savedSqlDialect }));
 
-// The org's Slack as the channel gate sees it (DAT-1964): the owner's Slack user, and the channels they are in.
+// The org's Slack as the channel gate sees it: the owner's Slack user, and the channels they are in.
 const findSlackUserIdByEmail = vi.hoisted(() => vi.fn(async (_email: string): Promise<string | null> => 'U1'));
 const listSlackUserChannels = vi.hoisted(() => vi.fn(async (_slackUserId: string) => [{ id: 'C123', name: 'alerts' }]));
 const getSlackClient = vi.hoisted(() => vi.fn(async (_orgId: string): Promise<object | null> => ({ findSlackUserIdByEmail, listSlackUserChannels })));
@@ -546,7 +546,7 @@ describe('PATCH /api/scheduled-queries/[id] editable fields', () => {
   });
 });
 
-describe('PATCH /api/scheduled-queries/[id]: SQL the scheduler would refuse (DAT-1792)', () => {
+describe('PATCH /api/scheduled-queries/[id]: SQL the scheduler would refuse', () => {
   const POSTGRES_SQL = "SELECT payload->>'id' AS id FROM t";
 
   it.each([
@@ -606,7 +606,7 @@ describe('PATCH /api/scheduled-queries/[id]: SQL the scheduler would refuse (DAT
   });
 });
 
-describe('PATCH /api/scheduled-queries/[id]: Slack channels the owner is in (DAT-1964)', () => {
+describe('PATCH /api/scheduled-queries/[id]: Slack channels the owner is in', () => {
   it('saves an added channel the owner is in, though they are no longer in one already there', async () => {
     const res = await patch({ slackChannels: ['C000', 'C123'] });
 

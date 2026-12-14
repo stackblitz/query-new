@@ -17,7 +17,7 @@ export interface MyOrg {
 
 export interface MyOrgs {
   orgs: MyOrg[];
-  /** Null for an account in no org yet (DAT-1371). */
+  /** Null for an account in no org yet. */
   activeOrgId: string | null;
   canSwitch: boolean;
   invites: MyInvite[];

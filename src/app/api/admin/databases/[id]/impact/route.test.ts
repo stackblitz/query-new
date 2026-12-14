@@ -3,7 +3,7 @@ import { SINGLE_ORG_ID } from '@/lib/db/schema';
 import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 
 /**
- * What deleting a connection touches (DAT-1665): its saved SQL counts (the
+ * What deleting a connection touches: its saved SQL counts (the
  * query is saved-sql-connections' own, mocked here), the eval cases naming it
  * and the secrets saved for it, from the admin's own org. Never a value.
  */

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-// Settings → Admin → Audit log, for owners (DAT-1482): the platform support
+// Settings → Admin → Audit log, for owners: the platform support
 // sessions live in the org, over /api/admin/support-sessions, each with an End
 // that refuses every request under it from then on.
 

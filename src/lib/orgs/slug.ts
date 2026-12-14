@@ -1,4 +1,4 @@
-// Org URL slugs (DAT-1370), shared by the server (./create.ts) and the create
+// Org URL slugs, shared by the server (./create.ts) and the create
 // form, which shows the default as a placeholder. Pure: safe in client code.
 
 /** organizations_slug_check: DNS-label shaped, for routing by subdomain (11.23). */

@@ -37,7 +37,7 @@ const CAP = DOWNLOAD_ROW_LIMIT.toLocaleString('en-US');
  * POST /api/download/query and downloads the result as CSV, up to
  * DOWNLOAD_ROW_LIMIT rows. The SQL is kept while the dialog is closed. With
  * two or more connections (GET /api/download/query) it offers a picker, set to
- * the latest answer's connection, else the default (DAT-1679); with one, or
+ * the latest answer's connection, else the default; with one, or
  * when the list can't be read, it runs where it did before.
  */
 export function SqlDownloadDialog({ sessionId, connectionId }: SqlDownloadDialogProps) {
@@ -53,7 +53,7 @@ export function SqlDownloadDialog({ sessionId, connectionId }: SqlDownloadDialog
   const target = pickable
     ? (picked ?? (pickable.find((c) => c.id === connectionId) ?? pickable.find((c) => c.default) ?? pickable[0]).id)
     : connectionId;
-  // With a picker, the copy names the connection the SQL runs on, not "the warehouse" (DAT-1955).
+  // With a picker, the copy names the connection the SQL runs on, not "the warehouse".
   const targetLabel = pickable?.find((c) => c.id === target)?.label;
 
   const loadChoices = async () => {

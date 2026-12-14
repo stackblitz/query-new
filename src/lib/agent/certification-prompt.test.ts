@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * buildCertificationBrief shows the reviewer each widget's SQL where refresh
  * reads it (widgetSqlSource): a stored 'sql' source (W.8) is SQL, split into
- * its statements, as a legacy 'snowflake' one is (DAT-1692). The DB is mocked:
+ * its statements, as a legacy 'snowflake' one is. The DB is mocked:
  * each select resolves to the next queued rows.
  */
 

@@ -302,7 +302,7 @@ describe('maybeRunAuditRewriteSweep', () => {
   });
 });
 
-// DAT-1522: each org picks its own hour, so the pass looks every hour.
+// Each org picks its own hour, so the pass looks every hour.
 describe('maybeRunEvalSchedules', () => {
   it('runs once per UTC hour, as of the tick, under its own advisory lock', async () => {
     const now = at('2026-11-07T04:00:00.000Z');
@@ -372,7 +372,7 @@ describe('schedulerTick', () => {
   });
 });
 
-// DAT-1856: the stop rows of Exits that could only record their stop in revoked_tokens.
+// The stop rows of Exits that could only record their stop in revoked_tokens.
 describe('maybeRunImpersonationStopSweep', () => {
   it('sweeps once per UTC hour, as of the tick, under its own advisory lock', async () => {
     const now = at('2026-11-07T05:00:00.000Z');

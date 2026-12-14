@@ -47,10 +47,9 @@ async function switchOrToast(orgId: string): Promise<void> {
 }
 
 /**
- * The header's org switcher (DAT-1369). Renders nothing unless the server says
+ * The header's org switcher. Renders nothing unless the server says
  * the user may switch: multi-tenant and not impersonating. Lists the user's
- * open invitations to other orgs too, to accept or decline without signing out
- * (DAT-1300).
+ * open invitations to other orgs too, to accept or decline without signing out.
  *
  * `sidebar`: the history panel's footer: full width, the org's mark in place
  * of the building glyph, and the app's Settings in the menu, since the footer

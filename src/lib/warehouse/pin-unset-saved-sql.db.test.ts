@@ -1,16 +1,16 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { widgetHasSql } from '@/lib/dashboards/data-sources';
 
-// After the one-time pin (DAT-1739), as from then on: before it, a save pins as it would
+// After the one-time pin, as from then on: before it, a save pins as it would
 // (pin-off-snowflake-defaults.db.test.ts, on a database of its own).
 vi.mock('@/lib/warehouse/pin-off-snowflake-defaults', () => ({ unsetSavedSqlFollowsDefault: async () => true }));
 
 /**
- * pinUnsetSavedSql (DAT-1687) against a real, migrated Postgres: the org's
+ * pinUnsetSavedSql against a real, migrated Postgres: the org's
  * saved SQL with no connection gets the outgoing default; rows with a
  * connection, rows without SQL and other orgs' rows are left as they are. The
  * widgets it selects are those widgetHasSql says run SQL. Binding a widget to
- * the default it ran on is no move, so a certification stands (DAT-1914). Runs
+ * the default it ran on is no move, so a certification stands. Runs
  * in a transaction that is rolled back, only with PIN_UNSET_SAVED_SQL_DB_TESTS=1
  * and DATABASE_URL.
  */
@@ -50,7 +50,7 @@ describe.runIf(process.env.PIN_UNSET_SAVED_SQL_DB_TESTS === '1')('pinning unset 
       await db.transaction(async (tx) => {
         const one = async (text: ReturnType<typeof sql>) => ((await tx.execute(text)) as unknown as { rows: Record<string, unknown>[] }).rows[0] as Record<string, string>;
         const seed = async (tag: string) => {
-          const org = await one(sql`INSERT INTO app.organizations (slug, name) VALUES (${`pin-${tag}-${crypto.randomUUID()}`}, 'DAT-1687 pin') RETURNING id`);
+          const org = await one(sql`INSERT INTO app.organizations (slug, name) VALUES (${`pin-${tag}-${crypto.randomUUID()}`}, 'Unset SQL pin') RETURNING id`);
           const user = await one(sql`INSERT INTO app.profiles (email) VALUES (${`pin-${crypto.randomUUID()}@example.test`}) RETURNING id`);
           const session = await one(sql`INSERT INTO app.sessions (org_id, user_id) VALUES (${org.id}, ${user.id}) RETURNING id`);
           const withSql = await one(sql`INSERT INTO app.artifacts (session_id, type, data, query) VALUES (${session.id}, 'chart', '{}', 'select 1') RETURNING id`);
@@ -134,7 +134,7 @@ ${defaultId === 'app_db' ? '    default: true\n' : ''}    host: db.acme.com
 
   it('pins in an org.yaml save that names another default, as an import, file edit or restore makes, and only there', async () => {
     const one = async (text: ReturnType<typeof sql>) => ((await db.execute(text)) as unknown as { rows: Record<string, string>[] }).rows[0];
-    const org = await one(sql`INSERT INTO app.organizations (slug, name) VALUES (${`pin-save-${crypto.randomUUID()}`}, 'DAT-1687 save') RETURNING id`);
+    const org = await one(sql`INSERT INTO app.organizations (slug, name) VALUES (${`pin-save-${crypto.randomUUID()}`}, 'Unset SQL save') RETURNING id`);
     const user = await one(sql`INSERT INTO app.profiles (email) VALUES (${`pin-${crypto.randomUUID()}@example.test`}) RETURNING id`);
     const session = await one(sql`INSERT INTO app.sessions (org_id, user_id) VALUES (${org.id}, ${user.id}) RETURNING id`);
     const artifact = async () => (await one(sql`INSERT INTO app.artifacts (session_id, type, data, query) VALUES (${session.id}, 'chart', '{}', 'select 1') RETURNING id`)).id;
@@ -153,12 +153,12 @@ ${defaultId === 'app_db' ? '    default: true\n' : ''}    host: db.acme.com
     expect([await connectionOf(before), await connectionOf(after)]).toEqual(['finance', 'app_db']);
   });
 
-  // #881 (DAT-1681): the hash covers a widget's connection, but pinning one to where it ran moves nothing (DAT-1914).
+  // #881: the hash covers a widget's connection, but pinning one to where it ran moves nothing.
   it("keeps the certification of a dashboard whose unset widget the save binds to the default it ran on", async () => {
     const { ensureVersionForLiveState } = await import('@/lib/dashboard/version-manager');
     const { computeCertificationContentHash, revokeCertificationIfChanged } = await import('@/lib/dashboards/certification');
     const one = async (text: ReturnType<typeof sql>) => ((await db.execute(text)) as unknown as { rows: Record<string, string>[] }).rows[0];
-    const org = await one(sql`INSERT INTO app.organizations (slug, name) VALUES (${`pin-certified-${crypto.randomUUID()}`}, 'DAT-1914 pin') RETURNING id`);
+    const org = await one(sql`INSERT INTO app.organizations (slug, name) VALUES (${`pin-certified-${crypto.randomUUID()}`}, 'Certified pin') RETURNING id`);
     const user = await one(sql`INSERT INTO app.profiles (email) VALUES (${`pin-${crypto.randomUUID()}@example.test`}) RETURNING id`);
     const session = await one(sql`INSERT INTO app.sessions (org_id, user_id) VALUES (${org.id}, ${user.id}) RETURNING id`);
     const v1 = await seedOrgConfigIfEmpty(org.id, { orgYaml: connections('finance'), actor: 'a@example.test' });
@@ -187,9 +187,9 @@ ${defaultId === 'app_db' ? '    default: true\n' : ''}    host: db.acme.com
   const evals = 'cases:\n  - id: arr # ARR\n    question: ARR?\n    expect:\n      kpis:\n        - { name: ARR, column: ARR, referenceSql: "SELECT 1 AS arr" }\n        - name: Seats\n          column: SEATS\n          referenceSql: SELECT 2\n';
   const pinned = evals.replace('"SELECT 1 AS arr" }', '"SELECT 1 AS arr", connection: finance }').replace('SELECT 2\n', 'SELECT 2\n          connection: finance\n');
 
-  it('pins the eval KPIs with no connection in the evals.yaml such a save keeps (DAT-1778)', async () => {
+  it('pins the eval KPIs with no connection in the evals.yaml such a save keeps', async () => {
     const one = async (text: ReturnType<typeof sql>) => ((await db.execute(text)) as unknown as { rows: Record<string, string>[] }).rows[0];
-    const org = await one(sql`INSERT INTO app.organizations (slug, name) VALUES (${`pin-evals-${crypto.randomUUID()}`}, 'DAT-1778 evals') RETURNING id`);
+    const org = await one(sql`INSERT INTO app.organizations (slug, name) VALUES (${`pin-evals-${crypto.randomUUID()}`}, 'Evals pin') RETURNING id`);
     const stored = async () => (await one(sql`SELECT evals_yaml FROM app.org_config_versions WHERE org_id = ${org.id} ORDER BY version DESC LIMIT 1`)).evals_yaml;
 
     const v1 = await seedOrgConfigIfEmpty(org.id, { orgYaml: connections('finance'), evalsYaml: evals, actor: 'a@example.test' });
@@ -203,10 +203,10 @@ ${defaultId === 'app_db' ? '    default: true\n' : ''}    host: db.acme.com
     expect(await stored()).toBe(pinned);
   });
 
-  it('keeps that pin through the next pack sync, whose pack still ships the file unpinned (DAT-1778)', async () => {
+  it('keeps that pin through the next pack sync, whose pack still ships the file unpinned', async () => {
     const { syncOrgConfigFromPack } = await import('@/lib/org-config/bootstrap');
     const one = async (text: ReturnType<typeof sql>) => ((await db.execute(text)) as unknown as { rows: Record<string, string>[] }).rows[0];
-    const org = await one(sql`INSERT INTO app.organizations (slug, name) VALUES (${`pin-pack-${crypto.randomUUID()}`}, 'DAT-1778 pack') RETURNING id`);
+    const org = await one(sql`INSERT INTO app.organizations (slug, name) VALUES (${`pin-pack-${crypto.randomUUID()}`}, 'Pack pin') RETURNING id`);
     const latest = async () => one(sql`SELECT version, evals_yaml FROM app.org_config_versions WHERE org_id = ${org.id} ORDER BY version DESC LIMIT 1`);
     const pack = (defaultId: string, evalsYaml = evals) => ({ label: 'packs/custom', read: () => ({ orgYaml: connections(defaultId), semanticYaml: '', knowledgeMd: '', evalsYaml }) });
 
@@ -234,12 +234,12 @@ ${defaultId === 'app_db' ? '    default: true\n' : ''}    host: db.acme.com
     expect((await latest()).evals_yaml).toBe(edited);
   });
 
-  it('keeps that pin through the audit log\'s retention purge while it is the latest version\'s (DAT-1778)', async () => {
+  it('keeps that pin through the audit log\'s retention purge while it is the latest version\'s', async () => {
     const { syncOrgConfigFromPack } = await import('@/lib/org-config/bootstrap');
     const { purgeTable } = await import('@/lib/scheduler/retention-purge');
     const { auditEvents } = await import('@/lib/db/schema');
     const one = async (text: ReturnType<typeof sql>) => ((await db.execute(text)) as unknown as { rows: Record<string, string>[] }).rows[0];
-    const org = await one(sql`INSERT INTO app.organizations (slug, name) VALUES (${`pin-pack-purge-${crypto.randomUUID()}`}, 'DAT-1778 pack purge') RETURNING id`);
+    const org = await one(sql`INSERT INTO app.organizations (slug, name) VALUES (${`pin-pack-purge-${crypto.randomUUID()}`}, 'Pack pin purge') RETURNING id`);
     const latest = async () => one(sql`SELECT version, evals_yaml FROM app.org_config_versions WHERE org_id = ${org.id} ORDER BY version DESC LIMIT 1`);
     const pins = async () => Number((await one(sql`SELECT count(*)::int AS n FROM app.audit_events WHERE org_id = ${org.id} AND action = 'org_config.evals_pin'`)).n);
     const pack = (defaultId: string) => ({ label: 'packs/custom', read: () => ({ orgYaml: connections(defaultId), semanticYaml: '', knowledgeMd: '', evalsYaml: evals }) });
@@ -264,10 +264,10 @@ ${defaultId === 'app_db' ? '    default: true\n' : ''}    host: db.acme.com
     expect((await latest()).evals_yaml).toBe(pinned);
   });
 
-  it('stores the pack\'s file once the pack has shipped the pin itself, then deletes it (DAT-1778)', async () => {
+  it('stores the pack\'s file once the pack has shipped the pin itself, then deletes it', async () => {
     const { syncOrgConfigFromPack } = await import('@/lib/org-config/bootstrap');
     const one = async (text: ReturnType<typeof sql>) => ((await db.execute(text)) as unknown as { rows: Record<string, string>[] }).rows[0];
-    const org = await one(sql`INSERT INTO app.organizations (slug, name) VALUES (${`pin-pack-copied-${crypto.randomUUID()}`}, 'DAT-1778 pack copied') RETURNING id`);
+    const org = await one(sql`INSERT INTO app.organizations (slug, name) VALUES (${`pin-pack-copied-${crypto.randomUUID()}`}, 'Pack pin copied') RETURNING id`);
     const latest = async () => one(sql`SELECT version, evals_yaml FROM app.org_config_versions WHERE org_id = ${org.id} ORDER BY version DESC LIMIT 1`);
     const pack = (defaultId: string, evalsYaml: string) => ({ label: 'packs/custom', read: () => ({ orgYaml: connections(defaultId), semanticYaml: '', knowledgeMd: '', evalsYaml }) });
 
@@ -289,10 +289,10 @@ ${defaultId === 'app_db' ? '    default: true\n' : ''}    host: db.acme.com
     expect(await syncOrgConfigFromPack(org.id, pack('app_db', evals))).toBe('configured');
   });
 
-  it('stores a pack edit deleting a connection the pack set in the commit that moved the default (DAT-1778)', async () => {
+  it('stores a pack edit deleting a connection the pack set in the commit that moved the default', async () => {
     const { syncOrgConfigFromPack } = await import('@/lib/org-config/bootstrap');
     const one = async (text: ReturnType<typeof sql>) => ((await db.execute(text)) as unknown as { rows: Record<string, string>[] }).rows[0];
-    const org = await one(sql`INSERT INTO app.organizations (slug, name) VALUES (${`pin-pack-same-commit-${crypto.randomUUID()}`}, 'DAT-1778 pack same commit') RETURNING id`);
+    const org = await one(sql`INSERT INTO app.organizations (slug, name) VALUES (${`pin-pack-same-commit-${crypto.randomUUID()}`}, 'Pack pin same commit') RETURNING id`);
     const latest = async () => one(sql`SELECT evals_yaml FROM app.org_config_versions WHERE org_id = ${org.id} ORDER BY version DESC LIMIT 1`);
     const pack = (defaultId: string, evalsYaml: string) => ({ label: 'packs/custom', read: () => ({ orgYaml: connections(defaultId), semanticYaml: '', knowledgeMd: '', evalsYaml }) });
 
@@ -305,10 +305,10 @@ ${defaultId === 'app_db' ? '    default: true\n' : ''}    host: db.acme.com
     expect((await latest()).evals_yaml).toBe(evals);
   });
 
-  it('stores a pack edit that deletes a KPI\'s connection, which no save pinned (DAT-1778)', async () => {
+  it('stores a pack edit that deletes a KPI\'s connection, which no save pinned', async () => {
     const { syncOrgConfigFromPack } = await import('@/lib/org-config/bootstrap');
     const one = async (text: ReturnType<typeof sql>) => ((await db.execute(text)) as unknown as { rows: Record<string, string>[] }).rows[0];
-    const org = await one(sql`INSERT INTO app.organizations (slug, name) VALUES (${`pin-pack-edit-${crypto.randomUUID()}`}, 'DAT-1778 pack edit') RETURNING id`);
+    const org = await one(sql`INSERT INTO app.organizations (slug, name) VALUES (${`pin-pack-edit-${crypto.randomUUID()}`}, 'Pack pin edit') RETURNING id`);
     const latest = async () => one(sql`SELECT org_yaml, evals_yaml FROM app.org_config_versions WHERE org_id = ${org.id} ORDER BY version DESC LIMIT 1`);
     const pack = (orgYaml: string, evalsYaml: string) => ({ label: 'packs/custom', read: () => ({ orgYaml, semanticYaml: '', knowledgeMd: '', evalsYaml }) });
 

@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { cleanup, render, screen } from '@testing-library/react';
 import { PACK_INTEGRATIONS } from '@/lib/org-config/schema';
 
-// Settings → Admin's docs pages (DAT-1523): the admin gate first, then only
+// Settings → Admin's docs pages: the admin gate first, then only
 // an allowlisted doc, rendered with its links kept inside the app.
 
 const requireAdminPage = vi.hoisted(() => vi.fn(async () => ({ email: 'admin@acme.com', orgId: 'o1', role: 'admin' })));
@@ -49,7 +49,7 @@ describe('/settings/admin/docs/[doc]', () => {
   });
 });
 
-// The org config reference is large and growing (DAT-1625): render it once for
+// The org config reference is large and growing: render it once for
 // these read-only tests, and find a cell by its exact text (what a cell's
 // accessible name is) rather than getByRole, which computes the name of every
 // cell in the doc per query.

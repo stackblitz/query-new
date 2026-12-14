@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
-// The checks main's merge-queue ruleset requires (DAT-1735). Keep in sync with
+// The checks main's merge-queue ruleset requires. Keep in sync with
 // the ruleset's required_status_checks: a required check that a PR or a queue
 // group never reports blocks it until an admin bypasses.
 const REQUIRED = ['tsc', 'unit-tests', 'migrations-check', 'build', 'dco'];

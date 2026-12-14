@@ -258,8 +258,8 @@ export async function postSuiteToSlack(
   const header = `${icon} ${formatOrigin()}query.new evals (${packName(pack)}) — ${suite.model}`;
   const pr = prNumber();
   const kpis = kpiTally(suite.cases);
-  // A KPI whose reference query failed is errored, not skipped, and so is a case whose every KPI did (DAT-1726), so
-  // the summary names them apart (DAT-1779). A partial case with both a skipped and an errored KPI is on both lines.
+  // A KPI whose reference query failed is errored, not skipped, and so is a case whose every KPI did, so
+  // the summary names them apart. A partial case with both a skipped and an errored KPI is on both lines.
   const erroredCases = failed.filter((c) => c.allKpisErrored);
   const partial = failed.filter((c) => c.kpisSkipped && !c.allKpisErrored);
   const kpisSkippedIn = partial.filter((c) => c.kpisSkipped?.some((k) => !k.errored)).length;

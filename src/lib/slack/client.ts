@@ -16,7 +16,7 @@ export const SLACK_RETRY_AFTER_MAX_SECONDS = 5;
  * slackFetch for the read-only lookups, retrying a 429 once after its
  * Retry-After (1s without one) when that is at most
  * SLACK_RETRY_AFTER_MAX_SECONDS: schedules firing on the same minute can pass
- * Slack's per-method limit for a moment (DAT-1988). Otherwise, or on a second
+ * Slack's per-method limit for a moment. Otherwise, or on a second
  * 429, the 429 is returned and its caller throws Slack's `ratelimited`. An
  * aborted `init.signal` ends the wait, rejecting with its reason.
  */

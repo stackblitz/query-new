@@ -14,11 +14,11 @@ import {
 } from '@/lib/org-config/store';
 import { pinUnsetSavedSql, type PinnedCounts } from './pin-unset-saved-sql';
 
-// Server-only (DAT-1739): saved SQL with no connection runs on the org's
-// default. Until DAT-1668 that was always Snowflake, and a save that moves the
-// default pins that SQL to the outgoing one (store.ts, DAT-1687). Defaults moved
+// Server-only: saved SQL with no connection runs on the org's
+// default. That used to be always Snowflake, and a save that moves the
+// default pins that SQL to the outgoing one (store.ts). Defaults moved
 // before then (main's import, file editor and restore never checked the engine)
-// were never pinned: main refused their unset SQL, and DAT-1668 would run it on
+// were never pinned: main refused their unset SQL, and now it would run on
 // the new engine in its Snowflake dialect. So, once per database, before this
 // build runs any of it, that SQL is pinned to where it came from: the org's
 // newest Snowflake default, while that id is still a Snowflake connection.
@@ -56,7 +56,7 @@ let done = false;
 export async function pinUnsetSavedSqlOffSnowflakeDefaults(): Promise<PinOffSnowflakeDefaultsResult> {
   // Logged once the transaction commits: a rolled-back pin pinned nothing.
   let perOrg: OrgPinned[] = [];
-  const result = await runCrossOrg('the one-time pin of unset saved SQL spans every org (DAT-1739)', () =>
+  const result = await runCrossOrg('the one-time pin of unset saved SQL spans every org', () =>
     db.transaction(async (tx): Promise<PinOffSnowflakeDefaultsResult> => {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${SAVE_LOCK_KEY}))`);
       const [ran] = await tx.select({ name: dataSteps.name }).from(dataSteps).where(eq(dataSteps.name, PIN_OFF_SNOWFLAKE_DEFAULTS_STEP));
@@ -101,7 +101,7 @@ export async function pinUnsetSavedSqlOffSnowflakeDefaults(): Promise<PinOffSnow
       console.log(`[saved-sql] Org ${orgId}, default ${defaultConnection}: pinned unset saved SQL to "${target.id}" (${why}):`, JSON.stringify(counts));
     }
     console.log(
-      `[saved-sql] One-time pin of unset saved SQL in orgs whose default isn't Snowflake (DAT-1739): ${result.orgs} org(s),`,
+      `[saved-sql] One-time pin of unset saved SQL in orgs whose default isn't Snowflake: ${result.orgs} org(s),`,
       JSON.stringify(result.pinned),
     );
   }
@@ -121,7 +121,7 @@ export async function pinUnsetSavedSqlOffSnowflakeDefaults(): Promise<PinOffSnow
 export async function unsetSavedSqlFollowsDefault(tx?: OrgConfigTx): Promise<boolean> {
   if (done) return true;
   const read = async () => {
-    const [ran] = await runCrossOrg('data_steps is deployment-level (DAT-1739)', () =>
+    const [ran] = await runCrossOrg('data_steps is deployment-level', () =>
       (tx ?? db).select({ name: dataSteps.name }).from(dataSteps).where(eq(dataSteps.name, PIN_OFF_SNOWFLAKE_DEFAULTS_STEP)),
     );
     done = Boolean(ran);

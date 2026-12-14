@@ -106,7 +106,7 @@ describe('SecretRefSchema', () => {
     expect(result.error?.issues.map((i) => i.path.join('.'))).toContain('integrations.incidentIo.apiKeyRef');
   });
 
-  // Env vars an org pack's refs name (DAT-1184): the warehouse, LLM, integration and pack connector tokens
+  // Env vars an org pack's refs name: the warehouse, LLM, integration and pack connector tokens
   // (a pack connector's own, as the example fixture pack's).
   it.each([
     'SNOWFLAKE_TOKEN',

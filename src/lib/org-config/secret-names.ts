@@ -33,7 +33,7 @@ export const BOLT_OAUTH_SECRET_PREFIX = 'BOLT_MCP_OAUTH.';
  * refs), and left out of the secrets list: a config ref to the Bolt connection
  * would send its access and refresh tokens to whatever apiUrl the same config
  * names, and another org could squat the name while org_secrets is keyed by
- * name alone (DAT-1541). Case-insensitive, like the env deny list.
+ * name alone. Case-insensitive, like the env deny list.
  */
 export const RESERVED_ORG_SECRET_PREFIXES: readonly string[] = [BOLT_OAUTH_SECRET_PREFIX];
 

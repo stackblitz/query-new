@@ -17,7 +17,7 @@ const resolveWarehouse = vi.hoisted(() =>
   }),
 );
 vi.mock('@/lib/warehouse/adapters/snowflake/resolve', () => ({ resolveWarehouse }));
-// SnowflakeClient.runQuery (the adapter's, DAT-1640) on the connection resolveWarehouse returned.
+// SnowflakeClient.runQuery (the adapter's) on the connection resolveWarehouse returned.
 const runQuery = vi.hoisted(() =>
   vi.fn(async (_conn: { id: string }, _sql: string) => ({ columns: ['N'], rows: [{ N: 1 }], truncated: false, usage: { durationMs: 1 } })),
 );
@@ -37,7 +37,7 @@ vi.mock('@/lib/dashboards/data-sources', async (importOriginal) => ({
 }));
 
 /**
- * POST /api/dashboards/[id]/duplicate (DAT-1680) against a real, migrated
+ * POST /api/dashboards/[id]/duplicate against a real, migrated
  * Postgres: the copy's widgets keep their data_source, so the copied tool
  * widget and stored 'sql' widget refresh from the rows as stored. Runs only
  * with SAVED_SQL_CONNECTION_DB_TESTS=1 and a database (DATABASE_URL).
@@ -59,7 +59,7 @@ describe.runIf(process.env.SAVED_SQL_CONNECTION_DB_TESTS === '1')('duplicating a
     scope.userId = p.id;
     const [o] = await db.insert(organizations).values({ slug: `dashboard-duplicate-${crypto.randomUUID()}`, name: 'Dashboard duplicate test org' }).returning({ id: organizations.id });
     scope.orgId = o.id;
-    // The copy stays bound only to an enabled connection of the org (DAT-1658).
+    // The copy stays bound only to an enabled connection of the org.
     await seedOrgConfigIfEmpty(o.id, {
       orgYaml: 'connections:\n  finance:\n    type: snowflake\n    label: Finance\n    description: The finance data.\n    default: true\n    account: acme-xy12345\n    username: SVC\n    warehouse: WH\n    database: D\n    schema: S\n    auth: { mode: pat, secretRef: secret:DUPLICATE_PAT }\n',
       actor: 'dashboard-duplicate-db-test@example.test',

@@ -12,8 +12,8 @@ import type { SQL } from 'drizzle-orm';
  * select's WHERE clause is recorded under the same key. resolveOrgId, the
  * access cache, org membership and the sign-in settings are mocked too, and
  * streamAccessHolds is real: through them a disabled account, a removed
- * sign-in domain or an impersonation that stops holding ends the stream
- * (DAT-1798). Single-tenant unless a case says otherwise.
+ * sign-in domain or an impersonation that stops holding ends the stream.
+ * Single-tenant unless a case says otherwise.
  */
 
 const rows = new Map<string, () => unknown>();
@@ -45,7 +45,7 @@ vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: async () => currentUs
 const ORG_ID = 'org-1';
 const access = vi.hoisted(() => ({
   getAccount: vi.fn(async (_email: string): Promise<{ role: string; disabled: boolean; profileId: string } | null> => null),
-  // Roles in the org, which an impersonation's target must not outrank (DAT-1927).
+  // Roles in the org, which an impersonation's target must not outrank.
   getOrgAccess: vi.fn(async (email: string, _orgId: string, _opts?: unknown) => ({ role: 'member', disabled: false, profileId: email.split('@')[0] })),
   isAdmin: vi.fn(async (_email: string, _orgId: string) => true),
   isOrgMemberEmail: vi.fn(async (_email: string, _orgId: string) => true),
@@ -137,7 +137,7 @@ function holdActiveRunRead() {
 }
 
 beforeEach(() => {
-  // The recheck timer (DAT-1798) fires only when a case advances it.
+  // The recheck timer fires only when a case advances it.
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
   vi.setSystemTime(0);
   rows.clear();
@@ -287,7 +287,7 @@ describe('GET /api/sessions/[id]/stream access re-check', () => {
     expect(notify.unsubscribed).toBe(1);
   });
 
-  it('sends the queue nudge and reads the active run only once the subscription is LISTENing (DAT-1455)', async () => {
+  it('sends the queue nudge and reads the active run only once the subscription is LISTENing', async () => {
     getSessionAccess.mockResolvedValue({ canView: true, role: 'viewer' });
     let listening!: () => void;
     notify.ready = new Promise((r) => (listening = r));
@@ -330,7 +330,7 @@ describe('GET /api/sessions/[id]/stream access re-check', () => {
     ]);
   }
 
-  it('sends the done of a run that finished while LISTEN was pending (DAT-1455)', async () => {
+  it('sends the done of a run that finished while LISTEN was pending', async () => {
     getSessionAccess.mockResolvedValue({ canView: true, role: 'viewer' });
     let listening!: () => void;
     notify.ready = new Promise((r) => (listening = r));
@@ -452,7 +452,7 @@ describe('GET /api/sessions/[id]/stream access re-check', () => {
   });
 });
 
-describe('GET /api/sessions/[id]/stream after a pg_notify outage (DAT-1446)', () => {
+describe('GET /api/sessions/[id]/stream after a pg_notify outage', () => {
   it('re-sends the queue and plan nudges, then replays a run that moved meanwhile', async () => {
     getSessionAccess.mockResolvedValue({ canView: true, role: 'viewer' });
     const s = await open();
@@ -523,7 +523,7 @@ describe('GET /api/sessions/[id]/stream after a pg_notify outage (DAT-1446)', ()
   });
 });
 
-describe('GET /api/sessions/[id]/stream queue and plan nudges (DAT-1825)', () => {
+describe('GET /api/sessions/[id]/stream queue and plan nudges', () => {
   it.each(['__queue__', '__plan__'])('closes the stream instead of relaying %s once the user may no longer view it', async (runId) => {
     getSessionAccess.mockResolvedValueOnce({ canView: true, role: 'viewer' }).mockResolvedValue({ canView: false, role: null });
     const s = await open();
@@ -562,7 +562,7 @@ describe('GET /api/sessions/[id]/stream queue and plan nudges (DAT-1825)', () =>
   });
 });
 
-describe('GET /api/sessions/[id]/stream presence (DAT-981)', () => {
+describe('GET /api/sessions/[id]/stream presence', () => {
   it("nudges the client when who is viewing the session changes, in the stream's org", async () => {
     getSessionAccess.mockResolvedValue({ canView: true, role: 'viewer' });
     const s = await open();
@@ -608,7 +608,7 @@ describe('GET /api/sessions/[id]/stream presence (DAT-981)', () => {
   });
 });
 
-describe('GET /api/sessions/[id]/stream: access that ends without resolveOrgId noticing (DAT-1798)', () => {
+describe('GET /api/sessions/[id]/stream: access that ends without resolveOrgId noticing', () => {
   function impersonating(expSeconds = 3600, orgId = ORG_ID) {
     return {
       id: 'target',
@@ -697,7 +697,7 @@ describe('GET /api/sessions/[id]/stream: access that ends without resolveOrgId n
     await s.reader.cancel();
   });
 
-  describe('a timed re-check the database never answers (DAT-1897)', () => {
+  describe('a timed re-check the database never answers', () => {
     beforeEach(() => {
       // withTimeout's timer too; installed afresh, since useFakeTimers keeps the fakes already installed.
       vi.useRealTimers();

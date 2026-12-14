@@ -59,10 +59,10 @@ describe('loadPaperAccess', () => {
     expect(loaded?.access.canEdit).toBe(false);
   });
 
-  // A signed-in account in no org (DAT-1371/DAT-1852) reads as signed out: the
+  // A signed-in account in no org reads as signed out: the
   // stream route passes orgId null, so the real path must give the public view
   // of a public paper and nothing for a private one.
-  describe('a user in no org (DAT-1852)', () => {
+  describe('a user in no org', () => {
     it("reads a public paper's foreign public view, with no member lookup", async () => {
       selectResults.push([{ ...paper, viewAccess: 'public' }]);
       const loaded = await loadPaperAccess(PAPER_ID, { id: MEMBER }, null);

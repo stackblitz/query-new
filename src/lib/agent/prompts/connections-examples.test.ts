@@ -10,7 +10,7 @@ import { analyticsSystemPrompt } from './chat';
 import { connectionsSection, exampleConnections, joinExampleTargets } from './connections';
 import { withPickedConnections } from '@/lib/warehouse/run-connections';
 
-// Example SQL under the connection it is written for (DAT-1646): each reference
+// Example SQL under the connection it is written for: each reference
 // query and the catalog's join examples, with two or more connections. One
 // connection renders neither, so the goldens are unchanged (golden.test.ts).
 // The org is the neutral Example Co fixture pack.
@@ -77,7 +77,7 @@ const modes = (cfg: typeof singleSnowflake) => ({
   certification: certificationReviewSystemPrompt(cfg, ALL_CONNECTOR_TYPES),
 });
 
-describe('example SQL under its connection (DAT-1646)', () => {
+describe('example SQL under its connection', () => {
   it('runs the reference queries and a join naming a cube on the Snowflake connection, and the other joins on the default, with Snowflake plus Postgres and the joins\' tables in neither database', () => {
     expect(exampleConnections(postgresDefault)).toMatchObject({ joinExamples: { id: 'app_db' }, referenceQueries: { id: 'finance' } });
     expect(joinExampleTargets(postgresDefault)).toMatchObject([
@@ -188,10 +188,10 @@ describe('example SQL under its connection (DAT-1646)', () => {
   });
 });
 
-// The catalog and semantic.yaml's tables are the org's default's until W.6 (DAT-1612) gives them a connection, and
+// The catalog and semantic.yaml's tables are the org's default's until W.6 gives them a connection, and
 // the cubes are on the connection with the semantic views: a chat limited to picks hears only about those it picked,
-// and its join examples are placed by the org's own connections, not the narrowed view's promoted default (DAT-1812).
-describe('a chat limited to picks hears only about their tables and examples (DAT-1812)', () => {
+// and its join examples are placed by the org's own connections, not the narrowed view's promoted default.
+describe('a chat limited to picks hears only about their tables and examples', () => {
   // finance (the default) holds EXAMPLE_MARTS, the catalog's database, and the cubes; ops is another Snowflake database.
   const cfg = pack(connection('finance', 'snowflake', true), connection('ops', 'snowflake', false, 'OPS'), connection('app_db', 'postgres', false));
   const withoutDbt = new Set([...ALL_CONNECTOR_TYPES].filter((c) => c !== 'dbt' && c !== 'dbt-lineage'));
@@ -207,7 +207,7 @@ describe('a chat limited to picks hears only about their tables and examples (DA
     expect(text).toContain('## Plain Marts — FIND THE DOCUMENTED TABLE FIRST');
   });
 
-  it('names none of them, nor any connection, when no pick is an enabled connection (DAT-1993)', () => {
+  it('names none of them, nor any connection, when no pick is an enabled connection', () => {
     const text = chat(['gone']);
     expect(text.match(SNOWFLAKE_ONLY)?.[0]).toBeUndefined();
     expect(text).not.toMatch(/## Connections|`(finance|ops|app_db)`/);
@@ -282,10 +282,10 @@ describe('a chat limited to picks hears only about their tables and examples (DA
   });
 });
 
-// semantic.yaml records the connection each cube's semantic view is on (DAT-1612): only that connection's hints teach
-// SEMANTIC_VIEW (DAT-1794), and the reference queries and joins on a cube run there. Unnamed, a cube is on the default
+// semantic.yaml records the connection each cube's semantic view is on: only that connection's hints teach
+// SEMANTIC_VIEW, and the reference queries and joins on a cube run there. Unnamed, a cube is on the default
 // when it is Snowflake, else on the only Snowflake connection, else on any Snowflake connection, as before.
-describe('the semantic views on the connection semantic.yaml names (DAT-1612, DAT-1794)', () => {
+describe('the semantic views on the connection semantic.yaml names', () => {
   const TRAP = 'Watch out: a semantic view is queried through `SELECT * FROM SEMANTIC_VIEW(...)`';
   const cubesOn = (on: string | undefined, ...connections: string[]) =>
     parseOrgConfigFiles({
@@ -361,15 +361,15 @@ describe('the semantic views on the connection semantic.yaml names (DAT-1612, DA
   });
 });
 
-// semantic.yaml's routing rules, reference queries and retired tables can name a connection too (DAT-1953): a rule
+// semantic.yaml's routing rules, reference queries and retired tables can name a connection too: a rule
 // applies, and a reference query runs, only there. With two or more connections the prompts say which; a chat that
 // doesn't have it (not picked, disabled or removed since) isn't told it. Unnamed, each is placed as before.
-describe('routing rules and reference queries on the connection semantic.yaml names (DAT-1953)', () => {
+describe('routing rules and reference queries on the connection semantic.yaml names', () => {
   const CUBE_RULE = '  - when: Revenue totals and month-end revenue by region or plan\n';
   const CLOSED_BOOK_RULE = '  - when: "The **MRR bridge** (new, expansion, contraction, churn) as finance closed it each month"\n';
   const MONTHLY = '  - question: Month-end revenue by plan (closed months)\n';
   const RETIRED = '  - name: ledger_net_new_monthly\n';
-  // The rule preferring the primary cube can only name the cube's connection (DAT-1996): cubeRuleOn.
+  // The rule preferring the primary cube can only name the cube's connection: cubeRuleOn.
   const namedApart = (on: string, cubeRuleOn: string, ...connections: string[]) =>
     parseOrgConfigFiles({
       orgYaml: connections.length > 0 ? PACK_ORG.replace(WAREHOUSE_SECTION, `connections:\n${connections.join('')}`) : PACK_ORG,
@@ -444,9 +444,9 @@ describe('routing rules and reference queries on the connection semantic.yaml na
   });
 });
 
-// A retired table on a connection the chat has (DAT-1994): list_tables marks it, and the chat prompt says to use its
+// A retired table on a connection the chat has: list_tables marks it, and the chat prompt says to use its
 // replacement. Without one in view, the prompt reads as before.
-describe('retired tables in the chat prompt (DAT-1994)', () => {
+describe('retired tables in the chat prompt', () => {
   const RETIRED_SENTENCE = ' A table it marks `retired: true` must not be queried: use its `replacement` instead (describe_table marks it too).';
   const pack = (on: string | undefined, ...connections: string[]) =>
     parseOrgConfigFiles({

@@ -5,7 +5,7 @@ import { orgBeforePicks } from '@/lib/warehouse/run-connections';
 import type { SqlDialect } from '@/lib/warehouse/types';
 import type { PromptConfig } from './types';
 
-// Which SQL the prompts teach (DAT-1274, W.2): the dialect of the connection a
+// Which SQL the prompts teach (W.2): the dialect of the connection a
 // query runs on when it names none. A `warehouse` section, or no config at all,
 // is Snowflake, so those orgs' prompts are unchanged (golden.test.ts).
 
@@ -28,7 +28,7 @@ export function warehouseLabel(cfg: PromptConfig): string {
 
 /**
  * Whether the org has an enabled Snowflake connection, where semantic views (cubes) live. None stored reads as the
- * SNOWFLAKE_* env; picks with none left (withPickedConnections) don't: the run has no connection (DAT-1993).
+ * SNOWFLAKE_* env; picks with none left (withPickedConnections) don't: the run has no connection.
  */
 export function hasSnowflakeConnection(cfg: PromptConfig): boolean {
   const connections = cfg ? orgConnections(cfg.org) : [];

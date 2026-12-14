@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * The admins' notice of a failing connection (W.12, DAT-1562): its words, and
+ * The admins' notice of a failing connection (W.12): its words, and
  * who gets it, over a mocked claim and database. The claim, once per episode,
  * against Postgres is failure-notice.db.test.ts's.
  */

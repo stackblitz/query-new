@@ -5,7 +5,7 @@ import { ACME_MANIFEST } from '@/lib/onboarding/__fixtures__/acme';
 
 /** Uploading a dbt manifest: admin-only, capped, parsed in the request and handed to the draft it starts. */
 
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),

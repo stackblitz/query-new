@@ -24,7 +24,7 @@ import { buildMcpServer } from './server';
 
 // Minified inputSchema sizes, a little above today's (14.5 KB and 3.9 KB): raise them on purpose, not by accident.
 // create_paper's grew with content: its full block shapes, plus the legacy blocks pointing at them; then from_session_id (its uuid pattern is most of it) and its note that the session's SQL is published;
-// then chart series (DAT-1867), in content's chart and in a slide's chart (about 0.6 KB each).
+// then chart series, in content's chart and in a slide's chart (about 0.6 KB each).
 const CREATE_LIMIT = 14_600;
 const EDIT_LIMIT = 4_200;
 
@@ -83,7 +83,7 @@ describe('tools/list', () => {
     expect(fetchTool.annotations?.idempotentHint).toBe(true);
   });
 
-  // A follow-up is refused greenfield, so it runs with memory and could save the greenfield answer into it (DAT-1979).
+  // A follow-up is refused greenfield, so it runs with memory and could save the greenfield answer into it.
   it('tells greenfield callers that a follow-up has memory again, so independent runs start fresh', async () => {
     const run = (await listTools()).find((t) => t.name === 'run_analysis')!;
 
@@ -108,7 +108,7 @@ describe('tools/list', () => {
     expect(instructions).toMatch(/list_connections/);
   });
 
-  // Sent "compile a paper", run_analysis re-ran the analysis for minutes and made none (DAT-1868).
+  // Sent "compile a paper", run_analysis re-ran the analysis for minutes and made none.
   it('sends a paper to create_paper with from_session_id, not to run_analysis', async () => {
     const server = buildMcpServer(AUTH, 'https://example.test');
     const client = new Client({ name: 'test', version: '0' });
@@ -123,7 +123,7 @@ describe('tools/list', () => {
     expect(instructions).toContain('run_analysis itself makes no paper');
   });
 
-  // A client that can't see a tile's delta shape sends "+4%" (DAT-1863).
+  // A client that can't see a tile's delta shape sends "+4%".
   it("advertises the paper blocks' real shapes, a kpis tile's delta included", async () => {
     type Variant = { properties: Record<string, { anyOf?: unknown[]; oneOf?: unknown[]; properties?: Record<string, unknown>; description?: string }>; required: string[] };
     const properties = async (name: string) => (await listTools()).find((t) => t.name === name)!.inputSchema.properties as Record<string, { items: { oneOf: Variant[] } }>;

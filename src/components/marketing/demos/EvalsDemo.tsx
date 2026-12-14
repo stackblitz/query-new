@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils';
 /*
  * The eval work in flight: Save as eval (#560, chat/SaveAsEvalDialog.tsx) into
  * evals.yaml (#559) through the config review, then a run of the org's cases
- * (#561). The Evals page itself is DAT-1520 and not built yet; its scene uses
+ * (#561). The Evals page itself is not built yet; its scene uses
  * the admin pages' own patterns until it lands.
  */
 

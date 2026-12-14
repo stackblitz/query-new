@@ -4,7 +4,7 @@ import { connectorFetch, connectorSecret } from '../connectors/settings';
 import type { ConnectorSettings } from '../connectors/types';
 
 // Read-only Stripe: coupon settings and discount end dates, which the
-// warehouse's Stripe sync doesn't carry (DAT-2087). Every request is a GET, and
+// warehouse's Stripe sync doesn't carry. Every request is a GET, and
 // only a restricted key (rk_…) is accepted: a secret key (sk_…) can write, so
 // it is refused before any request rather than trusted to be used read-only.
 

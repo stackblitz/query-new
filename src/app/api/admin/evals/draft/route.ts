@@ -8,7 +8,7 @@ import { usesDeploymentSettings } from '@/lib/orgs/platform';
 import type { SqlDialect } from '@/lib/warehouse/types';
 
 // GET /api/admin/evals/draft?messageId=…: an answer in chat as the makings of
-// an evals.yaml case (DAT-1521): the question that started its run, the chat
+// an evals.yaml case: the question that started its run, the chat
 // before it, and the figures it shows matched to the run's query results. It
 // saves nothing; the dialog appends the case through PUT
 // ../../org-config/files/evals.yaml. Admin-only, and only for an answer in a
@@ -19,7 +19,7 @@ const QuerySchema = z.object({ messageId: z.guid() });
 /**
  * The dialect of each connection in the org's stored org.yaml, which the
  * evals.yaml save checks a KPI's referenceSql in: the dialog checks the case
- * the same way before it is saved (DAT-1775).
+ * the same way before it is saved.
  */
 async function connectionDialects(orgId: string): Promise<Record<string, SqlDialect>> {
   try {

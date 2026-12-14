@@ -431,7 +431,7 @@ own org only, the deployment's from `selfhost/.env`. Any other org
 sets up a sender in Settings → Admin → Email. With neither, nothing sends
 email and features that need it stay hidden. Sign-in links are the exception
 for now: they go out through the deployment org's sender until the org is
-known before sign-in (DAT-1291). The org sender replaces the deployment's whole, never merged; if
+known before sign-in. The org sender replaces the deployment's whole, never merged; if
 that section stops validating, email fails with the reason instead of falling
 back. Sign-in reads its own sections, so a bad `email` section doesn't
 affect it.

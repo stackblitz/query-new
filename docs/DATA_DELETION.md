@@ -1,7 +1,7 @@
 # Deleting an org or an account
 
 How an org is deleted, how a person deletes their account, and how long deleted data can survive in
-backups (DAT-1303). Exporting an org's data first is a separate page, Settings → Admin → Export data.
+backups. Exporting an org's data first is a separate page, Settings → Admin → Export data.
 
 ## Deleting an org
 
@@ -10,7 +10,7 @@ backups (DAT-1303). Exporting an org's data first is a separate page, Settings �
 deployment's own org (`SINGLE_ORG_ID`) can never be deleted. Code: `src/lib/orgs/deletion.ts`.
 
 **At once:** the org's status becomes `deleted` with `deleted_at`. Every entry point admits only
-`active` orgs (DAT-1405), so from that request on nobody acts in it: members fall back to their other
+`active` orgs, so from that request on nobody acts in it: members fall back to their other
 orgs, its API tokens, Slack replies, share links and scheduled queries stop. Audited as `org.delete`
 in the org and in the deployment org.
 
@@ -30,7 +30,7 @@ org, so restoring is a platform admin's action. A platform admin is an email lis
 **Purge, after 30 days:** the scheduler's hourly pass (`runOrgDeletionPurge`, one replica at a time,
 each org under its own lock and in its own `DB_RLS` scope):
 
-1. destroys the org's data key (`destroyOrgDataKey`, DAT-1290) and its deployment-key secrets, so its
+1. destroys the org's data key (`destroyOrgDataKey`) and its deployment-key secrets, so its
    secrets are unreadable even if a later step fails;
 2. deletes the org's rows from **every table with an `org_id` column**, read from the database catalog
    at run time, so a table added later is included without being listed. Tables go in foreign-key
@@ -60,10 +60,10 @@ the org can no longer be restored.
 | --- | --- |
 | Sessions, dashboards, apps (workflows), decks, papers, scheduled queries, labels they own, in every org | **Moved** to an active owner of that org (the earliest), as when an admin removes someone. The org's work stays the org's. |
 | Chat monitors they own, in every org | **Ended** (`status_reason` `access_lost`), not moved: a monitor runs as its owner, and the new owner never agreed to it. Its slot records stay with the chat. The same happens when an admin removes someone. |
-| Public share links they created | **Revoked**, in every org, before the deletion commits (DAT-2053). |
+| Public share links they created | **Revoked**, in every org, before the deletion commits. |
 | Agent memories, notifications, API tokens, page views, read markers, deck themes, dashboard and app bookmarks, data-team request drafts, share grants to them, memberships, invites to their email, pending sign-in links | **Deleted**, in every org. |
 | What they wrote in an org: messages, comments, reactions, feedback, runs, dashboard and deck versions, query history | **Kept**, attributed to their profile row, which is kept without an email (removed, disabled, `deleted_at` set) and shown as no one. Deleting the row would cascade into the org's history. |
-| Their email where it was stored as text: audit events (actor, including a sign-in's `sha256:` actor, target, and metadata values that are exactly their email, in every org), config versions, secrets, brand assets, config drafts and proposals, in any case (rows from before DAT-1162 may spell it in mixed case) | **Replaced** by `deleted-user:<profile id>`, so one person's rows stay together without saying who. |
+| Their email where it was stored as text: audit events (actor, including a sign-in's `sha256:` actor, target, and metadata values that are exactly their email, in every org), config versions, secrets, brand assets, config drafts and proposals, in any case (rows from before sign-in lowercased emails may spell it in mixed case) | **Replaced** by `deleted-user:<profile id>`, so one person's rows stay together without saying who. |
 | Their email inside an org's Bolt connection, which stores it encrypted: who connected it (shown under Settings → Admin → Connectors) and the Bolt authorizations they started, in every org that has one | Who connected it is **replaced** by the pseudonym; their authorizations in progress are **deleted**. After the deletion commits, with the audit log (below). The connection itself stays. |
 
 Audited as `user.delete_account` by that pseudonym, in the deployment org and in every org they were
@@ -71,19 +71,19 @@ in. Signing in again with the same email starts a new, empty account. Text they 
 or config file is the org's content and is not rewritten.
 
 Every session of the account ends, on every device: a session carries the profile id it signed in as
-and ends once that profile no longer holds its email (DAT-1435). A session from before that stamp
+and ends once that profile no longer holds its email. A session from before that stamp
 takes its email's profile the next time the browser refreshes it (`/api/auth/session`); one not
 refreshed between the deploy and the deletion stays valid, and its next request starts a new, empty
 account, as a new sign-in would.
 
 A request of the account's own still in flight when the deletion commits can't give the deleted
-profile access or anything to own (DAT-1584): joining a chat, creating a chat, app, dashboard, deck,
+profile access or anything to own: joining a chat, creating a chat, app, dashboard, deck,
 scheduled query, label, API token or org, accepting an invite. A trigger on each table that grants or
 owns (memberships, the content in the first row above, share grants, API tokens; `drizzle/0095`)
 refuses a row for a deleted profile (Postgres error 23503, so the request fails), whoever writes it,
 an UPDATE moving ownership to one included; it locks the profile as the deletion does, so a write that commits first is moved
 or deleted with the rest. Nor can it leave the personal rows the deletion deletes, or start a run
-(DAT-1586, `drizzle/0096`): a memory, pin, deck theme, bookmark, data-team request draft or run is
+(`drizzle/0096`): a memory, pin, deck theme, bookmark, data-team request draft or run is
 refused the same way; a page view, read marker or notification is skipped instead (not written, the
 request goes on), since failing would fail a page load or someone else's request (a mention). A run
 admitted before the deletion is refused at its claim. Their follow-ups sent into a run still going
@@ -108,12 +108,12 @@ keep its email even if it signed up during the scan, joined by an invite that wa
 deletion's lock, or was itself deleted since. The deletion's transaction records the rewrite (profile
 id, email, that bound) in `pending_audit_rewrites`; the deletion's own pass runs at once, and the
 hourly sweep's first run after those 15 minutes runs it again and deletes the record. Each pass also
-erases the email from every org's Bolt connection (DAT-1923), through the connection's own
+erases the email from every org's Bolt connection, through the connection's own
 compare-and-swap write so a token refresh meanwhile isn't lost; what the same email connected or
 started after it signed up again is the new account's, and keeps it. If a pass fails, or the server stops before it ends, the server logs
 `[account-deletion] Audit log rewrite failed for deleted-user:<profile id>` and the hourly sweep
 retries it, 15 minutes after the first failure and doubling up to a day between tries, until it
-completes (DAT-1453). Until then the audit log, and that record, still hold the email. The record is
+completes. Until then the audit log, and that record, still hold the email. The record is
 deployment-level: no org's admins can read it, only the deletion and the sweep.
 
 ## Ad-hoc copies and backup ownership
@@ -136,7 +136,7 @@ controls this repository can verify or provision. Do not take a dump until they 
 
 ### Existing copies: inventory before removal
 
-No live database was inspected for DAT-2073 and no table is dropped by this change. Known
+No live database was inspected for this change, and it drops no table. Known
 producer names are `app.<table>_backup_20260421`, `app.dashboards_copy` and
 `app.dashboard_widgets_copy`. `scripts/verify-backup.ts` still reads the last two; its row
 counts are historical migration checks, not a backup restore test. Do not assume copies are unused.
@@ -210,7 +210,7 @@ made after that point are undone in the restored database. Keep user traffic and
 until the re-apply completes; pausing the purge alone does not stop restored credentials working.
 An org whose deletion was already in the restored database is purged
 on the next pass, since its `deleted_at` is kept. The rest are re-applied with
-`scripts/reapply-deletions.ts` (DAT-1434, DAT-2051), from every org's audit log exported **before** the
+`scripts/reapply-deletions.ts`, from every org's audit log exported **before** the
 restore:
 
 1. **Pause the purge before anything starts against the recovered database,** in this order: set
@@ -278,8 +278,8 @@ What it does, reading the files as one history, oldest first:
   nothing.
 - **Each deleted account is deleted again, by profile id.** Its email is gone from the audit trail,
   but every `user.delete_account` event names the account by the pseudonym
-  `deleted-user:<profile id>` (actor and target), which has been so since account deletion shipped
-  (DAT-1303): no past event lacks it. The tool runs `deleteOwnAccount`'s steps for that profile id
+  `deleted-user:<profile id>` (actor and target), which has been so since account deletion shipped:
+  no past event lacks it. The tool runs `deleteOwnAccount`'s steps for that profile id
   (`reapplyAccountDeletion`), reading the email from the restored row: content moved to an owner,
   personal rows deleted, the email replaced by the pseudonym. As in the person's own deletion, the
   checks and writes commit under the role lock, with the audit log rewrite recorded in

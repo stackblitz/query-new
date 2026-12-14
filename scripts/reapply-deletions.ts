@@ -1,6 +1,6 @@
 /**
  * Re-applies org/account deletions and access revocations after a backup restore or a
- * point-in-time recovery undid them (DAT-1434). See docs/DATA_DELETION.md
+ * point-in-time recovery undid them. See docs/DATA_DELETION.md
  * ("Backups and point-in-time recovery") before running it.
  *
  *   npx tsx scripts/reapply-deletions.ts <export>... [--apply]

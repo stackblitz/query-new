@@ -160,7 +160,7 @@ describe('another org', () => {
   });
 });
 
-// A query's user is a profile id (QueryLogContext.userId); table access by role reads its role (DAT-2132).
+// A query's user is a profile id (QueryLogContext.userId); table access by role reads its role.
 describe('getOrgRoleOfProfile', () => {
   beforeEach(() => {
     rows.set('p-member', { role: 'member', disabledAt: null });

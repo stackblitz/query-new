@@ -9,10 +9,10 @@ import { requirePlatformAdmin } from '@/lib/platform/admins';
 import { endSupportSession, listSupportMembers, startSupportSession, supportSessionActive } from '@/lib/platform/support';
 import { SUPPORT_COOKIE, SUPPORT_SESSION_MAX_MINUTES } from '@/lib/platform/support-cookie';
 
-// Support access into an org from the platform console (DAT-1433): GET its
+// Support access into an org from the platform console: GET its
 // members to pick from, POST to act as one of them for up to an hour, DELETE to
 // end it. Audited in that org (src/lib/platform/support.ts). 404 for anyone
-// but a platform admin; cross-site requests are refused by the proxy (DAT-1404).
+// but a platform admin; cross-site requests are refused by the proxy.
 const StartSchema = z.strictObject({
   email: z.string().trim().max(320).pipe(z.email()),
   reason: z.string().trim().min(1).max(500),
@@ -52,8 +52,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const minutes = body.data.minutes ?? SUPPORT_SESSION_MAX_MINUTES;
   const now = Date.now();
   const expiresAt = new Date(now + minutes * 60_000);
-  // Bound to this sign-in: no later one resumes it (DAT-1895), as an
-  // impersonation (DAT-1889). Every session has a sid (src/auth.ts's jwt
+  // Bound to this sign-in: no later one resumes it, as an
+  // impersonation. Every session has a sid (src/auth.ts's jwt
   // callback); without one the token could never be honoured. 404 as signed out.
   if (!admin.authSessionId) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   const sessionId = randomUUID();
@@ -116,7 +116,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   let ended = false;
   try {
     const token = verifySupportToken(cookieStore.get(SUPPORT_COOKIE)?.value, admin.email);
-    // One already ended (by one of the org's owners, DAT-1482) gets no second end row.
+    // One already ended (by one of the org's owners) gets no second end row.
     if (token?.orgId === id && (await supportSessionActive(token))) {
       await endSupportSession(token, admin.email);
       ended = true;

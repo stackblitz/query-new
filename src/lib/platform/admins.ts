@@ -3,8 +3,8 @@ import { authSessionIdOf } from '@/lib/auth/revoked-tokens';
 import { signedInSession } from '@/lib/auth/signed-in-session';
 import { normalizeEmail } from '@/lib/auth/validation';
 
-// Platform admins (DAT-1302): the deployment's staff, who run the platform
-// console (/platform) across every org and restore deleted orgs (DAT-1303),
+// Platform admins: the deployment's staff, who run the platform
+// console (/platform) across every org and restore deleted orgs,
 // whose owners can no longer sign in to them. Named by PLATFORM_ADMIN_EMAILS, a
 // comma-separated list, and nothing else: there is no UI to grant it. It is
 // separate from org roles: being one grants nothing inside any org (no org

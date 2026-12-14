@@ -9,7 +9,7 @@ import { mirrorSource, mirrorToDashboard } from './modes';
 import { resolveEvalPack, type EvalPack } from './pack';
 import type { EvalCase, OverrideNote } from './types';
 
-// UI overrides of repo eval cases (DAT-1537) in the nightly run (DAT-1538).
+// UI overrides of repo eval cases in the nightly run.
 // Read-only: the run reads the deployment org's overrides of its pack once per
 // worker process and never writes them. Overrides are saved on chat cases; a
 // dashboard mirror (modes.ts) runs its chat case's, applied before mirroring.

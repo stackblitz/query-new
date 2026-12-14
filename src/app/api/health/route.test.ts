@@ -36,13 +36,13 @@ vi.mock('@/lib/warehouse/connections', () => ({
 }));
 vi.mock('@/lib/orgs/platform', () => ({ hostPolicyForOrg: () => 'tenant-host-policy' }));
 
-// The caller (DAT-1562): an admin gets their org's connections with their status.
+// The caller: an admin gets their org's connections with their status.
 const requireAdmin = vi.fn();
 vi.mock('@/lib/auth/require-admin', () => ({ requireAdmin: () => requireAdmin() }));
 const getConnectionStates = vi.fn();
 vi.mock('@/lib/warehouse/connection-state', () => ({ getConnectionStates: (...args: unknown[]) => getConnectionStates(...args) }));
 
-// The control plane's fetch, as guardedFetch builds it for a host policy (DAT-1758).
+// The control plane's fetch, as guardedFetch builds it for a host policy.
 const guardedFetch = vi.fn();
 const providerFetch = vi.fn();
 vi.mock('@/lib/net/guarded-fetch', () => ({ guardedFetch: (...args: unknown[]) => guardedFetch(...args) }));
@@ -243,7 +243,7 @@ describe('GET /api/health', () => {
     expect(getDefaultCredentials).toHaveBeenCalledTimes(2);
   });
 
-  // DAT-1691: a default of another engine is checked on that engine, not as a Snowflake login.
+  // A default of another engine is checked on that engine, not as a Snowflake login.
   describe('a default connection of another engine', () => {
     it('is ok when Postgres answers SELECT 1 through its adapter, which is then closed', async () => {
       postgresDefault();
@@ -330,7 +330,7 @@ describe('GET /api/health', () => {
     });
   });
 
-  // DAT-1712: the check never starts compute.
+  // The check never starts compute.
   describe('a default whose compute starts on demand', () => {
     const ping = vi.fn();
     const otherDefault = (type: string, settings: Record<string, unknown>, host: (s: Record<string, unknown>) => string | null) => {
@@ -401,7 +401,7 @@ describe('GET /api/health', () => {
     });
   });
 
-  // DAT-1751: an admin turns the check off where the host doesn't show that compute resumes on contact.
+  // An admin turns the check off where the host doesn't show that compute resumes on contact.
   describe('a default whose health check is turned off', () => {
     const summary = (over: Record<string, unknown>) => ({ id: 'x', type: 'postgres', label: 'X', default: true, enabled: true, ...over });
 
@@ -464,7 +464,7 @@ describe('GET /api/health', () => {
     });
   });
 
-  // DAT-1758: a default whose compute starts on contact, read through its provider's API instead.
+  // A default whose compute starts on contact, read through its provider's API instead.
   describe('a default with a control plane', () => {
     const NEON_HOST = 'ep-little-smoke-851426.us-east-2.aws.neon.tech';
     const CONTROL_PLANE = { provider: 'neon', apiKeyRef: 'secret:NEON_API_KEY', projectId: 'shiny-wind-028834', endpointId: 'ep-little-smoke-851426' };
@@ -673,7 +673,7 @@ describe('GET /api/health', () => {
       });
     });
 
-    describe('on Aurora (DAT-1968)', () => {
+    describe('on Aurora', () => {
       const KEY_ID = 'AKIAIOSFODNN7EXAMPLE';
       const SECRET = 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY';
       const SECRETS: Record<string, string> = { 'secret:AWS_KEY_ID': KEY_ID, 'secret:AWS_SECRET': SECRET };
@@ -693,7 +693,7 @@ describe('GET /api/health', () => {
         xml(
           `<DescribeDBClustersResponse xmlns="http://rds.amazonaws.com/doc/2014-10-31/"><DescribeDBClustersResult><DBClusters><DBCluster><Status>${status}</Status><DBClusterIdentifier>analytics-cluster</DBClusterIdentifier><Endpoint>${HOST}</Endpoint><DBClusterMembers><DBClusterMember><DBInstanceIdentifier>analytics-writer</DBInstanceIdentifier><IsClusterWriter>true</IsClusterWriter></DBClusterMember></DBClusterMembers></DBCluster></DBClusters></DescribeDBClustersResult><ResponseMetadata><RequestId>d682b02c</RequestId></ResponseMetadata></DescribeDBClustersResponse>`,
         );
-      // DAT-1990: the writer instance named in the cluster reply.
+      // The writer instance named in the cluster reply.
       const instance = (status: string) =>
         xml(
           `<DescribeDBInstancesResponse xmlns="http://rds.amazonaws.com/doc/2014-10-31/"><DescribeDBInstancesResult><DBInstances><DBInstance><DBInstanceIdentifier>analytics-writer</DBInstanceIdentifier><DBInstanceStatus>${status}</DBInstanceStatus></DBInstance></DBInstances></DescribeDBInstancesResult><ResponseMetadata><RequestId>d682b02c</RequestId></ResponseMetadata></DescribeDBInstancesResponse>`,
@@ -733,8 +733,8 @@ describe('GET /api/health', () => {
       it.each([
         ['the cluster is stopped', () => providerFetch.mockResolvedValue(cluster('stopped'))],
         ['the cluster is failing over', () => providerFetch.mockResolvedValue(cluster('failing-over'))],
-        ['the cluster is available but its writer is storage-full (DAT-1990)', () => replies('available', 'storage-full')],
-        ['the cluster is available but its writer has incompatible parameters (DAT-1990)', () => replies('available', 'incompatible-parameters')],
+        ['the cluster is available but its writer is storage-full', () => replies('available', 'storage-full')],
+        ['the cluster is available but its writer has incompatible parameters', () => replies('available', 'incompatible-parameters')],
         ['the reply is not XML', () => providerFetch.mockResolvedValue(xml(`<html>proxy error for ${KEY_ID}`))],
         [
           'the signature is refused',
@@ -785,7 +785,7 @@ describe('GET /api/health', () => {
     expect(pgConnect).not.toHaveBeenCalled();
   });
 
-  // DAT-1620: the Snowflake check goes through the adapter's client, sending what it sent before.
+  // The Snowflake check goes through the adapter's client, sending what it sent before.
   describe('a Snowflake default, through the adapter client', () => {
     const SNOWFLAKE = { account: 'a', username: 'u', token: 't' };
 
@@ -797,7 +797,7 @@ describe('GET /api/health', () => {
       expect(getOrCreateConnection).toHaveBeenCalledWith('health-check-default', SNOWFLAKE);
     });
 
-    it('sends exactly SELECT 1, with no statement parameters and nothing before it: no warehouse resumes (DAT-1712)', async () => {
+    it('sends exactly SELECT 1, with no statement parameters and nothing before it: no warehouse resumes', async () => {
       getDefaultCredentials.mockReturnValue(SNOWFLAKE);
       await GET(get());
       expect(execute.mock.calls.map(([options]) => options.sqlText)).toEqual(['SELECT 1']);
@@ -868,7 +868,7 @@ describe('GET /api/health', () => {
   });
 });
 
-describe('GET /api/health: connections, to an admin of their org only (DAT-1562)', () => {
+describe('GET /api/health: connections, to an admin of their org only', () => {
   const ORG = 'org-acme';
   const health = (over: Record<string, unknown> = {}) => ({ consecutiveFailures: 0, failingSince: null, lastQueryOkAt: null, lastQueryErrorAt: null, lastQueryError: null, failureNotifiedAt: null, ...over });
   const asAdmin = () => {

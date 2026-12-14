@@ -4,7 +4,7 @@ import { QUERY_DEADLINES_MS } from '@/lib/warehouse/deadlines';
 
 /**
  * POST /api/sessions/[id]/artifacts/[artifactId]/query for an artifact whose SQL
- * ran on a connection of another engine than Snowflake (DAT-1668): the edited
+ * ran on a connection of another engine than Snowflake: the edited
  * SQL re-runs there as run_sql runs it (executeQuerySnowflake on the adapter's
  * client, the artifact's row cap, the route's deadline, the org's host policy),
  * and the client is closed. The DB, session access and the adapter are mocked.
@@ -56,7 +56,7 @@ vi.mock('@/lib/warehouse/connections', () => ({
   getConnection: async (_orgId: string, id: string) => ({ id, type: 'postgres', settings: {}, secrets: {}, adapter: { connect, isInputError } }),
 }));
 
-// The connection's dialect, as the route reads it from the config before any session opens (DAT-1689).
+// The connection's dialect, as the route reads it from the config before any session opens.
 const savedSqlDialect = vi.hoisted(() => vi.fn(async (_orgId: string, _id?: string | null): Promise<string> => 'postgres'));
 vi.mock('@/lib/warehouse/saved-sql', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/warehouse/saved-sql')>()), savedSqlDialect }));
 const { POST } = await import('./route');
@@ -77,7 +77,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
-describe('the artifact query route on another engine (DAT-1668)', () => {
+describe('the artifact query route on another engine', () => {
   it("re-runs the edited SQL on the artifact's connection through its adapter, as run_sql does", async () => {
     const res = await run();
 
@@ -94,7 +94,7 @@ describe('the artifact query route on another engine (DAT-1668)', () => {
     expect(client.close).toHaveBeenCalledTimes(1);
   });
 
-  it("runs SQL that is valid on Postgres but that Snowflake's lexer refuses, checked by Postgres's rules (DAT-1689)", async () => {
+  it("runs SQL that is valid on Postgres but that Snowflake's lexer refuses, checked by Postgres's rules", async () => {
     const sql = "SELECT payload->>'id' AS id FROM signups";
     const res = await POST(new NextRequest('http://localhost/api/sessions/s1/artifacts/a1/query', { method: 'POST', body: JSON.stringify({ sql }) }), {
       params: Promise.resolve({ id: 's1', artifactId: 'a1' }),
@@ -110,7 +110,7 @@ describe('the artifact query route on another engine (DAT-1668)', () => {
     expect(connect).toHaveBeenCalledTimes(1);
   });
 
-  // DAT-1718: the adapter's rule says which failures are the SQL's; any other driver text stays out of the response.
+  // The adapter's rule says which failures are the SQL's; any other driver text stays out of the response.
   it("is a 400 with the engine's message when the adapter says the SQL failed, a generic 502 otherwise, and closes the client", async () => {
     executeQuerySnowflake.mockRejectedValueOnce(new Error('Query execution failed: relation "signups" does not exist', { cause: { code: '42P01' } }));
     const bad = await run();
@@ -154,7 +154,7 @@ describe('the artifact query route on another engine (DAT-1668)', () => {
     expect(executeQuerySnowflake).not.toHaveBeenCalled();
   });
 
-  // DAT-1687: a save that moves the default pins the unset artifact to the outgoing one; read again after resolving the default.
+  // A save that moves the default pins the unset artifact to the outgoing one; read again after resolving the default.
   it('runs on the connection a save pinned the artifact to after it was read, not the default it resolved', async () => {
     selects.push([{ ...ARTIFACT, connectionId: null }], [{ connectionId: 'finance' }]);
     const res = await run();

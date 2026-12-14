@@ -6,7 +6,7 @@ import { requireAdminPage } from '../access';
 export const dynamic = 'force-dynamic';
 
 // ?action= pre-applies the action filter: a support-access notification
-// (DAT-1433) opens the org's support sessions.
+// opens the org's support sessions.
 export default async function AuditLogPage({ searchParams }: { searchParams: Promise<{ action?: string | string[] }> }) {
   const { role } = await requireAdminPage('/settings/admin/audit');
   const { action } = await searchParams;
@@ -21,7 +21,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Owners end live platform support sessions here (DAT-1482); the API checks the role too. */}
+        {/* Owners end live platform support sessions here; the API checks the role too. */}
         {role === 'owner' && <LiveSupportSessions />}
         {/* Keyed, so following another ?action= link from this page applies it. */}
         <AuditLog key={initialAction} initialAction={initialAction} />

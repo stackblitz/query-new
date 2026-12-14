@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { getAppUrl } from '@/lib/app-url';
 import { isSameOriginRequest } from './same-origin';
 
-/** The cross-site check behind the proxy's 403 (DAT-1404). */
+/** The cross-site check behind the proxy's 403. */
 
 const appUrl = process.env.APP_URL;
 beforeEach(() => {

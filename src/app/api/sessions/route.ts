@@ -479,7 +479,7 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "This conversation is a paper's chat: delete the paper instead." }, { status: 409 });
   }
   if (session) {
-    // Stopped first, as Stop does (DAT-1461): the delete cascades the runs away,
+    // Stopped first, as Stop does: the delete cascades the runs away,
     // and a running one would otherwise go on spending tokens, uncounted in the
     // org's active runs. Its checkpoint also stops it once its row is gone.
     await cancelSessionRuns(sessionId, orgId);

@@ -228,7 +228,7 @@ export default function DashboardViewPage() {
     [dashboardId, widgets, canRefresh, refetchDashboard, refreshWidgets, localFilterValues, dashboard?.filter_values],
   );
 
-  // A rebound widget (DAT-1785) is reread for its new connection, then refreshed so it runs there.
+  // A rebound widget is reread for its new connection, then refreshed so it runs there.
   const handleWidgetRebound = useCallback(async () => {
     await refetchDashboard();
     refreshWidgets(localFilterValues ?? dashboard?.filter_values ?? {});

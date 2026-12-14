@@ -78,7 +78,7 @@ export const CERTIFICATION_REVIEW_SURFACE: readonly SurfaceEntry[] = [
 ];
 
 /**
- * A monitor run (DAT-2077): a scheduled update nobody watches, run as the
+ * A monitor run: a scheduled update nobody watches, run as the
  * chat's owner. Warehouse SQL and schema, Python, charts, dbt and metrics
  * docs, lineage and the analysis review; everything else is off: nothing that
  * asks, schedules, writes outside the chat, reaches out, or spawns. run.ts

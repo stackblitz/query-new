@@ -54,7 +54,7 @@ vi.mock('@/lib/warehouse/adapters/snowflake/resolve', () => ({ resolveWarehouse 
 const executeQuerySnowflake = vi.fn();
 vi.mock('@/lib/agent/tools/snowflake', () => ({ executeQuerySnowflake, QUERY_DEFAULT_LIMIT: 500 }));
 
-// The connection's dialect, as the route reads it from the config before any session opens (DAT-1689).
+// The connection's dialect, as the route reads it from the config before any session opens.
 const savedSqlDialect = vi.hoisted(() => vi.fn(async (_orgId: string, _id?: string | null): Promise<string> => 'snowflake'));
 vi.mock('@/lib/warehouse/saved-sql', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/warehouse/saved-sql')>()), savedSqlDialect }));
 const { POST } = await import('./route');
@@ -217,7 +217,7 @@ describe('POST /api/sessions/[id]/artifacts/[artifactId]/query', () => {
     expect(updates).toEqual([]);
   });
 
-  it("checks the SQL by the rules of the artifact's connection, read from the config before any session opens (DAT-1689)", async () => {
+  it("checks the SQL by the rules of the artifact's connection, read from the config before any session opens", async () => {
     // Postgres's ->> (a jsonb field as text) is Snowflake's statement-chaining flow operator.
     selects.push([{ ...ARTIFACT, connectionId: 'finance' }]);
     const res = await run({ sql: "SELECT payload->>'id' AS id FROM t" });
@@ -234,7 +234,7 @@ describe('POST /api/sessions/[id]/artifacts/[artifactId]/query', () => {
     expect((await run({ sql: NEW_SQL })).status).toBe(503);
   });
 
-  // DAT-1718: the pooled login is resolveWarehouse's, which logs the SDK's code and resolves null (resolve.test.ts).
+  // The pooled login is resolveWarehouse's, which logs the SDK's code and resolves null (resolve.test.ts).
   it('answers a failed login with the fixed 503 and runs nothing', async () => {
     selects.push([ARTIFACT]);
     // As connectWarehouse: the Snowflake default is picked before its login fails.
@@ -249,7 +249,7 @@ describe('POST /api/sessions/[id]/artifacts/[artifactId]/query', () => {
     expect(updates).toEqual([]);
   });
 
-  // As before the one-time pin (DAT-1739): the default of another engine is refused before it is picked.
+  // As before the one-time pin: the default of another engine is refused before it is picked.
   it("doesn't say Snowflake when no default was picked", async () => {
     selects.push([ARTIFACT]);
     resolveWarehouse.mockResolvedValue(null);
@@ -264,7 +264,7 @@ describe('POST /api/sessions/[id]/artifacts/[artifactId]/query', () => {
     selects.push([ARTIFACT]);
     await run({ sql: NEW_SQL });
     expect(resolveWarehouse).toHaveBeenCalledWith({ purpose: 'artifact-query', orgId: 'org-1', requesterId: 'u', ownerId: 'owner' }, undefined, expect.anything(), { deadline: { timeoutMs: expect.any(Number), signal: expect.any(AbortSignal) } });
-    // In history on the connection the default resolved to (DAT-1628).
+    // In history on the connection the default resolved to.
     expect(executeQuerySnowflake).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ connectionId: 'warehouse' }), expect.anything());
   });
 
@@ -286,7 +286,7 @@ describe('POST /api/sessions/[id]/artifacts/[artifactId]/query', () => {
     expect(updates).toEqual([{ data: { ...CHART, data: [{ MONTH: 'Feb', ARR: 2 }] }, query: NEW_SQL, queryParams: { limit: 1000 } }]);
   });
 
-  // DAT-1683: an artifact from before W.8 (no connection) records the default it ran on, so
+  // An artifact from before W.8 (no connection) records the default it ran on, so
   // a later default change can't move SQL the user just checked; one recorded meanwhile wins.
   it('records the connection an artifact with none ran on, unless one was recorded meanwhile', async () => {
     selects.push([{ ...ARTIFACT, connectionId: null }]);
@@ -307,7 +307,7 @@ describe('POST /api/sessions/[id]/artifacts/[artifactId]/query', () => {
     expect(body).toMatchObject({ row_count: 1 });
     expect(body).not.toHaveProperty('truncated');
     expect(body.artifact).toMatchObject({ id: 'a1', query: NEW_SQL, query_params: { limit: 1000 }, data: { data: [{ MONTH: 'Feb', ARR: 2 }] } });
-    // The connection it ran on, now recorded, for the panel's badge (DAT-1561).
+    // The connection it ran on, now recorded, for the panel's badge.
     expect(body.artifact.connection_id).toBe('warehouse');
   });
 
@@ -337,7 +337,7 @@ describe('POST /api/sessions/[id]/artifacts/[artifactId]/query', () => {
     expect(updates).toEqual([]);
   });
 
-  // DAT-1718: a driver's text for a failure that isn't the SQL's can name hosts and tables, or quote the SQL.
+  // A driver's text for a failure that isn't the SQL's can name hosts and tables, or quote the SQL.
   it.each([
     // A pooled session's login that expires mid-query: the only auth failure that reaches the query.
     ['a Snowflake session', new Error('Query execution failed: Authentication token has expired for ZZ_SECRET_USER.', { cause: { sqlState: '08001', code: '390114' } }), 'SQLSTATE 08001'],
@@ -407,7 +407,7 @@ describe('POST /api/sessions/[id]/artifacts/[artifactId]/query', () => {
     expect((await run({ sql: NEW_SQL })).status).toBe(404);
   });
 
-  // DAT-1558 (W.8): the artifact's SQL re-runs on the connection it ran on.
+  // W.8: the artifact's SQL re-runs on the connection it ran on.
   it("runs on the artifact's connection, and names it when it can't be used", async () => {
     selects.push([{ ...ARTIFACT, connectionId: 'finance' }]);
     expect((await run({ sql: NEW_SQL })).status).toBe(200);
@@ -423,7 +423,7 @@ describe('POST /api/sessions/[id]/artifacts/[artifactId]/query', () => {
   });
 });
 
-// DAT-1645: the re-run is cancelled on the warehouse, not left running there.
+// The re-run is cancelled on the warehouse, not left running there.
 describe('POST /api/sessions/[id]/artifacts/[artifactId]/query: a slow query', () => {
   afterEach(() => {
     vi.useRealTimers();

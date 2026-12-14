@@ -5,7 +5,7 @@ import { SemanticYamlSchema } from '@/lib/org-config/schema';
 
 /**
  * The certification pre-audit and the reviewer's proposals read a widget's SQL
- * in the dialect of the connection it runs on (DAT-1647): its tables, its
+ * in the dialect of the connection it runs on: its tables, its
  * complexity, its range binding and its lint. The DB is mocked: each select
  * resolves to the next queued rows.
  */
@@ -21,7 +21,7 @@ function chain(): unknown {
   return proxy;
 }
 vi.mock('@/lib/db', () => ({ db: { select: () => chain() } }));
-// A connection's own scope (DAT-1952) where a test sets one, else the deployment's default, on the env's database.
+// A connection's own scope where a test sets one, else the deployment's default, on the env's database.
 const SCOPES = vi.hoisted(() => ({ byId: {} as Record<string, CatalogScope> }));
 vi.mock('@/lib/org-config/catalog', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/org-config/catalog')>()),
@@ -40,7 +40,7 @@ vi.mock('@/lib/warehouse/run-connections', async (importOriginal) => ({
     return LIST.value;
   },
 }));
-/** Whether the one-time pin of unset saved SQL has run (DAT-1739). */
+/** Whether the one-time pin of unset saved SQL has run. */
 const pin = vi.hoisted(() => ({ hasRun: true }));
 vi.mock('@/lib/warehouse/pin-off-snowflake-defaults', () => ({ unsetSavedSqlFollowsDefault: async () => pin.hasRun }));
 
@@ -86,7 +86,7 @@ describe('the certification pre-audit', () => {
     expect(audit.map((w) => w.non_mart_tables)).toEqual([[], ['RAW.STRIPE.INVOICES']]);
   });
 
-  it("lists a Postgres widget's tables in lower case, as Postgres folds unquoted names, and a Snowflake widget's in upper case (DAT-1795)", async () => {
+  it("lists a Postgres widget's tables in lower case, as Postgres folds unquoted names, and a Snowflake widget's in upper case", async () => {
     const query = 'SELECT * FROM QN_x.Signups s JOIN raw.stripe.invoices i ON TRUE WHERE d BETWEEN :range_start AND :range_end';
     const audit = await preAudit([widget('pg', 'app_db', query), widget('sf', 'finance', query)]);
     expect(audit.map((w) => [w.widget_id, w.tables.map((t) => t.resolved), w.non_mart_tables])).toEqual([
@@ -103,13 +103,13 @@ describe('the certification pre-audit', () => {
     expect(audit.map((w) => w.time_range?.unbound_statements)).toEqual([['query'], []]);
   });
 
-  it("reads a widget with no connection in the default's dialect once the one-time pin has run, as Snowflake SQL until then (DAT-1739)", async () => {
+  it("reads a widget with no connection in the default's dialect once the one-time pin has run, as Snowflake SQL until then", async () => {
     expect((await preAudit([widget('unset', null)]))[0].non_mart_tables).toEqual([]);
     pin.hasRun = false;
     expect((await preAudit([widget('unset', null)]))[0].non_mart_tables).toEqual(['RAW.STRIPE.INVOICES']);
   });
 
-  it("reads a chart whose SQL is only its grains and aggregate: their tables, and a grain that ignores the range, in its connection's dialect (DAT-1766)", async () => {
+  it("reads a chart whose SQL is only its grains and aggregate: their tables, and a grain that ignores the range, in its connection's dialect", async () => {
     const config = {
       type: 'line', xAxis: 'd', yAxis: 'n',
       granularity: {
@@ -135,7 +135,7 @@ describe('the certification pre-audit', () => {
     expect(audit.time_range?.unbound_statements).toEqual([]);
   });
 
-  it("checks each widget's tables against the answer surface of the connection it runs on (DAT-1952)", async () => {
+  it("checks each widget's tables against the answer surface of the connection it runs on", async () => {
     SCOPES.byId.finance = ANALYTICS;
     const audit = await preAudit([widget('pg', 'app_db', BOTH_SURFACES), widget('sf', 'finance', BOTH_SURFACES), widget('unset', null, BOTH_SURFACES)]);
     expect(audit.map((w) => [w.widget_id, w.non_mart_tables])).toEqual([
@@ -184,7 +184,7 @@ describe('submit_certification_review', () => {
     expect((error as Error).message).toContain('- grains (grains): reads RAW.STRIPE.INVOICES, outside the answer surface');
   });
 
-  it('checks a widget saved with no connection against retired tables on the run\'s connection, as validation does, unless the run leaves the default out (DAT-1953)', async () => {
+  it('checks a widget saved with no connection against retired tables on the run\'s connection, as validation does, unless the run leaves the default out', async () => {
     SEMANTIC.value = SemanticYamlSchema.parse({ retiredTables: [{ name: 'FACT_OLD', connection: 'sales' }] });
     const SF_DEFAULT: RunConnection = { ...FINANCE, default: true };
     const SALES: RunConnection = { ...FINANCE, id: 'sales', label: 'Sales' };
@@ -200,7 +200,7 @@ describe('submit_certification_review', () => {
     expect(await retiredFor({ connectionId: 'sales', connections: { list: [SALES] } })).toEqual(['unset', 'onsales']);
   });
 
-  it("checks a proposal against the answer surface of the widget's connection (DAT-1952)", async () => {
+  it("checks a proposal against the answer surface of the widget's connection", async () => {
     SCOPES.byId.finance = ANALYTICS;
     const error = await submit([widget('pg', 'app_db'), widget('sf', 'finance')], {}, 'SELECT * FROM ANALYTICS.CORE.ORDERS WHERE d BETWEEN :range_start AND :range_end').catch((e: Error) => e);
     expect((error as Error).message).toContain('- pg (pg): reads analytics.core.orders, outside the answer surface');

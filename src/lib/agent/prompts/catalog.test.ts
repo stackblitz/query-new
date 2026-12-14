@@ -33,7 +33,7 @@ async function modePrompts(orgId: string): Promise<string[]> {
   ];
 }
 
-describe('the catalog scope a prompt names (DAT-1436)', () => {
+describe('the catalog scope a prompt names', () => {
   beforeEach(() => {
     // An answer surface and no warehouse section, on a deployment whose env names a connection.
     latest = {
@@ -58,7 +58,7 @@ describe('the catalog scope a prompt names (DAT-1436)', () => {
     }
   });
 
-  it("names the first pick's own scope in a chat that left the org's default out, as its check does (DAT-1984)", async () => {
+  it("names the first pick's own scope in a chat that left the org's default out, as its check does", async () => {
     const snowflake = (id: string, extra: string) => `  ${id}:\n    type: snowflake\n    label: ${id}\n    description: The ${id} warehouse.\n${extra}    account: a\n    username: u\n    warehouse: w\n    database: ${id.toUpperCase()}\n    schema: REPORTING\n    auth: { mode: pat, secretRef: secret:SF }\n`;
     const answerCatalog = '    answerCatalog:\n      answerSurface: { database: OPS, schemas: [REPORTING, FINANCE] }\n';
     latest = { ...latest!, orgYaml: `${latest!.orgYaml}connections:\n${snowflake('finance', '    default: true\n')}${snowflake('ops', answerCatalog)}` };

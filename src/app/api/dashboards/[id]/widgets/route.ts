@@ -40,7 +40,7 @@ export async function GET(
 ) {
   const signedIn = await getAuthenticatedUser();
   const orgId = signedIn ? await resolveOrgId(signedIn).catch(noOrgAsNull) : null;
-  // As GET /api/dashboards/[id]: an account in no org reads as signed out, and every dashboard is another org's (DAT-1898).
+  // As GET /api/dashboards/[id]: an account in no org reads as signed out, and every dashboard is another org's.
   const noOrg = !!signedIn && orgId === null;
   const user = noOrg ? null : signedIn;
   const { id } = await params;
@@ -103,14 +103,14 @@ export async function POST(
     return NextResponse.json({ error: 'Body must be a JSON object' }, { status: 400 });
   }
 
-  // On the grid, as PATCH requires (DAT-1900): a widget stored off it couldn't be resized (DAT-1905).
+  // On the grid, as PATCH requires: a widget stored off it couldn't be resized.
   const position = widgetPositionSchema.safeParse(body.position);
   if (!position.success) {
     const [issue] = position.error.issues;
     return NextResponse.json({ error: `position${issue.path.length ? `.${issue.path.join('.')}` : ''}: ${issue.message}` }, { status: 400 });
   }
 
-  // A connection the request names must be one of the org's enabled ones (DAT-1658).
+  // A connection the request names must be one of the org's enabled ones.
   const named = requestedConnectionIds(body);
   if (named.length > 0) {
     const connections = await listPortableConnections(orgId).catch((error) => {

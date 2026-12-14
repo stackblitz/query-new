@@ -4,8 +4,8 @@ import { MAX_RESPONSE_BYTES } from '@/lib/agent/tools/mcp-tools';
 import { invalidateSlackCredentialsCache } from '@/lib/slack/credentials';
 
 /**
- * The Slack routes act through the signed-in user's org's own Slack app
- * (DAT-1412): its integrations.slack, or for the deployment's org with none
+ * The Slack routes act through the signed-in user's org's own Slack app:
+ * its integrations.slack, or for the deployment's org with none
  * saved, SLACK_BOT_TOKEN. An org with neither answers as unconfigured, so its
  * UI hides Slack, and never reaches the deployment's workspace. "Ask the data
  * team" goes only to the channel an org's integrations.slack names. The resolver

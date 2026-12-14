@@ -107,7 +107,7 @@ export function buildSummaryPrompt(input: SummaryPromptInput): string {
 User's analysis instructions:
 ${analysisInstructions}`;
 
-  // A cut result: the model is told the count is a floor, so the summary never gives it as the total (DAT-1934).
+  // A cut result: the model is told the count is a floor, so the summary never gives it as the total.
   const rowCountLine = truncated
     ? `${rowCountText(rowCount, true)} (the result was cut at its first ${rowCount.toLocaleString('en-US')} rows: say it has ${rowCountText(rowCount, true)} rows, never exactly ${rowCount.toLocaleString('en-US')})`
     : String(rowCount);

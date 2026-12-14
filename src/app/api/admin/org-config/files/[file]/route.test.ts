@@ -15,7 +15,7 @@ let orgId = SINGLE_ORG_ID;
 vi.mock('@/lib/db/ensure-profile', () => ({
   ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })),
 }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -154,7 +154,7 @@ describe('PUT /api/admin/org-config/files/[file]', () => {
     expect(versions.at(-1)).toMatchObject({ version: 4, evalsYaml: '' });
   });
 
-  it('refuses an evals.yaml case on a connection org.yaml lacks or has disabled, naming both, and saves nothing (DAT-1776)', async () => {
+  it('refuses an evals.yaml case on a connection org.yaml lacks or has disabled, naming both, and saves nothing', async () => {
     const snowflake = (id: string, extra = '') =>
       `  ${id}:\n    type: snowflake\n    label: ${id}\n    description: The ${id} marts.\n${extra}    account: acct\n    username: SVC\n    warehouse: WH\n    database: DB\n    schema: S\n    auth: { mode: pat, secretRef: 'secret:${id}' }\n`;
     versions = [row({ orgYaml: `${ORG_YAML}connections:\n${snowflake('finance', '    default: true\n')}${snowflake('sales', '    enabled: false\n')}` })];
@@ -171,7 +171,7 @@ describe('PUT /api/admin/org-config/files/[file]', () => {
     expect((await put('evals.yaml', { content: onConnection('finance'), expectedVersion: 3 })).status).toBe(200);
   });
 
-  it("refuses a new case on a connection org.yaml lacks once, for the connection, whatever its SQL's dialect; a stored one still saves and reads back (DAT-1776, DAT-1721)", async () => {
+  it("refuses a new case on a connection org.yaml lacks once, for the connection, whatever its SQL's dialect; a stored one still saves and reads back", async () => {
     const orgYaml = `${ORG_YAML}connections:\n  finance:\n    type: snowflake\n    label: finance\n    description: The finance marts.\n    default: true\n    account: acct\n    username: SVC\n    warehouse: WH\n    database: DB\n    schema: S\n    auth: { mode: pat, secretRef: 'secret:finance' }\n`;
     versions = [row({ orgYaml })];
     // One SELECT to BigQuery, where # starts a comment, but not to Snowflake: no SQL refusal first, then a connection one once it's fixed.

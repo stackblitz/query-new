@@ -1,6 +1,6 @@
 // Migrates a fresh database as a role without superuser privileges, as a
 // deployment's migration role should be, so a migration that needs superuser
-// fails here and not in a deployment's migration job (DAT-1599; 0084's 42501 in #565). See docs/DEBUGGING.md.
+// fails here and not in a deployment's migration job (0084's 42501 in #565). See docs/DEBUGGING.md.
 //
 //   ADMIN_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55432/postgres \
 //     node scripts/db/non-superuser-check.mjs <scratch-db> [--suites]

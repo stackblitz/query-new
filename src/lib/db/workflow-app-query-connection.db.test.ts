@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadMigrations, resolveConnectionConfig, splitStatements } from '../../../scripts/migrate.mjs';
 
 /**
- * drizzle/0097's backfill (DAT-1626, W.8) against a real, migrated Postgres:
+ * drizzle/0097's backfill (W.8) against a real, migrated Postgres:
  * workflow app query entries that hold SQL get the legacy connection
  * 'warehouse' and keep everything else; entries with a connection or without
  * SQL are left as they are, and a workflow with nothing to set is not written.
@@ -93,7 +93,7 @@ describe.runIf(process.env.WORKFLOW_APP_CONNECTION_DB_TESTS === '1')('the workfl
       expect(await row('connectionsDefaultSales')).toEqual(unpinnedBefore);
       expect((await row('backToLegacy')).app_queries).toEqual({ legacy: { ...LEGACY, connectionId: 'warehouse' } });
 
-      // Re-run (DAT-1419): nothing is written, an entry moved since included.
+      // Re-run: nothing is written, an entry moved since included.
       await client.query(`UPDATE app.workflows SET app_queries = jsonb_set(app_queries, '{legacy,connectionId}', '"finance"') WHERE id = $1`, [ids.mixed]);
       const moved = await state();
       await run();

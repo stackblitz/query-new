@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * DAT-1584 against a real, migrated Postgres: a request of someone's own,
+ * Against a real, migrated Postgres: a request of someone's own,
  * authenticated before they delete their account, that writes after the
  * deletion. Each write path that grants the caller access or makes them the
  * owner of something runs while the deletion holds their profile, and writes
@@ -11,7 +11,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
  * tombstone, so the foreign keys alone don't stop it): drizzle/0095's trigger
  * refuses the row. A write that holds the profile first makes the deletion
  * wait, and is then reassigned or deleted with the rest.
- * DAT-1586: the same for the account's personal rows and its runs, which
+ * The same for the account's personal rows and its runs, which
  * drizzle/0096's triggers refuse or skip, and a run's claim.
  * Runs only with ORG_DELETION_DB_TESTS=1 and DATABASE_URL, on real Postgres:
  * each case is skipped on PGlite (see PGLITE_SKIP).
@@ -32,9 +32,9 @@ vi.mock('@/lib/orgs/platform', async (importOriginal) => ({
   isMultiTenant: () => multiTenant.current,
 }));
 // Stand-ins for the LLM and the warehouse: the runs these paths start never execute.
-// Each spreads the real module (DAT-1849): an export a route starts using and a
+// Each spreads the real module: an export a route starts using and a
 // bare factory lacks throws before the write, and "nothing held" then passes
-// untested (DAT-1786).
+// untested.
 vi.mock('@/lib/agent/model-access', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/agent/model-access')>()),
   resolveRequestedModel: async () => undefined,
@@ -70,7 +70,7 @@ vi.mock('@/lib/db/pg-notify', async (importOriginal) => ({
 }));
 
 /**
- * DAT-1849: every case races two connections on row locks, which PGlite can't
+ * Every case races two connections on row locks, which PGlite can't
  * do (its socket server runs one connection's transaction at a time, so the
  * deletion never gets to wait on the write): each would time out instead.
  */
@@ -158,7 +158,7 @@ describe.runIf(enabled)("a request's own write while its user deletes their acco
     return held;
   }
   /**
-   * The account's own rows that its deletion deletes (DAT-1586), and the runs it
+   * The account's own rows that its deletion deletes, and the runs it
    * starts: drizzle/0096's tables. Refused like a grant where the account's own
    * request writes them, skipped where a write is a side effect (a page view, a
    * read marker) or someone else's request (a notification).
@@ -189,7 +189,7 @@ describe.runIf(enabled)("a request's own write while its user deletes their acco
 
   /**
    * The backends waiting on a lock `pid` holds. By backend, not by query: the
-   * other suites' backends on this database wait on locks too (DAT-1595).
+   * other suites' backends on this database wait on locks too.
    */
   const blockedBy = async (pid: number) => q<{ pid: number }>(`SELECT pid FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))`, [pid]);
   const backendPid = async (client: pg.Client) => (await client.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0].pid;
@@ -520,7 +520,7 @@ describe.runIf(enabled)("a request's own write while its user deletes their acco
     }
   });
 
-  // DAT-1586: the account's own rows, which its deletion promises to delete, and its runs.
+  // The account's own rows, which its deletion promises to delete, and its runs.
 
   it('a page view is not recorded, and the beacon still answers', async () => {
     const x = await signedIn('page-view');

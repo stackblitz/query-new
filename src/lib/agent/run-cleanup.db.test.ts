@@ -2,27 +2,27 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 /**
- * The stale-run sweep's stream end against a real, migrated Postgres
- * (DAT-1472): a swept run gets `error` then `done` at its next seqs, each
+ * The stale-run sweep's stream end against a real, migrated Postgres:
+ * a swept run gets `error` then `done` at its next seqs, each
  * NOTIFYed on run_events and session_events, and a session stream's relay
  * following the run receives the `done`. The unit suite has no database, so
  * this runs only with RUN_CLEANUP_DB_TESTS=1 and DATABASE_URL. It seeds its own
  * org and removes it; each sweep is limited to that org (`only`), so it leaves
- * the runs of suites sharing the database alone (DAT-1528).
+ * the runs of suites sharing the database alone.
  *
  * A stuck run's session starts its next queued run instead of failing it as an
- * orphan (DAT-1478). executeRun is mocked so no agent runs, and
+ * orphan. executeRun is mocked so no agent runs, and
  * resolveWarehouse so no warehouse is dialled. A run's process that outlives
  * the sweep is a real executeRunZidane held at its first setup step, then
  * failed there as an org with no LLM, or one with an LLM whose agent is held
  * mid-run, then calls a tool.
  *
  * A cancelled run whose process died after its Stop gets its stream ended by
- * the sweep (DAT-1491), and a run's process that outlives the sweep writes
- * nothing after the sweep's `done` (DAT-1496).
+ * the sweep, and a run's process that outlives the sweep writes
+ * nothing after the sweep's `done`.
  *
  * A stuck or dead cancelled run's plan steps lose their links to the reply and
- * charts it never saved, unless another run in the session is live (DAT-1488).
+ * charts it never saved, unless another run in the session is live.
  */
 const executeRun = vi.hoisted(() => vi.fn(async (_ctx: { runId: string; sessionId: string; message: string }) => {}));
 vi.mock('./run-manager', () => ({ executeRun }));
@@ -81,7 +81,7 @@ describe.runIf(process.env.RUN_CLEANUP_DB_TESTS === '1')('cleanupStaleRuns strea
   beforeAll(async () => {
     [{ id: org }] = await db.insert(organizations).values({ slug: `rc-${RUN}`, name: 'Run cleanup' }).returning({ id: organizations.id });
     [{ id: user }] = await db.insert(profiles).values({ email: `rc-${RUN}@example.test`, activeOrgId: org }).returning({ id: profiles.id });
-    // A member, so a run queued behind a swept one passes its re-authorization (DAT-2050) and starts.
+    // A member, so a run queued behind a swept one passes its re-authorization and starts.
     await db.insert(orgMemberships).values({ orgId: org, profileId: user, role: 'member' });
     [{ id: session }] = await db.insert(sessions).values({ orgId: org, userId: user, title: 'Swept' }).returning({ id: sessions.id });
     await listener.connect();
@@ -240,7 +240,7 @@ describe.runIf(process.env.RUN_CLEANUP_DB_TESTS === '1')('cleanupStaleRuns strea
     expect(await eventsOf(stranded)).toHaveLength(2);
   });
 
-  it('sends one queue update for a session whose pending and queued runs it fails (DAT-1474)', async () => {
+  it('sends one queue update for a session whose pending and queued runs it fails', async () => {
     // Its own session, so the earlier tests' sweeps can't add to its notifies.
     const [{ id: own }] = await db.insert(sessions).values({ orgId: org, userId: user, title: 'Swept queue' }).returning({ id: sessions.id });
     extraSessions.push(own);
@@ -272,7 +272,7 @@ describe.runIf(process.env.RUN_CLEANUP_DB_TESTS === '1')('cleanupStaleRuns strea
     expect(queueNotifies()).toHaveLength(1);
   });
 
-  it("starts the oldest run queued behind a stuck run, rather than failing it, and leaves the rest queued (DAT-1478)", async () => {
+  it("starts the oldest run queued behind a stuck run, rather than failing it, and leaves the rest queued", async () => {
     const [{ id: own }] = await db.insert(sessions).values({ orgId: org, userId: user, title: 'Stuck queue' }).returning({ id: sessions.id });
     extraSessions.push(own);
     const [{ id: stuck }] = await db
@@ -351,7 +351,7 @@ describe.runIf(process.env.RUN_CLEANUP_DB_TESTS === '1')('cleanupStaleRuns strea
     }, { timeout: 5_000, interval: 100 });
   });
 
-  it("leaves the sweep's failure and its start alone when the stuck run's process ends after it (DAT-1478)", async () => {
+  it("leaves the sweep's failure and its start alone when the stuck run's process ends after it", async () => {
     const [{ id: own }] = await db.insert(sessions).values({ orgId: org, userId: user, title: 'Late process' }).returning({ id: sessions.id });
     extraSessions.push(own);
     const [{ id: stuckMessage }, { id: queuedMessage }] = await db
@@ -397,7 +397,7 @@ describe.runIf(process.env.RUN_CLEANUP_DB_TESTS === '1')('cleanupStaleRuns strea
     expect(ownStarts()).toEqual([queued]);
   });
 
-  it("writes nothing after the sweep's done from a run's process that outlives the sweep (DAT-1496)", async () => {
+  it("writes nothing after the sweep's done from a run's process that outlives the sweep", async () => {
     const [{ id: own }] = await db.insert(sessions).values({ orgId: org, userId: user, title: 'Outlives sweep' }).returning({ id: sessions.id });
     extraSessions.push(own);
     const [{ id: late }] = await db
@@ -434,7 +434,7 @@ describe.runIf(process.env.RUN_CLEANUP_DB_TESTS === '1')('cleanupStaleRuns strea
     expect(await statusOf(late)).toBe('failed');
   });
 
-  it('keeps beating for a cancelled run while its process still holds it, so the sweep takes it for alive (DAT-1491)', async () => {
+  it('keeps beating for a cancelled run while its process still holds it, so the sweep takes it for alive', async () => {
     const [{ id: own }] = await db.insert(sessions).values({ orgId: org, userId: user, title: 'Cancelled, unwinding' }).returning({ id: sessions.id });
     extraSessions.push(own);
     const [{ id: unwinding }] = await db
@@ -474,7 +474,7 @@ describe.runIf(process.env.RUN_CLEANUP_DB_TESTS === '1')('cleanupStaleRuns strea
     expect((await eventsOf(unwinding)).map((e) => e.type)).toEqual(['error', 'done']);
   }, 15_000);
 
-  it("ends the stream of a cancelled run whose process died after the Stop, and starts the run queued behind it (DAT-1491)", async () => {
+  it("ends the stream of a cancelled run whose process died after the Stop, and starts the run queued behind it", async () => {
     const [{ id: own }] = await db.insert(sessions).values({ orgId: org, userId: user, title: 'Cancelled, dead' }).returning({ id: sessions.id });
     extraSessions.push(own);
     const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000);
@@ -544,7 +544,7 @@ describe.runIf(process.env.RUN_CLEANUP_DB_TESTS === '1')('cleanupStaleRuns strea
     expect(await eventsOf(dead)).toHaveLength(3);
   });
 
-  it("drops a dead run's plan links to the reply and charts it never saved, keeping saved ones, unless a run in the session is live (DAT-1488)", async () => {
+  it("drops a dead run's plan links to the reply and charts it never saved, keeping saved ones, unless a run in the session is live", async () => {
     const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000);
     const newSession = async (title: string) => {
       const [{ id }] = await db.insert(sessions).values({ orgId: org, userId: user, title }).returning({ id: sessions.id });

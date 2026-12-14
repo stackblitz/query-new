@@ -112,7 +112,7 @@ describe("listUsers: the deployment's org", () => {
     expect(lastActiveSql!.params).toEqual([SINGLE_ORG_ID, SINGLE_ORG_ID]);
   });
 
-  it("multi-tenant, lists only the accounts its sign-in policy admits (DAT-1371)", async () => {
+  it("multi-tenant, lists only the accounts its sign-in policy admits", async () => {
     vi.stubEnv('MULTI_TENANT', 'true');
     try {
       expect((await listUsers(SINGLE_ORG_ID)).map((u) => u.email)).toEqual(['ann@acme.com']);
@@ -163,7 +163,7 @@ describe('checkAccessChange', () => {
   });
 });
 
-describe('reachesRole: the same rules, which impersonation also asks (DAT-1927)', () => {
+describe('reachesRole: the same rules, which impersonation also asks', () => {
   it('lets only an owner reach an owner, and owners and admins reach admins and members', () => {
     const reach = (['owner', 'admin'] as const).map((actor) => (['owner', 'admin', 'member'] as const).map((target) => reachesRole(actor, target)));
     expect(reach).toEqual([
@@ -340,7 +340,7 @@ describe('changeUserAccess', () => {
     expect(selectWheres.some((sql) => sql.includes('org_memberships'))).toBe(false);
   });
 
-  describe('multi-tenant (DAT-1371)', () => {
+  describe('multi-tenant', () => {
     beforeEach(() => {
       vi.stubEnv('MULTI_TENANT', 'true');
       return () => vi.unstubAllEnvs();

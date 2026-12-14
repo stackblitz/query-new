@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import type { EvalCaseStatus } from './run-types';
 
 /**
- * In-app eval runs (DAT-1519) against a real, migrated Postgres: the tables and
+ * In-app eval runs against a real, migrated Postgres: the tables and
  * their policies, a whole run whose agent runs are stubbed (they write the
  * run_events the trace reader reads), cancellation, the stale-run sweep,
  * retention, memory isolation and the history list. Runs only with
@@ -312,7 +312,7 @@ cases:
     expect(await store.getEvalRun(orgId, recent.id)).not.toBeNull();
   });
 
-  // DAT-1525: an eval run's case sessions go with it, as their eval run's retention says.
+  // An eval run's case sessions go with it, as their eval run's retention says.
   it("purges the sessions of eval runs past retention, with their messages, runs and events, and nothing else", async () => {
     const { runRetentionPurge } = await import('@/lib/scheduler/retention-purge');
     const { orgId, adminId } = await org(FILE);
@@ -367,7 +367,7 @@ cases:
     expect(await db.select().from(runs).where(inArray(runs.id, gone.map((c) => c.run)))).toEqual([]);
     expect(await db.select().from(schema.runEvents).where(inArray(schema.runEvents.runId, gone.map((c) => c.run)))).toEqual([]);
     expect(await db.select().from(schema.runEvents).where(inArray(schema.runEvents.runId, kept.map((c) => c.run)))).toHaveLength(kept.length);
-    // The LLM calls stay, unlinked, as when a session is deleted: the org's budgets sum them (DAT-1448).
+    // The LLM calls stay, unlinked, as when a session is deleted: the org's budgets sum them.
     const calls = await db.select({ runId: schema.claudeCalls.runId }).from(schema.claudeCalls).where(inArray(schema.claudeCalls.orgId, [orgId, other.orgId]));
     expect(calls).toHaveLength(all.length);
     expect(calls.filter((c) => c.runId === null)).toHaveLength(gone.length);
@@ -380,7 +380,7 @@ cases:
     expect(await runRetentionPurge(new Date(), [orgId])).toEqual([expect.objectContaining({ evalRunsDeleted: 0, evalSessionsDeleted: 0 })]);
   });
 
-  // DAT-1583: Usage's range can reach past retention; the purge unlinks an eval case's calls from its run, and they stay out.
+  // Usage's range can reach past retention; the purge unlinks an eval case's calls from its run, and they stay out.
   it('leaves eval spend out of Usage before and after the purge deletes its runs', async () => {
     const { runRetentionPurge } = await import('@/lib/scheduler/retention-purge');
     const { recordClaudeCall } = await import('@/lib/db/usage-recorder');

@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
           dataSource: bound[i].dataSource as unknown as WidgetDataSource | null,
           connectionId: bound[i].connectionId,
           // The exported value, else the widget's position in the manifest, so a
-          // hand-written manifest without sortOrders imports in its order (DAT-1882).
+          // hand-written manifest without sortOrders imports in its order.
           sortOrder: w.sortOrder ?? i,
         })),
       );

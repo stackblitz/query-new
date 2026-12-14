@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { currentOrg } from '@/lib/db/org-context';
 import { SINGLE_ORG_ID } from '@/lib/db/schema';
 
-// The platform console's API (DAT-1302, DAT-1427): POST .../status and
+// The platform console's API: POST .../status and
 // GET/PUT .../limits. The real platform-admin gate runs on a mocked session;
 // the data layer is mocked (the RLS suite runs it on Postgres).
 
@@ -11,7 +11,7 @@ const ADMIN = 'ops@example.com';
 const OWNER = 'owner@acme.com';
 
 const auth = vi.hoisted(() => vi.fn(async (): Promise<{ user?: { email?: string }; authSessionId?: string } | null> => null));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -131,7 +131,7 @@ describe('POST /api/platform/orgs/[id]/status', () => {
     expect((await status.POST(request('POST', { status: 'suspended' }), params())).status).toBe(404);
   });
 
-  it('refuses a deleted org with a 409 that points at restore (DAT-1440)', async () => {
+  it('refuses a deleted org with a 409 that points at restore', async () => {
     setOrgStatus.mockResolvedValue('deleted');
     for (const target of ['active', 'suspended']) {
       const res = await status.POST(request('POST', { status: target }), params());

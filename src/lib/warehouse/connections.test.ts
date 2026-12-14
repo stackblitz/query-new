@@ -181,7 +181,7 @@ describe('connections', () => {
     expect(JSON.stringify(await listPortableConnections(SINGLE_ORG_ID))).not.toContain('secretRef');
   });
 
-  // DAT-1758: what /api/health reads instead of connecting.
+  // What /api/health reads instead of connecting.
   describe('a control plane', () => {
     const NEON = '    controlPlane: { provider: neon, apiKeyRef: secret:NEON_API_KEY, projectId: shiny-wind-028834, endpointId: ep-little-smoke-851426 }\n';
     const pgDefault = (extra: string) => `connections:\n  app_db:\n    type: postgres\n    label: Product database\n    default: true\n    host: ep-little-smoke-851426.us-east-2.aws.neon.tech\n    database: app\n    user: qn_reader\n    schemas: [public]\n    auth: { mode: password, secretRef: secret:DB_APP_PASSWORD }\n${extra}`;

@@ -3,7 +3,7 @@ import { SINGLE_ORG_ID } from '@/lib/db/schema';
 import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 
 /**
- * Settings → Databases' "Test connection" (DAT-1560): the adapter is mocked,
+ * Settings → Databases' "Test connection": the adapter is mocked,
  * so this checks what it is given (typed secrets in memory, references from
  * the org's store, the org's host policy), what comes back, the shared
  * per-admin limit, and that only a test of a saved connection's own settings
@@ -13,7 +13,7 @@ import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 const acting = vi.hoisted(() => ({ orgId: '' }));
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: vi.fn(async () => acting.orgId) }));
 vi.mock('@/lib/db/ensure-profile', () => ({ ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })) }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -146,7 +146,7 @@ describe('POST /api/admin/databases/test-connection', () => {
     expect((await post({ connection: 'app_db', values: SAVED_VALUES })).status).toBe(200);
     expect(recordConnectionTest).toHaveBeenCalledTimes(1);
     expect(recordConnectionTest.mock.calls[0]).toEqual([SINGLE_ORG_ID, 'app_db', 'fp-saved', expect.objectContaining({ ok: true }), expect.any(Function), expect.any(Date)]);
-    // Fingerprinted as saved (DAT-1686), before the test ran.
+    // Fingerprinted as saved, before the test ran.
     expect(connectionFingerprint).toHaveBeenCalledWith(SINGLE_ORG_ID, { type: 'postgres', settings: expect.objectContaining({ host: 'db.example.com' }) });
     expect(connectionFingerprint.mock.invocationCallOrder[0]).toBeLessThan(adapterTest.mock.invocationCallOrder[0]);
 

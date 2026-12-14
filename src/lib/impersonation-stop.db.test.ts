@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 /**
- * The impersonation stop lookup (DAT-1839) against a real, migrated Postgres:
+ * The impersonation stop lookup against a real, migrated Postgres:
  * an org that ran many impersonations has many stop rows, and the lookup reads
  * the one its startId names through idx_audit_events_stop_start_id_col (on the
- * generated stop_start_id column, DAT-1851), not every stop the org wrote.
+ * generated stop_start_id column), not every stop the org wrote.
  * Under enforced RLS: rls-enforce.test.ts. The unit suite has no database, so this runs only with
  * IMPERSONATION_STOP_DB_TESTS=1 and DATABASE_URL.
  */
@@ -21,12 +21,12 @@ describe.runIf(process.env.IMPERSONATION_STOP_DB_TESTS === '1')('impersonation s
   const run = crypto.randomUUID().slice(0, 8);
   const startIds = Array.from({ length: STOPS }, () => crypto.randomUUID());
   let org = '';
-  // An Exit whose stop row failed to write (DAT-1838).
+  // An Exit whose stop row failed to write.
   const rowless = crypto.randomUUID();
   const token = (startId: string) => ({ target: 'member@acme.com', actor: 'admin@acme.com', orgId: org, sid: 'sid-1', startId, exp: Math.floor(Date.now() / 1000) + 600 });
 
   beforeAll(async () => {
-    const [o] = await db.insert(organizations).values({ slug: `dat-1839-${run}`, name: 'DAT-1839' }).returning({ id: organizations.id });
+    const [o] = await db.insert(organizations).values({ slug: `stop-lookup-${run}`, name: 'Stop lookup' }).returning({ id: organizations.id });
     org = o.id;
     // One start and one stop per impersonation the org ran.
     await db.insert(auditEvents).values(
@@ -54,7 +54,7 @@ describe.runIf(process.env.IMPERSONATION_STOP_DB_TESTS === '1')('impersonation s
     expect(await impersonationStopped(token(live))).toBe(false);
   });
 
-  it('finds a stop Exit recorded without its audit row (DAT-1838), what streams and a copied cookie ask', async () => {
+  it('finds a stop Exit recorded without its audit row, what streams and a copied cookie ask', async () => {
     expect(await impersonationStopped(token(rowless))).toBe(false);
     await recordImpersonationStop(rowless, Math.floor(Date.now() / 1000) + 600);
     expect(await impersonationStopped(token(rowless))).toBe(true);

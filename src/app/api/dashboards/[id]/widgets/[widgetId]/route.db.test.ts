@@ -6,7 +6,7 @@ vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: async () => ({ id: sc
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: async () => scope.orgId }));
 
 /**
- * PATCH /api/dashboards/[id]/widgets/[widgetId] (DAT-1900) against a real,
+ * PATCH /api/dashboards/[id]/widgets/[widgetId] against a real,
  * migrated Postgres: a body the int4 sort_order column or the title rule
  * would refuse gets a 400 and leaves the row as it was, where an out-of-range
  * sort_order used to reach the update and fail it as a 500. Runs only with

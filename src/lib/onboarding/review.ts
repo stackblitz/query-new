@@ -3,7 +3,7 @@ import { OrgConfigError, parseOrgConfigFiles, type OrgConfigFiles, type OrgConfi
 import type { OrgConfig } from '@/lib/org-config/schema';
 import type { DraftAnnotation, DraftAnnotations, DraftFileName, DraftFiles } from './types';
 
-// Reviewing a draft (DAT-1252): the draft split into sections an admin
+// Reviewing a draft: the draft split into sections an admin
 // accepts, edits or rejects, and the merge of the kept ones into the current
 // org config. Only the drafted sections are replaced: everything else in the
 // current files, comments included, stays as written. Pure: no I/O.

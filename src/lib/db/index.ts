@@ -55,7 +55,7 @@ export function getPool(): pg.Pool {
   // off, the default, is the stock pool. The lock pool stays stock: it only
   // takes advisory locks, on no table.
   // boundByStatementDeadline: a caller that stops waiting (a stream's access
-  // recheck) has the server cancel what it sent, not hold a connection (DAT-1875).
+  // recheck) has the server cancel what it sent, not hold a connection.
   const pool = boundByStatementDeadline(new (rlsMode() === 'enforce' ? RlsPool : Pool)({
     ...resolveDbConnectionConfig(),
     max: app,

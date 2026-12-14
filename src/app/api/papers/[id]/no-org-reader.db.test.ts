@@ -2,8 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { NextRequest } from 'next/server';
 
 /**
- * A signed-in account in no org (DAT-1371) reads a paper as a signed-out
- * visitor does (DAT-1873): resolveOrgId and loadPaperAccess run for real
+ * A signed-in account in no org reads a paper as a signed-out
+ * visitor does: resolveOrgId and loadPaperAccess run for real
  * against a migrated Postgres, multi-tenant, so the account's resolveOrgId
  * throws NoOrgError. Only the sign-in itself is mocked. The unit suite has no
  * database, so this runs only with PAPER_DB_TESTS=1 and a database configured.
@@ -14,7 +14,7 @@ vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: async () => h.user })
 // The deployment's sign-in policy admits nobody, so the account can't fall back to the deployment's org.
 vi.mock('@/lib/auth/config', () => ({ getAuthSettings: async () => ({ source: 'org-config', allowedEmailDomains: [], allowedEmails: [] }) }));
 
-describe.runIf(process.env.PAPER_DB_TESTS === '1')('a paper read by an account in no org, against Postgres (DAT-1873)', async () => {
+describe.runIf(process.env.PAPER_DB_TESTS === '1')('a paper read by an account in no org, against Postgres', async () => {
   const { eq } = await import('drizzle-orm');
   const { db } = await import('@/lib/db');
   const { organizations, orgMemberships, paperAssets, papers, profiles, sessions } = await import('@/lib/db/schema');
@@ -35,7 +35,7 @@ describe.runIf(process.env.PAPER_DB_TESTS === '1')('a paper read by an account i
 
   beforeAll(async () => {
     vi.stubEnv('MULTI_TENANT', 'true');
-    const [org] = await db.insert(organizations).values({ slug: `dat-1873-${run}`, name: 'DAT-1873' }).returning({ id: organizations.id });
+    const [org] = await db.insert(organizations).values({ slug: `no-org-paper-${run}`, name: 'No-org paper reader' }).returning({ id: organizations.id });
     orgId = org.id;
     const [owner] = await db.insert(profiles).values({ email: `owner-${run}@acme.com` }).returning({ id: profiles.id });
     ownerId = owner.id;

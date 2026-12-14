@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { resetOrgConnectionsCache, type OrgConnectionInfo } from '@/hooks/useOrgConnections';
 import type { ChatMessage } from '@/types';
 
-/** An answer's Sources line (DAT-1561, W.11) over a fake GET /api/connections. */
+/** An answer's Sources line (W.11) over a fake GET /api/connections. */
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }));

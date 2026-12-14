@@ -1,7 +1,7 @@
 import type { EvalsYamlIssue } from '@/lib/evals/case-schema';
 import type { EvalCaseGrades, EvalCaseQuery, EvalCaseStatus, EvalCaseSummary, EvalRunStatus, EvalRunTrigger } from '@/lib/evals/run-types';
 
-// The Evals page's view of /api/admin/evals/* (DAT-1519, DAT-1520), as JSON
+// The Evals page's view of /api/admin/evals/*, as JSON
 // carries it: timestamps are ISO strings.
 
 export type { EvalCaseSummary };

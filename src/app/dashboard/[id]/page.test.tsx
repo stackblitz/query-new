@@ -232,7 +232,7 @@ describe('dashboard page duplicate', () => {
   });
 });
 
-// DAT-1785: a widget rebound to a connection is reread, then refreshed so it runs there.
+// A widget rebound to a connection is reread, then refreshed so it runs there.
 describe('dashboard page rebind', () => {
   it('rereads the dashboard and refreshes with the current filters after a rebind', async () => {
     state.canEdit = true;
@@ -251,7 +251,7 @@ describe('dashboard page rebind', () => {
   });
 });
 
-// DAT-1992: the home page's Sources picks reach the dashboard chat with its question.
+// The home page's Sources picks reach the dashboard chat with its question.
 describe('dashboard page pending prompt', () => {
   afterEach(() => {
     localStorage.clear();

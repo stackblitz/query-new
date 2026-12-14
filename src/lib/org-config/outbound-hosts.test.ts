@@ -9,7 +9,7 @@ vi.mock('#org-pack/connector-config', () => import('./__fixtures__/example-pack-
 const DEPLOYMENT = { allowPrivate: true };
 const secrets = (value: string) => async (): Promise<string | null> => value;
 
-describe('secretUrlHostIssues (DAT-1602)', () => {
+describe('secretUrlHostIssues', () => {
   it("refuses a tenant's private database host, and lets the deployment org use it", async () => {
     const settings = { enabled: true, connectionStringRef: 'secret:CUR' };
     expect(await secretUrlHostIssues('exampleDb', settings, TENANT_HOST_POLICY, secrets('postgres://ro@10.0.0.5/cur'))).toEqual([
@@ -23,7 +23,7 @@ describe('secretUrlHostIssues (DAT-1602)', () => {
     expect(issues).toEqual([{ path: 'connectionStringRef', message: expect.stringMatching(/^The value of secret:CUR names no host, so pg would connect to the deployment's own database/) }]);
   });
 
-  it('refuses a connection string that names no user or database, for every org: pg would fill them from the server (DAT-1624)', async () => {
+  it('refuses a connection string that names no user or database, for every org: pg would fill them from the server', async () => {
     const settings = { enabled: true, connectionStringRef: 'secret:CUR' };
     for (const policy of [TENANT_HOST_POLICY, DEPLOYMENT]) {
       expect(await secretUrlHostIssues('exampleDb', settings, policy, secrets('postgres://cur.acme.com'))).toEqual([

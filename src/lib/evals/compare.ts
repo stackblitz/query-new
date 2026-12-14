@@ -1,6 +1,6 @@
 import type { EvalCaseStatus } from './run-types';
 
-// Settings → Admin → Evals (DAT-1520): a run's cases against each case's
+// Settings → Admin → Evals: a run's cases against each case's
 // latest earlier pass or fail (evalCaseBaselines), by case id. Failing means
 // failed or errored; a case not graded, cancelled or unfinished on either side
 // isn't compared. Case ids are stable within a file version only: across

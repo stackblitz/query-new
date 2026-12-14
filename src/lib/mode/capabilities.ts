@@ -1,5 +1,5 @@
 /**
- * The runtime mode (QN_MODE) and what it allows (DAT-2091): one place that
+ * The runtime mode (QN_MODE) and what it allows: one place that
  * says how the desktop app differs from a server install, so later changes
  * read a capability here instead of checking the mode themselves.
  *

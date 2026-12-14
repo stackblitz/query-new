@@ -22,7 +22,7 @@ describe('guardFormula', () => {
     expect(guard('1-2')).toBe('1-2');
   });
 
-  // An exact NUMBER arrives as text (DAT-1642): a negative one stays a number in the spreadsheet.
+  // An exact NUMBER arrives as text: a negative one stays a number in the spreadsheet.
   it.each(['-5', '-0', '-9007199254740993', '-12.30', '-0.000000001', '-007', '-1e5', '-1E+05', '-1.5e-07', '-99999999999999999999999999999999999999'])(
     'leaves the plain decimal number %j alone',
     (value) => {

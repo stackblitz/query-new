@@ -45,7 +45,7 @@ import { readPaperJSON } from '@/lib/paper/sync';
 import { paperToMarkdown } from '@/lib/paper/markdown';
 import type { PMNode } from '@/lib/paper/types';
 
-// Org export (DAT-1303): everything an org would need to leave with its work,
+// Org export: everything an org would need to leave with its work,
 // as one gzipped JSON-lines file, one record per line: {"type": ..., "data": ...}.
 // First a manifest, last an `end` record with the counts; a file without the
 // `end` line was cut off. Built with what Node has (no archive dependency):
@@ -58,12 +58,12 @@ import type { PMNode } from '@/lib/paper/types';
 // out; they are regenerated and would dominate the file. So are a paper's
 // images (paper_assets; its `content` names them by assetId), and uploaded
 // files' bytes (deck images, deck theme logos, custom fonts, brand assets):
-// their records keep what names and describes them (DAT-1438).
+// their records keep what names and describes them.
 //
-// Unless the owner opts in (DAT-1801, `files`): then those uploaded files'
+// Unless the owner opts in (`files`): then those uploaded files'
 // bytes come as base64 in their records, a paper's images as `paper_asset`
 // records, and a deck version's images the export doesn't already hold as
-// `deck_version_asset` records and its logo in its snapshot (DAT-1970), each read on its own query as the
+// `deck_version_asset` records and its logo in its snapshot, each read on its own query as the
 // export reaches it (one file at a time; a pull of the stream holds at most
 // CHUNK_BYTES of records plus one file), up to a size per file and in all. A file past either is left out, its record says why
 // (`fileSkipped`), and `end` counts what was included and skipped. Off, the
@@ -321,7 +321,7 @@ export async function* orgExportRecords(orgId: string, exportedAt: Date, options
         version: config.version,
         schemaVersion: config.schemaVersion,
         createdAt: config.createdAt,
-        // Credentials in a URL are secrets too (a version saved before DAT-1638 may hold some).
+        // Credentials in a URL are secrets too (a version saved before they were refused may hold some).
         files: { 'org.yaml': redactUrlCredentials(config.orgYaml), 'semantic.yaml': config.semanticYaml, 'knowledge.md': config.knowledgeMd, 'evals.yaml': config.evalsYaml },
       },
     };
@@ -370,7 +370,7 @@ export async function* orgExportRecords(orgId: string, exportedAt: Date, options
     )) {
       yield { type: 'paper_version', data: version };
     }
-    // With files only: without them a paper's images are left out, as before (DAT-1970).
+    // With files only: without them a paper's images are left out, as before.
     if (!file) continue;
     for await (const asset of byId((last) =>
       db.select(paperAssetColumns).from(paperAssets).where(after(paperAssets.id, last, and(eq(paperAssets.paperId, paper.id), eq(paperAssets.orgId, orgId)))).orderBy(asc(paperAssets.id)).limit(EXPORT_PAGE_SIZE),
@@ -438,7 +438,7 @@ export async function* orgExportRecords(orgId: string, exportedAt: Date, options
       }
       continue;
     }
-    // A version holds the images it had then: one since replaced is only there (DAT-1970). An image's
+    // A version holds the images it had then: one since replaced is only there. An image's
     // bytes come once per deck, as a deck_version_asset after the first version that has them, and not
     // at all when the deck's own came or was too big; each its own record, so one file is held at a
     // time. A logo's in each version whose logo isn't the deck's (a logo is at most 40 KB of base64).

@@ -213,7 +213,7 @@ describe('buildDrilldownSeedMessage', () => {
   });
 });
 
-// DAT-1558 (W.8): the drill-down chat's chart re-runs on the widget's connection.
+// W.8: the drill-down chat's chart re-runs on the widget's connection.
 describe('buildSeedArtifact connection', () => {
   const widget = { type: 'chart', title: 'ARR', config: { type: 'bar', data: [{ MONTH: 'Jan', ARR: 1 }], xAxis: 'MONTH', yAxis: 'ARR' }, query: 'SELECT month, arr FROM t', queryParams: null, dataSource: null, connectionId: 'finance' } as unknown as WidgetRow;
 
@@ -221,7 +221,7 @@ describe('buildSeedArtifact connection', () => {
     expect(buildSeedArtifact(widget, 's1', 'm1', 'SELECT month, arr FROM t')).toMatchObject({ query: 'SELECT month, arr FROM t', connectionId: 'finance' });
   });
 
-  // DAT-1692: as refresh reads it (widgetSqlSource).
+  // As refresh reads it (widgetSqlSource).
   it("carries a 'sql' source's own connection over the column's", () => {
     const sql = { ...widget, query: null, dataSource: { kind: 'sql', connectionId: 'ops', query: 'SELECT month, arr FROM t' } } as unknown as WidgetRow;
     expect(buildSeedArtifact(sql, 's1', 'm1', 'SELECT month, arr FROM t')).toMatchObject({ connectionId: 'ops' });

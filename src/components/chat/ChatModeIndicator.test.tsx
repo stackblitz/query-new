@@ -16,7 +16,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// DAT-1992: the dashboard's chat is its own useChat, so the picks go with the handoff.
+// The dashboard's chat is its own useChat, so the picks go with the handoff.
 describe('ChatModeIndicator switching a routed chat to a dashboard', () => {
   async function switchToDashboard(connectionIds?: string[]) {
     sessionStorage.setItem('query-new-routed-s1', 'chat');

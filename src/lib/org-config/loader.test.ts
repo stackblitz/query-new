@@ -35,7 +35,7 @@ function issuesOf(fn: () => unknown) {
 }
 
 describe('parseOrgConfigFiles', () => {
-  it("checks evals.yaml's reference SQL in the dialect of the org.yaml connection it names (DAT-1721)", () => {
+  it("checks evals.yaml's reference SQL in the dialect of the org.yaml connection it names", () => {
     const orgYaml = `connections:
   finance:
     type: snowflake
@@ -75,7 +75,7 @@ describe('parseOrgConfigFiles', () => {
     expect(() => parseOrgConfigFiles({ orgYaml: postgresDefault, evalsYaml: evalsYaml('finance').replace('          connection: finance\n', '') })).not.toThrow();
   });
 
-  it("checks reference SQL on the deployment org's env connection as Snowflake SQL while org.yaml has none (DAT-1721)", () => {
+  it("checks reference SQL on the deployment org's env connection as Snowflake SQL while org.yaml has none", () => {
     // Not one read-only query in Snowflake, where # starts no comment; read-only in BigQuery and MySQL.
     const evalsYaml = `cases:\n  - id: c1\n    question: How many?\n    expect:\n      kpis:\n        - name: N\n          column: N\n          referenceSql: "SELECT 1 AS n # DELETE"\n          connection: warehouse\n`;
     expect(issuesOf(() => parseOrgConfigFiles({ orgYaml: '', evalsYaml }, { envFallbackConnection: true }))).toEqual([
@@ -93,7 +93,7 @@ describe('parseOrgConfigFiles', () => {
     expect(() => parseOrgConfigFiles({ orgYaml, evalsYaml }, { envFallbackConnection: true })).not.toThrow();
   });
 
-  it('gives "Save as eval" the dialects the save checks reference SQL in (DAT-1775)', () => {
+  it('gives "Save as eval" the dialects the save checks reference SQL in', () => {
     const orgYaml = 'connections:\n  app_db:\n    type: postgres\n    label: App\n    description: App tables.\n    default: true\n    host: db.example.com\n    database: app\n    user: reader\n    schemas: [public]\n    auth: { mode: password, secretRef: secret:DB_APP_DB_PASSWORD }\n';
     expect(evalConnectionDialects(parseOrgConfigFiles({ orgYaml }).org, true)).toEqual({ app_db: 'postgres' });
     // With no connections stored, only the deployment org's env connection.
@@ -101,7 +101,7 @@ describe('parseOrgConfigFiles', () => {
     expect(evalConnectionDialects({}, false)).toEqual({});
   });
 
-  it("refuses a cube on a connection org.yaml doesn't have, or one that isn't Snowflake, and reads a stored one as it is (DAT-1612)", () => {
+  it("refuses a cube on a connection org.yaml doesn't have, or one that isn't Snowflake, and reads a stored one as it is", () => {
     const orgYaml = `connections:
   finance:
     type: snowflake
@@ -156,7 +156,7 @@ describe('parseOrgConfigFiles', () => {
     expect(read.sections.semantic).toMatchObject({ cubes: [{ name: 'DB.S.CUBE_REVENUE', connection: 'sales' }] });
   });
 
-  it("refuses a routing rule, reference query or retired table on a connection org.yaml doesn't have, of any engine, and reads a stored one as it is (DAT-1953)", () => {
+  it("refuses a routing rule, reference query or retired table on a connection org.yaml doesn't have, of any engine, and reads a stored one as it is", () => {
     const orgYaml = `connections:
   finance:
     type: snowflake
@@ -218,7 +218,7 @@ retiredTables:
     });
   });
 
-  it("refuses a routing rule naming a connection that isn't the cube's it prefers, an unset cube's being the default, and reads a stored one as it is (DAT-1996)", () => {
+  it("refuses a routing rule naming a connection that isn't the cube's it prefers, an unset cube's being the default, and reads a stored one as it is", () => {
     const snowflake = (id: string, extra = '') => `  ${id}:
     type: snowflake
     label: ${id}
@@ -358,7 +358,7 @@ ${extra}    host: db.example.com
   });
 });
 
-describe('catalog names (DAT-1986)', () => {
+describe('catalog names', () => {
   const catalog = (lines: string) => `catalog:\n  answerSurface:\n${lines}`;
 
   const bigqueryDefault = 'connections:\n  public:\n    type: bigquery\n    label: Public data\n    default: true\n    projectId: my-billing\n    location: US\n    datasets: [marts]\n    auth: { mode: service-account-json, secretRef: secret:BQ }\n';
@@ -375,7 +375,7 @@ describe('catalog names (DAT-1986)', () => {
     expect(issuesOf(() => parseOrgConfigFiles({ orgYaml: warehouse + catalog('    database: DB\n    schemas: ["x.y"]\n') })).map((i) => i.path)).toEqual(['catalog.answerSurface.schemas[0]']);
   });
 
-  // The review of DAT-1986: Snowflake takes $ unquoted, and no name but the surface's reaches SQL.
+  // From review: Snowflake takes $ unquoted, and no name but the surface's reaches SQL.
   it('saves Snowflake names with $, and any defaultSchema or exclusion, which never reach SQL', () => {
     const orgYaml = `${catalog('    database: MY$DB\n    defaultSchema: "x.y"\n    schemas: [MARTS, MY$SCHEMA, _sales]\n')}  excludeSchemas: ["a b"]\n  excludeSchemaPrefixes: ["DBT_--"]\n`;
     expect(parseOrgConfigFiles({ orgYaml }).org.catalog.answerSurface).toEqual({ database: 'MY$DB', defaultSchema: 'x.y', schemas: ['MARTS', 'MY$SCHEMA', '_sales'] });

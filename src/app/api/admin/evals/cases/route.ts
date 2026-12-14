@@ -5,7 +5,7 @@ import { resolveJudgeModel } from '@/lib/evals/runner';
 import type { EvalCaseSummary } from '@/lib/evals/run-types';
 import { getLatestOrgConfigVersion } from '@/lib/org-config/store';
 
-// Settings → Admin → Evals (DAT-1520): the cases of the org's latest
+// Settings → Admin → Evals: the cases of the org's latest
 // evals.yaml, as the page lists them to pick from: what each asks and which
 // kinds of check it has, never what it expects. Admin-only.
 

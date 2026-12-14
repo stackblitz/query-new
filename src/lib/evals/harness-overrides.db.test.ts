@@ -37,7 +37,7 @@ vi.mock('../../../packs/acme/evals/cases/acme-cases', async (importOriginal) => 
 });
 
 /**
- * The nightly harness applies UI overrides (DAT-1538), against a real, migrated
+ * The nightly harness applies UI overrides, against a real, migrated
  * Postgres: three overrides of Acme's chat cases are saved for the
  * deployment org, and analytics.eval.ts, unchanged (its case list narrowed to
  * RUN), runs in both modes inside

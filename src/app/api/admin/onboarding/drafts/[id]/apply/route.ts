@@ -8,7 +8,7 @@ import { getLatestOrgConfigVersion, saveOrgConfigIfLatest, seedOrgConfigIfEmpty 
 import { parseReviewBody, reviewDraft, reviewRefresh } from '@/lib/onboarding/apply';
 import { getDraft, markDraftApplied } from '@/lib/onboarding/store';
 
-// Applies a reviewed draft (DAT-1252): the accepted and edited sections and
+// Applies a reviewed draft: the accepted and edited sections and
 // the company details become the next org config version, merged into the
 // current one (or version 1 when nothing is stored), and the draft is marked
 // applied. A refresh draft's accepted changes are written into the current

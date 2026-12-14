@@ -3,8 +3,8 @@ import { PgDialect, type PgTable } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * A Slack thread is answered only among the receiving org's schedules
- * (DAT-1412). A thread is one message, (channel, ts), posted by one org's bot,
+ * A Slack thread is answered only among the receiving org's schedules.
+ * A thread is one message, (channel, ts), posted by one org's bot,
  * and slack_thread_sessions holds it once (its unique key). But a Slack
  * Connect channel is shared, so the same reply reaches every org's app in it;
  * and scheduled_query_runs keeps only the ts, which can repeat across

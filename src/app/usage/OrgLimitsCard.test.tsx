@@ -30,7 +30,7 @@ describe('OrgLimitsCard', () => {
     expect(row('LLM tokens in the last 24 hours')).toBe('LLM tokens in the last 24 hours1,234,567 of 50,000,000');
     expect(row('Warehouse queries in the last hour')).toBe('Warehouse queries in the last hour1,000 of 1,000 (limit reached)');
     expect(row('Warehouse query seconds in the last 24 hours')).toBe('Warehouse query seconds in the last 24 hours3,600 of 14,400');
-    // DAT-1426: month to date against each monthly budget.
+    // Month to date against each monthly budget.
     expect(row('LLM tokens this month (UTC)')).toBe('LLM tokens this month (UTC)900,000,001 of 900,000,000 (limit reached)');
     expect(row('Warehouse query seconds this month (UTC)')).toBe('Warehouse query seconds this month (UTC)72,000 of 360,000');
   });

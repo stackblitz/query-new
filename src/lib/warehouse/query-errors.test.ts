@@ -46,7 +46,7 @@ describe('isQueryInputError', () => {
     expect(isQueryInputError('boom')).toBe(false);
   });
 
-  // DAT-1718: what a route shows an editor is decided on the engine's own error.
+  // What a route shows an editor is decided on the engine's own error.
   it.each([
     ['without a code', new Error('Query execution failed: x', { cause: Object.assign(new Error('x'), { sqlState: '42000' }) })],
     ["with mysql2's code (ER_PARSE_ERROR)", failed('42000', 'ER_PARSE_ERROR')],

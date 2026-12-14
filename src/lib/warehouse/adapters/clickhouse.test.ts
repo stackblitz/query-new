@@ -321,7 +321,7 @@ describe('runQuery', () => {
     expect(error).toMatchObject({ name: 'QueryTimeoutError', message: 'Query timed out after 300s' });
   });
 
-  describe("never above the profile's MAX for max_execution_time (DAT-1699)", () => {
+  describe("never above the profile's MAX for max_execution_time", () => {
     it('sends a lower MAX in place of the deadline, reads it once, and reports it when the server stops the query', async () => {
       const fake = new FakeClient(() => chError('159', 'TIMEOUT_EXCEEDED', 'Timeout exceeded: elapsed 60 seconds'));
       // A default below the MAX isn't a limit: the MAX is.
@@ -364,7 +364,7 @@ describe('runQuery', () => {
       ['a fixed value below the deadline is the limit', '60', '60s'],
       ['a fixed value above the deadline leaves the deadline', '600', '110s'],
       ['a fixed 0 (no limit) leaves the deadline', '0', '110s'],
-    ])('runs queries under a CONST constraint without sending max_execution_time: %s (DAT-1805)', async (_, value, reported) => {
+    ])('runs queries under a CONST constraint without sending max_execution_time: %s', async (_, value, reported) => {
       const fake = new FakeClient((args) => (args.query.includes('sleep(3)') ? chError('159', 'TIMEOUT_EXCEEDED', 'Timeout exceeded: elapsed 60 seconds') : rs(['x'], ['UInt8'], [[1]])));
       // CONST shows no MAX in system.settings, and refuses every value sent, even its own.
       fake.executionTime = { value, max: null, readonly: '1' };
@@ -381,7 +381,7 @@ describe('runQuery', () => {
       expect(fake.settingsReads).toHaveLength(1);
     });
 
-    it("sends at least the profile's MIN, so a call shorter than it runs instead of being refused (DAT-1769)", async () => {
+    it("sends at least the profile's MIN, so a call shorter than it runs instead of being refused", async () => {
       const fake = new FakeClient();
       fake.executionTime = { value: '120', min: '120', max: '300' };
       const client = await connected(fake);
@@ -397,7 +397,7 @@ describe('runQuery', () => {
       expect(fractional.queries[0].clickhouse_settings).toMatchObject({ max_execution_time: 2 });
     });
 
-    it("sends no max_execution_time under a CONST constraint that also shows a MIN above the call's limit (DAT-1769, DAT-1805)", async () => {
+    it("sends no max_execution_time under a CONST constraint that also shows a MIN above the call's limit", async () => {
       const fake = new FakeClient((args) => (args.query.includes('sleep(3)') ? chError('159', 'TIMEOUT_EXCEEDED', 'Timeout exceeded: elapsed 60 seconds') : rs(['x'], ['UInt8'], [[1]])));
       // CONST refuses any value sent, the MIN included; the fixed value is still the limit.
       fake.executionTime = { value: '60', min: '120', max: null, readonly: '1' };
@@ -410,7 +410,7 @@ describe('runQuery', () => {
       for (const q of fake.queries) expect(q.clickhouse_settings).not.toHaveProperty('max_execution_time');
     });
 
-    it("still stops a call shorter than the profile's MIN at its own deadline, and reports that limit (DAT-1769)", async () => {
+    it("still stops a call shorter than the profile's MIN at its own deadline, and reports that limit", async () => {
       const fake = new FakeClient(hanging);
       fake.executionTime = { value: '120', min: '120', max: null };
       const client = await connected(fake, {}, { timeoutGraceMs: 10 });
@@ -886,7 +886,7 @@ describe('runQuery', () => {
     expect((error as Error).message).not.toContain(PASSWORD);
     expect((error as Error).cause).toBeInstanceOf(ClickHouseError);
     expect(clickhouseAdapter.errorCode(error)).toBe('code 60');
-    // What query history records for it (DAT-1944): the client's own code.
+    // What query history records for it: the client's own code.
     expect(client.errorCode(error)).toBe('code 60');
     expect(clickhouseAdapter.isInputError(error)).toBe(true);
   });
@@ -1172,7 +1172,7 @@ describe('introspection', () => {
     const fake = new FakeClient(() => rs(['name'], ['String']));
     const client = await connected(fake);
     await expect(client.describeTable({ schema: 'secret_db', name: 'hidden' })).rejects.toThrow('Table secret_db.hidden not found (or not visible to this user)');
-    // Our words naming only what it was given: the agent tool passes it on as it is (DAT-1826).
+    // Our words naming only what it was given: the agent tool passes it on as it is.
     await expect(client.describeTable({ schema: 'secret_db', name: 'hidden' })).rejects.toBeInstanceOf(ObjectNameError);
     expect(fake.queries).toHaveLength(0);
     await expect(client.describeTable({ schema: 'marts', name: 'nope' })).rejects.toThrow('not found');
@@ -1261,7 +1261,7 @@ describe('test()', () => {
     expect(JSON.stringify(result)).not.toContain(PASSWORD);
   });
 
-  it("passes under a profile whose max_execution_time MAX is below the test's limit, sending that MAX (DAT-1699)", async () => {
+  it("passes under a profile whose max_execution_time MAX is below the test's limit, sending that MAX", async () => {
     const fake = server();
     fake.executionTime = { value: '5', max: '10' };
     const result = await adapterWith(fake).test(settings(), SECRETS);
@@ -1269,7 +1269,7 @@ describe('test()', () => {
     expect(fake.queries[1]).toMatchObject({ query: 'SELECT 1', clickhouse_settings: { readonly: '1', max_execution_time: 10 } });
   });
 
-  it('passes under a profile that holds max_execution_time with CONST, sending none (DAT-1805)', async () => {
+  it('passes under a profile that holds max_execution_time with CONST, sending none', async () => {
     const fake = server();
     fake.executionTime = { value: '60', max: null, readonly: '1' };
     const result = await adapterWith(fake).test(settings(), SECRETS);
@@ -1278,7 +1278,7 @@ describe('test()', () => {
     expect(fake.queries[1].clickhouse_settings).not.toHaveProperty('max_execution_time');
   });
 
-  it("passes under a profile whose max_execution_time MIN is above the test's limit, sending that MIN (DAT-1769)", async () => {
+  it("passes under a profile whose max_execution_time MIN is above the test's limit, sending that MIN", async () => {
     const fake = server();
     fake.executionTime = { value: '120', min: '120', max: '300' };
     const result = await adapterWith(fake).test(settings(), SECRETS);
@@ -1286,7 +1286,7 @@ describe('test()', () => {
     expect(fake.queries[1]).toMatchObject({ query: 'SELECT 1', clickhouse_settings: { readonly: '1', max_execution_time: 120 } });
   });
 
-  describe("notes which queries the max_execution_time the server applies stops early, naming each path's own limit (DAT-1768)", () => {
+  describe("notes which queries the max_execution_time the server applies stops early, naming each path's own limit", () => {
     const OLD_SERVER = 'Servers without MODIFY SETTING: a bare SETTINGS clause replaces the whole list, so repeat every setting the profile has.';
     /** The paths whose own limit is above s, by that limit. */
     const cut = (s: number) =>

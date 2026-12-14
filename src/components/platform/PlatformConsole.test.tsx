@@ -144,7 +144,7 @@ describe('PlatformConsole', () => {
     expect(screen.queryByRole('button', { name: 'Support access to Deploy' })).toBeNull();
   });
 
-  it('starts support access as a chosen member, with a required reason, then opens the app (DAT-1433)', async () => {
+  it('starts support access as a chosen member, with a required reason, then opens the app', async () => {
     localStorage.setItem('queued-prompt', 'DUMMY-A-question');
     let atNavigation: string | null | undefined;
     let href = 'http://localhost/platform';
@@ -170,7 +170,7 @@ describe('PlatformConsole', () => {
     fireEvent.change(screen.getByLabelText(/Minutes/), { target: { value: '61' } });
     expect(startButton().disabled).toBe(true);
     fireEvent.change(screen.getByLabelText(/Minutes/), { target: { value: '15' } });
-    // Other tabs act as the member too, and are told so their banners show it (DAT-1855).
+    // Other tabs act as the member too, and are told so their banners show it.
     const announced: Array<[string, unknown]> = [];
     vi.stubGlobal(
       'BroadcastChannel',
@@ -192,7 +192,7 @@ describe('PlatformConsole', () => {
     );
   });
 
-  it("shows a disabled member as unavailable, since the server refuses them (DAT-1841)", async () => {
+  it("shows a disabled member as unavailable, since the server refuses them", async () => {
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ members: [{ email: 'member@acme.com', role: 'member', disabled: false }, { email: 'off@acme.com', role: 'member', disabled: true }], maxMinutes: 60 })),
     );

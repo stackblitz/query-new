@@ -3,7 +3,7 @@ import type { OrgConnectionInfo } from '@/hooks/useOrgConnections';
 import type { FormatterLanguage } from '@/lib/warehouse/dialects';
 
 /**
- * sql-formatter's language for SQL on connection `connectionId` (DAT-1955, W.11):
+ * sql-formatter's language for SQL on connection `connectionId` (W.11):
  * that connection's dialect; none recorded, the org default's. Snowflake, as
  * every SQL panel formatted before, while the list loads, when it can't be read,
  * or when it doesn't have the connection (disabled, removed, or unbound).

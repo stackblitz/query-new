@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 // ===========================================================================
-// Session plans (DAT-1408): the working plan an agent writes for a multi-step
+// Session plans: the working plan an agent writes for a multi-step
 // analysis or build, kept on the session so every later run, and the user,
 // can see the purpose and how far along it is. Shared by the server (store,
 // tools, prompt section) and the client (PlanPanel), so no server imports.

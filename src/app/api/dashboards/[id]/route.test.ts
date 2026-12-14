@@ -129,9 +129,9 @@ describe("GET /api/dashboards/[id] on a view 'org' dashboard", () => {
   });
 });
 
-// An account in no org (DAT-1371) was answered 403 (NoOrgError) here, so it
-// couldn't open a public dashboard a signed-out visitor can (DAT-1898).
-describe('GET /api/dashboards/[id] for an account in no org (DAT-1898)', () => {
+// An account in no org was answered 403 (NoOrgError) here, so it
+// couldn't open a public dashboard a signed-out visitor can.
+describe('GET /api/dashboards/[id] for an account in no org', () => {
   const widgetRow = {
     id: 'w1', dashboardId: 'd1', type: 'kpi', title: 'Users', config: { label: 'Users', value: 3 }, position: { x: 0, y: 0, w: 3, h: 2 },
     datasetId: null, query: 'select secret from revenue', queryParams: null, dataSource: null, connectionId: 'finance', sortOrder: 0,
@@ -176,7 +176,7 @@ describe('GET /api/dashboards/[id] for an account in no org (DAT-1898)', () => {
   });
 });
 
-// The page badges a widget a copy left unbound (DAT-1760), so it needs the widget's connection id.
+// The page badges a widget a copy left unbound, so it needs the widget's connection id.
 describe('GET /api/dashboards/[id] widget connection', () => {
   const widgetRow = {
     id: 'w1',

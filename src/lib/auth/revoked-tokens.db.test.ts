@@ -1,10 +1,10 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
 /**
- * Sign-out revocation (DAT-1837) against a real, migrated Postgres: a sign-out
+ * Sign-out revocation against a real, migrated Postgres: a sign-out
  * recorded on one replica is seen by another (its own cache empty), and an
  * expired row is swept by the next write, and a sign-out whose first write
- * fails is retried (DAT-1869). Runs only with
+ * fails is retried. Runs only with
  * REVOKED_TOKENS_DB_TESTS=1 and DATABASE_URL.
  */
 
@@ -32,7 +32,7 @@ describe.runIf(process.env.REVOKED_TOKENS_DB_TESTS === '1')('revoked tokens agai
     await expect(recordSignOut({ sid: signedOut })).resolves.toBeUndefined();
   });
 
-  it("a sign-out whose first write fails still ends a copied cookie on another replica (DAT-1869)", async () => {
+  it("a sign-out whose first write fails still ends a copied cookie on another replica", async () => {
     const insert = vi.spyOn(db, 'insert').mockImplementationOnce(() => {
       throw new Error('Connection terminated unexpectedly');
     });

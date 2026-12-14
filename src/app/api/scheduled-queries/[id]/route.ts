@@ -32,8 +32,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   }
   const body = parsed.data;
 
-  // A channel this edit adds must be one the owner is in, as on create
-  // (DAT-1964); the ones already there stay, so an edit never stops a
+  // A channel this edit adds must be one the owner is in, as on create;
+  // the ones already there stay, so an edit never stops a
   // schedule's posts. Asked before the transaction so Slack's answer isn't
   // awaited under the row lock; the transaction refuses the edit if it would
   // add a channel not checked here.

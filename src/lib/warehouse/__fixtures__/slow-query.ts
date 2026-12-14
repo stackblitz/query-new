@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import type { QueryDeadline } from '../deadlines';
 import { QueryTimeoutError } from '../errors';
 
-// Fake slow queries for the deadline tests (DAT-1645).
+// Fake slow queries for the deadline tests.
 
 /**
  * A stand-in for snowflake-sdk's Connection whose statements never finish on

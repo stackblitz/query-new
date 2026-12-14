@@ -1,4 +1,4 @@
-# The merge queue's required `build` check (DAT-1735): the Docker image builds.
+# The merge queue's required `build` check: the Docker image builds.
 # Nothing is pushed, and no registry, cloud credentials or environment are
 # involved: a deployment builds and publishes its own image from this repo.
 name: build

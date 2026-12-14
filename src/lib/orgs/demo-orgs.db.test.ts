@@ -10,7 +10,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
  * value or pack file is applied, while an admin's config and the owners the
  * org has are kept; a user's org on the slug, a suspended demo org and an owner
  * the sign-in policy refuses are left alone. Each test uses its own scratch
- * pack, slug and secret names (secret names are still global, DAT-1541).
+ * pack, slug and secret names (secret names are still global).
  * Runs only with DEMO_ORG_DB_TESTS=1 and a database (DATABASE_URL or DATABASE_*).
  */
 describe.runIf(process.env.DEMO_ORG_DB_TESTS === '1')('demo orgs against Postgres', async () => {

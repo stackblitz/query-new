@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SINGLE_ORG_ID } from '@/lib/db/schema';
 
-// Support access from the platform console (DAT-1433): GET/POST/DELETE
+// Support access from the platform console: GET/POST/DELETE
 // /api/platform/orgs/[id]/support-session. The real platform-admin gate and
 // token signing run on a mocked session and cookie store; the data layer
 // (src/lib/platform/support.ts) is mocked, and runs on Postgres in
@@ -12,12 +12,12 @@ const OTHER_ORG = '00000000-0000-4000-8000-0000000000b2';
 const ADMIN = 'ops@example.com';
 const OWNER = 'owner@acme.com';
 const MEMBER = 'member@acme.com';
-// The admin's sign-in (DAT-1837), which a started support session is bound to (DAT-1895).
+// The admin's sign-in, which a started support session is bound to.
 const SID = 'sid-1';
 
 const auth = vi.hoisted(() => vi.fn(async (): Promise<{ user?: { email?: string }; authSessionId?: string } | null> => null));
 vi.mock('@/auth', () => ({ auth }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -147,7 +147,7 @@ describe('POST', () => {
     expect(verifySupportToken(value, OWNER)).toBeNull();
   });
 
-  it("binds the token to the admin's sign-in, so no later one resumes it (DAT-1895)", async () => {
+  it("binds the token to the admin's sign-in, so no later one resumes it", async () => {
     auth.mockResolvedValue({ user: { email: ADMIN }, authSessionId: 'sid-started-here' });
     expect((await start()).status).toBe(200);
     expect(verifySupportToken(jar.get('platform-support')!, ADMIN)?.sid).toBe('sid-started-here');
@@ -232,7 +232,7 @@ describe('POST', () => {
     expect(support.startSupportSession.mock.calls[0][0].replacing).toBeNull();
   });
 
-  it('ends a session left over from an earlier sign-in with this start (DAT-1895)', async () => {
+  it('ends a session left over from an earlier sign-in with this start', async () => {
     // Never honoured under this sign-in, but its start still needs an end.
     jar.set('platform-support', tokenFor(OTHER_ORG, 's-old', 'sid-earlier'));
     expect((await start()).status).toBe(200);
@@ -249,7 +249,7 @@ describe('DELETE', () => {
     expect(setCalls).toEqual([{ name: 'platform-support', value: '', options: expect.objectContaining({ maxAge: 0 }) }]);
   });
 
-  it('ends a session left over from an earlier sign-in (DAT-1895)', async () => {
+  it('ends a session left over from an earlier sign-in', async () => {
     jar.set('platform-support', tokenFor(ORG, 's-old', 'sid-earlier'));
     expect(await (await DELETE(request('DELETE'), params())).json()).toEqual({ ended: true });
     expect(support.endSupportSession).toHaveBeenCalledWith(expect.objectContaining({ sessionId: 's-old', sid: 'sid-earlier' }), ADMIN);
@@ -262,7 +262,7 @@ describe('DELETE', () => {
     expect(setCalls[0]).toMatchObject({ name: 'platform-support', value: '' });
   });
 
-  it('writes no second end row for a session the org already ended (DAT-1482), but still clears the cookie', async () => {
+  it('writes no second end row for a session the org already ended, but still clears the cookie', async () => {
     jar.set('platform-support', tokenFor(ORG));
     support.supportSessionActive.mockResolvedValueOnce(false);
     expect(await (await DELETE(request('DELETE'), params())).json()).toEqual({ ended: false });

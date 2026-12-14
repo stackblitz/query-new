@@ -17,7 +17,7 @@ interface RunResult {
 /**
  * The app's saved queries — the complete list of what this sandboxed app can
  * read from the warehouse. Editors see SQL; viewers see names and params.
- * Both see the connection each runs on, in an org with two or more (DAT-1561).
+ * Both see the connection each runs on, in an org with two or more.
  */
 export function DataPane({ app, workflowId }: { app: WorkflowApp; workflowId: string | null }) {
   const names = Object.keys(app.queries).sort();

@@ -6,8 +6,8 @@ import type { OrgConfigIssue } from './loader';
 import { PACK_INTEGRATIONS, type OrgConfig } from './schema';
 
 /**
- * The hosts in org.yaml that query.new sends requests to and an admin picks
- * (DAT-1591), each refused by `policy` (hostPolicyForOrg(orgId)) by its name
+ * The hosts in org.yaml that query.new sends requests to and an admin picks,
+ * each refused by `policy` (hostPolicyForOrg(orgId)) by its name
  * alone, so the admin hears it on save. The requests check the resolved
  * addresses as well. Every connection's host is checked, disabled ones too:
  * enabling one later is a save without a host change. The URLs held in
@@ -54,7 +54,7 @@ function secretUrlTarget(name: string): { field: string; host: (value: string, p
 
 /**
  * For integration `name`'s settings as Settings → Connectors saves them: the
- * secret-held URL's host, refused by `policy` by name alone (DAT-1602). A
+ * secret-held URL's host, refused by `policy` by name alone. A
  * secret that isn't set yet (`resolve` gives null) is skipped, and the value
  * can be rotated later without a config save, so the connector checks the
  * resolved addresses again whenever it connects. Paths are the settings' own field names.

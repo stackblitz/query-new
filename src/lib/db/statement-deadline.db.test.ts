@@ -3,7 +3,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 /**
- * withStatementDeadline (DAT-1875) against a real Postgres, through the app's
+ * withStatementDeadline against a real Postgres, through the app's
  * own pool: a timed-out stream access recheck has the server cancel the
  * statement it gave up on, so its connection goes back to the pool instead of
  * waiting out the pool's 60 s statement_timeout. Runs only with
@@ -69,7 +69,7 @@ describe.runIf(process.env.STATEMENT_DEADLINE_DB_TESTS === '1')('statement deadl
     }
   });
 
-  it("gives a timed-out notifications stream recheck's connection back (DAT-1896)", async () => {
+  it("gives a timed-out notifications stream recheck's connection back", async () => {
     const pool = getPool();
     // The recheck's first read, whether the stream's sign-in has signed out, hangs.
     await admin.query('BEGIN');
@@ -88,7 +88,7 @@ describe.runIf(process.env.STATEMENT_DEADLINE_DB_TESTS === '1')('statement deadl
     }
   });
 
-  // As the session stream's and run events stream's rechecks run theirs (DAT-1897): each one's first read hangs.
+  // As the session stream's and run events stream's rechecks run theirs: each one's first read hangs.
   it.each<[string, string, () => Promise<unknown>]>([
     ["the session stream's session check", 'app.sessions', () => getSessionAccess(randomUUID(), randomUUID(), randomUUID())],
     [
@@ -96,7 +96,7 @@ describe.runIf(process.env.STATEMENT_DEADLINE_DB_TESTS === '1')('statement deadl
       'app.revoked_tokens',
       () => streamAccessHolds({ id: randomUUID(), email: 'u@example.com', authSessionId: randomUUID() }, randomUUID()),
     ],
-  ])("gives %s's connection back when it times out (DAT-1897)", async (_name, table, check) => {
+  ])("gives %s's connection back when it times out", async (_name, table, check) => {
     const pool = getPool();
     await admin.query('BEGIN');
     await admin.query(`LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`);

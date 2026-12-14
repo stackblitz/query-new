@@ -2,8 +2,8 @@ import { signAwsRequest } from '@/lib/net/aws-sigv4';
 import type { FetchLike } from '@/lib/net/guarded-fetch';
 import { AWS_REGION, DB_CLUSTER_IDENTIFIER, type ControlPlane } from './settings/control-plane';
 
-// Reads a serverless engine's compute state from its provider's API
-// (DAT-1758), which neither starts nor resumes it: /api/health's check of a
+// Reads a serverless engine's compute state from its provider's API,
+// which neither starts nor resumes it: /api/health's check of a
 // default whose compute starts on a connection. The caller passes a fetch
 // under the org's host policy (guardedFetch). An error names the provider and
 // the HTTP status at most: never the key, the ids or anything the provider
@@ -88,7 +88,7 @@ const AURORA_STATUS_PATH = [...AURORA_CLUSTER_PATH, 'Status'];
 // The cluster's instances (DBClusterMembers), each with its identifier and whether it is the writer.
 const AURORA_MEMBER_PATH = [...AURORA_CLUSTER_PATH, 'DBClusterMembers', 'DBClusterMember'];
 
-// An Aurora DB instance's status (the same guide's "Viewing DB instance status" table) (DAT-1990). A cluster
+// An Aurora DB instance's status (the same guide's "Viewing DB instance status" table). A cluster
 // can report available while its writer can't serve (storage-full, incompatible-parameters). An auto-paused
 // Serverless v2 instance stays available (the auto-pause guide). backing-up, storage-optimization and
 // storage-initialization keep serving, the guide says; the rest are failed, stopped or mid-change: degraded.

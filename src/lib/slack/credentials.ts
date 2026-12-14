@@ -6,7 +6,7 @@ import { createSlackClient, type SlackClient } from './client';
 // (Settings → Admin → Connectors), its token and signing secret saved as org
 // secrets. The deployment's own org falls back to SLACK_BOT_TOKEN and
 // SLACK_SIGNING_SECRET while it has no Slack section saved; every other org
-// gets only what it saved (DAT-1299, src/lib/orgs/platform.ts), so its
+// gets only what it saved (src/lib/orgs/platform.ts), so its
 // schedules, DMs and replies never go through the deployment's workspace.
 
 type SlackSection = NonNullable<OrgYaml['integrations']['slack']>;

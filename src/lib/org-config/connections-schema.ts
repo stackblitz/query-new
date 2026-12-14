@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { CONTROL_PLANE_ENGINES, ControlPlaneSchema, type ControlPlane } from '../warehouse/settings/control-plane.ts';
 import { CONNECTION_SPECS, CONNECTION_TYPES, type ConnectionType } from '../warehouse/settings/index.ts';
 
-// org.yaml `connections` (DAT-1556, W.6): the org's databases, by a fixed id.
+// org.yaml `connections` (W.6): the org's databases, by a fixed id.
 // Each entry is the common fields below plus its engine's settings, validated
 // by that engine's schema (src/lib/warehouse/settings/). Same import rules as
 // schema.ts, which imports this: zod and .ts siblings only.
@@ -16,7 +16,7 @@ export const LEGACY_WAREHOUSE_CONNECTION_ID = 'warehouse';
 /**
  * The engine of the first database an org on the SNOWFLAKE_* env fallback adds:
  * it keeps LEGACY_WAREHOUSE_CONNECTION_ID, so the Snowflake SQL saved on the env
- * connection runs on it. Any other org's default may be any engine (DAT-1687).
+ * connection runs on it. Any other org's default may be any engine.
  */
 export const LEGACY_WAREHOUSE_CONNECTION_TYPE = 'snowflake';
 export const LEGACY_WAREHOUSE_TYPE_MESSAGE = `Queries run on the SNOWFLAKE_* environment today, and the dashboards, scheduled queries and workflow apps saved on it name it "${LEGACY_WAREHOUSE_CONNECTION_ID}". The first database takes that id, so it must be Snowflake: add that Snowflake account first, then other databases.`;
@@ -35,7 +35,7 @@ const nonEmpty = z.string().trim().min(1);
 // SHOW … IN SCHEMA <database>.<schema> as written (scoping.ts, runShowPerSchema). Snowflake's unquoted
 // identifier, as assertObjectName's (adapters/snowflake/queries.ts): its names are matched case-insensitively,
 // which a quoted one isn't. No other catalog name reaches SQL: another engine's surface is matched against its
-// listTables, and the exclusions and defaultSchema are only compared. DAT-1986.
+// listTables, and the exclusions and defaultSchema are only compared.
 const SNOWFLAKE_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_$]*$/;
 const SNOWFLAKE_NAME_RULE = 'A Snowflake name: a letter or _, then letters, digits, _ or $ (no quotes, dots, spaces, - or ;)';
 
@@ -69,8 +69,8 @@ export function refineCatalogNotes(
   }
 }
 
-// A connection's own catalog (DAT-1952): the keys of the top-level `catalog` that describe one connection's
-// database, so DAT-1611 can move that one here unchanged and Make default moves them both ways without loss.
+// A connection's own catalog: the keys of the top-level `catalog` that describe one connection's
+// database, so a later change can move that one here unchanged and Make default moves them both ways without loss.
 // Scope checks and certification read answerSurface, the exclusions and dbtOnlyLayers, the prompt its calendar
 // table and join keys; the rest (answerSurface.defaultSchema, reportingSchemas, qualifiedNameExample,
 // intermediateSchemas, excludeSchemaNotes) is kept for when it is the default again, and only read then, as the

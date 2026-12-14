@@ -122,8 +122,8 @@ describe("GET /api/dashboards/[id]/widgets on a view 'org' dashboard", () => {
   });
 });
 
-// As GET /api/dashboards/[id]: no longer a 403 (NoOrgError) for an account in no org (DAT-1898).
-describe('GET /api/dashboards/[id]/widgets for an account in no org (DAT-1898)', () => {
+// As GET /api/dashboards/[id]: no longer a 403 (NoOrgError) for an account in no org.
+describe('GET /api/dashboards/[id]/widgets for an account in no org', () => {
   it("gives a public dashboard's widgets without their SQL, as signed out", async () => {
     vi.mocked(resolveOrgId).mockRejectedValueOnce(new NoOrgError());
     selectResults.push([dashboardRow({ viewAccess: 'public', editAccess: 'org' })], [{ ...widget, connectionId: 'finance' }]);
@@ -142,7 +142,7 @@ describe('GET /api/dashboards/[id]/widgets for an account in no org (DAT-1898)',
   });
 });
 
-describe('GET /api/dashboards/[id]/widgets on a public dashboard (DAT-1819)', () => {
+describe('GET /api/dashboards/[id]/widgets on a public dashboard', () => {
   const sqlWidget = { ...widget, connectionId: 'finance', dataSource: { kind: 'sql', connectionId: 'finance', query: 'SELECT 2' } };
 
   it("gives a signed-in user of another org the SQL, but none of the owning org's connection ids", async () => {
@@ -162,7 +162,7 @@ describe('GET /api/dashboards/[id]/widgets on a public dashboard (DAT-1819)', ()
   });
 });
 
-describe('POST /api/dashboards/[id]/widgets (DAT-1630)', () => {
+describe('POST /api/dashboards/[id]/widgets', () => {
   async function post(body: Record<string, unknown>) {
     currentUser = { id: OWNER, email: 'owner@example.com' };
     selectResults.push([dashboardRow()]);
@@ -192,12 +192,12 @@ describe('POST /api/dashboards/[id]/widgets (DAT-1630)', () => {
     expect((await post({ ...base, query: 'SELECT 1', config: {} })).row).not.toHaveProperty('connectionId');
   });
 
-  it("refuses a posted connection id that isn't an enabled one of the org (DAT-1658), and runs on the default even when it is", async () => {
+  it("refuses a posted connection id that isn't an enabled one of the org, and runs on the default even when it is", async () => {
     expect((await post({ ...base, query: 'SELECT 1', config: {}, connection_id: 'other' })).status).toBe(400);
     expect((await post({ ...base, query: 'SELECT 1', config: {}, connectionId: 'other', connection_id: 'sales' })).row.connectionId).toBe('finance');
   });
 
-  // DAT-1905: a position off the grid was stored, and PATCH (DAT-1900) then refused every resize of the widget.
+  // A position off the grid was stored, and PATCH then refused every resize of the widget.
   it('refuses a position off the integer grid, or none, with a 400 and stores nothing', async () => {
     for (const position of [{ x: 0.5, y: 0, w: 4, h: 3 }, { x: 0, y: 0, w: 4, h: 2.5 }, { x: 0, y: 0, w: 4 }, null, undefined]) {
       inserted.length = 0;

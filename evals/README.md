@@ -266,7 +266,7 @@ packs/<name>/
     fixtures/                             # data the cases read
     pack.json                             # optional: { "selfContained": true }
     catalog.json                          # the case catalog, generated (npm run eval:catalog)
-    baseline.json                         # the pack's baseline (DAT-2124)
+    baseline.json                         # the pack's baseline
     routing-baseline.json                 # its routing baseline, when it has routing cases
 ```
 

@@ -8,9 +8,9 @@ import { cn } from '@/lib/utils';
 import { getJson } from './eval-run-api';
 import { caseState, overrideUrl, REPO_CASES_URL, REPO_STATE_LABEL, repoCheckLabels, type RepoCaseState, type RepoCasesJson } from './repo-cases-api';
 
-// Settings → Admin → Evals → Repository cases (DAT-1539), deployment org only:
+// Settings → Admin → Evals → Repository cases, deployment org only:
 // the deployment pack's repo eval cases from its committed catalog, each with
-// the org's override and its state (DAT-1537). The editor is loaded on demand:
+// the org's override and its state. The editor is loaded on demand:
 // it brings the case schema and its SQL parser.
 
 const RepoCaseEditor = lazy(() => import('./EvalRepoCaseEditor').then((m) => ({ default: m.RepoCaseEditor })));

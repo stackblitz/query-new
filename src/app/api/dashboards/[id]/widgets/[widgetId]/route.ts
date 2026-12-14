@@ -16,12 +16,12 @@ import { listPortableConnections } from '@/lib/warehouse/connections';
 import { parseDeckTitle } from '@/lib/deck/validation';
 
 /**
- * The fields PATCH writes, each checked before anything is (DAT-1900): unchecked, an out-of-range or fractional
+ * The fields PATCH writes, each checked before anything is: unchecked, an out-of-range or fractional
  * sort_order failed the int4 column as a 500, and any title, position or config was stored as sent. Other keys
  * (connection_id, data_source) are read only by the connection check below and stay unwritten, as before.
  */
 const patchBodySchema = z.object({
-  // The rule conversation and deck titles are created and renamed with (DAT-1858, DAT-1885): a non-blank string of at most 200.
+  // The rule conversation and deck titles are created and renamed with: a non-blank string of at most 200.
   title: z.unknown().transform((raw, ctx) => {
     const t = parseDeckTitle(raw);
     if (t.ok) return t.title;
@@ -33,7 +33,7 @@ const patchBodySchema = z.object({
   position: z.object({ x: z.int(), y: z.int(), w: z.int(), h: z.int() }).optional(),
   query: z.string().nullable().optional(),
   query_params: z.record(z.string(), z.string()).nullable().optional(),
-  // int4, as dashboard_widgets.sort_order is (the same bound DAT-1882 puts on a manifest's sortOrder).
+  // int4, as dashboard_widgets.sort_order is (the same bound an import puts on a manifest's sortOrder).
   sort_order: z.int32().optional(),
 });
 
@@ -102,7 +102,7 @@ export async function PATCH(
     return NextResponse.json({ error: issue.path.length ? `${issue.path.join('.')}: ${issue.message}` : issue.message }, { status: 400 });
   }
   const fields = parsed.data;
-  // A connection the request names must be one of the org's enabled ones (DAT-1658).
+  // A connection the request names must be one of the org's enabled ones.
   const named = requestedConnectionIds(body);
   if (named.length > 0) {
     const connections = await listPortableConnections(orgId).catch((error) => {

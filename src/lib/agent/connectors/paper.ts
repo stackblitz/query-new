@@ -27,7 +27,7 @@ export const paperConnector: Connector = {
   concurrencySafe: ['list_papers', 'read_paper'],
   promptSection: () => undefined,
   async execute(name, input, { userId, actingUserId, orgId, paperId, sessionId, runId, appUrl, connectionId, connections }) {
-    // actingUserId: the admin impersonating userId, so the paper tools' audit rows name them (DAT-1971).
+    // actingUserId: the admin impersonating userId, so the paper tools' audit rows name them.
     const ctx = { userId, actingUserId, orgId, paperId, sessionId, runId, appUrl, connectionId, connections, mode: 'suggest' as const, author: ASSISTANT_AUTHOR };
     switch (name) {
       case 'list_papers':

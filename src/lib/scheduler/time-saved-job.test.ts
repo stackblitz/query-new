@@ -59,7 +59,7 @@ describe('runNightlyTimeSavedJob', () => {
     expect(console.log).toHaveBeenCalledWith('[time-saved-job] Done: 0 evaluated, 1 skipped, 0.0h saved');
   });
 
-  // DAT-1420: an org with no LLM set up is skipped with a note, not logged as a failure.
+  // An org with no LLM set up is skipped with a note, not logged as a failure.
   it('skips a session of an org with no LLM set up, with a warning rather than an error', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     execute.mockResolvedValueOnce({ rows: [{ ...candidate, org_id: 'org-b' }] });

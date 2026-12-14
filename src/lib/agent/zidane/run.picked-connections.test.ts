@@ -2,9 +2,9 @@ import { getTableName, type Table } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * A plain chat run limited to the connections picked in the composer's Sources
- * (DAT-1667): its SQL tools and its prompt name only those, and one picked reads
- * like a single-connection org. Dashboard and builder runs too (DAT-1797); saved
+ * A plain chat run limited to the connections picked in the composer's Sources:
+ * its SQL tools and its prompt name only those, and one picked reads
+ * like a single-connection org. Dashboard and builder runs too; saved
  * workflows keep every connection. The database is a stub; the agent answers.
  */
 
@@ -173,8 +173,8 @@ describe('a chat run limited to the connections picked in the composer', () => {
     expect(seen.system).toBe(all);
   });
 
-  it("keeps the prompt of an org with one connection with it picked, and invites no scope check on a stale pick, whose tools refuse (DAT-1993)", async () => {
-    // The scoping connector on: the prompt invites the check only then (DAT-1984).
+  it("keeps the prompt of an org with one connection with it picked, and invites no scope check on a stale pick, whose tools refuse", async () => {
+    // The scoping connector on: the prompt invites the check only then.
     connectors.enabled = new Set(['scoping']);
     orgYaml.text = `connections:\n${SNOWFLAKE}`;
     await execute();
@@ -190,7 +190,7 @@ describe('a chat run limited to the connections picked in the composer', () => {
     expect(connectionProperty('run_sql')).toBeUndefined();
   });
 
-  it("says in its prompt and tool text that check_data_availability refuses when the org's default isn't picked, and invites it nowhere else (DAT-1846)", async () => {
+  it("says in its prompt and tool text that check_data_availability refuses when the org's default isn't picked, and invites it nowhere else", async () => {
     connectors.enabled = new Set(['scoping']);
     for (const [picked, list] of [[['app_db'], 'app_db'], [['public', 'app_db'], 'app_db, public']] as const) {
       await execute([...picked]);
@@ -202,12 +202,12 @@ describe('a chat run limited to the connections picked in the composer', () => {
     }
     await execute(['finance', 'app_db']);
     expect(seen.system).toContain('- **check_data_availability**: Confirm whether');
-    // It checks the picked default, or another pick it names (DAT-1791).
+    // It checks the picked default, or another pick it names.
     expect(seen.tools.check_data_availability?.spec?.description).toContain(`${SCOPE_CHECK}\n\nWithout \`connection\` it checks the default connection, \`finance\` (Snowflake).`);
     expect(connectionProperty('check_data_availability')?.enum).toEqual(['finance', 'app_db']);
   });
 
-  it('limits a dashboard run, whose widgets validate on the picked connection, in its prompt and tools (DAT-1797)', async () => {
+  it('limits a dashboard run, whose widgets validate on the picked connection, in its prompt and tools', async () => {
     connectors.enabled = new Set(['snowflake', 'dashboard']);
     await execute(['public', 'finance'], { dashboardId: 'd-1' });
     expect(seen.system).toContain("## Connections\n\nThis conversation is limited to 2 of the org's 3 databases");
@@ -215,7 +215,7 @@ describe('a chat run limited to the connections picked in the composer', () => {
     for (const tool of ['run_sql', 'add_dashboard_widget']) expect(connectionProperty(tool)?.enum, tool).toEqual(['finance', 'public']);
   });
 
-  it('limits a builder run, whose app queries test-run on the picked connection, in its prompt and tools (DAT-1797)', async () => {
+  it('limits a builder run, whose app queries test-run on the picked connection, in its prompt and tools', async () => {
     connectors.enabled = new Set(['snowflake', 'workflow-builder']);
     await execute(['public', 'finance'], { isBuilder: true });
     expect(seen.system).toContain("This conversation is limited to 2 of the org's 3 databases");

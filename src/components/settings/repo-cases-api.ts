@@ -1,7 +1,7 @@
 import type { RepoCaseOverrideView, RepoCasesResponse, RepoCaseView } from '@/lib/evals/repo-cases';
 import type { OverrideState } from '@/lib/evals/override-state';
 
-// The Evals page's view of /api/admin/evals/repo-cases (DAT-1537, DAT-1539),
+// The Evals page's view of /api/admin/evals/repo-cases,
 // as JSON carries it: timestamps are ISO strings.
 
 export type RepoCaseOverrideJson = Omit<RepoCaseOverrideView, 'createdAt' | 'updatedAt'> & { createdAt: string; updatedAt: string };

@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 
 /**
- * The per-run stream retries a failed connect like the session stream (DAT-1857):
+ * The per-run stream retries a failed connect like the session stream:
  * after a 5xx or a network error with a doubling delay, from the same seq; after
  * a 401/403/404 it gives up. A session stream retry keeps the queued run's id, so
  * the run still hands off to its own stream when it starts.
  *
  * A stream that ends or fails to read before `done` resumes after the last
- * event with the same backoff (DAT-1883), unless the run is already over.
+ * event with the same backoff, unless the run is already over.
  */
 
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }));

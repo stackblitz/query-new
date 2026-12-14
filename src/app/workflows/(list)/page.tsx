@@ -18,7 +18,7 @@ type Tab = (typeof VALID_TABS)[number];
 
 interface Lists {
   own: WorkflowSummary[];
-  /** Others' apps the user bookmarked into My Apps (DAT-1669). */
+  /** Others' apps the user bookmarked into My Apps. */
   bookmarked: WorkflowSummary[];
   shared: WorkflowSummary[];
   explore: WorkflowSummary[];

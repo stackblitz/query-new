@@ -2,7 +2,7 @@ import type { JsonValue } from './types';
 
 // Turns driver values into JSON-safe ones, the shape every adapter returns in
 // QueryResult.rows (charts, artifacts and run events store rows as JSON). The
-// spikes behind DAT-1549 found each driver breaks this differently: pg returns
+// engine spikes found each driver breaks this differently: pg returns
 // int8 and numeric as strings and dates as local-midnight Dates, BigQuery
 // silently rounds INT64 above 2^53, ClickHouse 26.x sends unquoted 64-bit
 // integers, DuckDB returns BigInt (JSON.stringify throws).

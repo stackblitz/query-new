@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe('AdminUserSwitcher', () => {
-  it("doesn't offer to switch to a disabled member, whom impersonation refuses (DAT-1809)", async () => {
+  it("doesn't offer to switch to a disabled member, whom impersonation refuses", async () => {
     const fetchMock = vi.fn(async (url: string, _init?: RequestInit) =>
       new Response(
         JSON.stringify(
@@ -45,7 +45,7 @@ describe('AdminUserSwitcher', () => {
     expect(activeButton.disabled).toBe(false);
   });
 
-  describe("never a role above the admin's own (DAT-1927)", () => {
+  describe("never a role above the admin's own", () => {
     const users = [
       { id: 'o', email: 'owner@acme.com', role: 'owner', disabledAt: null },
       { id: 'a', email: 'admin@acme.com', role: 'admin', disabledAt: null },
@@ -134,7 +134,7 @@ describe('AdminUserSwitcher', () => {
     expect(atNavigation).toBeNull();
   });
 
-  it("reloads at once on an Exit the server couldn't record, leaving the warning for AdminBanner (DAT-1876)", async () => {
+  it("reloads at once on an Exit the server couldn't record, leaving the warning for AdminBanner", async () => {
     localStorage.setItem('queued-prompt', 'DUMMY-A-question');
     let atNavigation: string | null | undefined;
     const reload = vi.fn(() => { atNavigation = localStorage.getItem('queued-prompt'); });
@@ -167,7 +167,7 @@ describe('AdminUserSwitcher', () => {
     ['a 401 from requireAdmin', () => new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 })],
     ['a 500', () => new Response(JSON.stringify({ error: 'boom' }), { status: 500 })],
     ['a request that fails on the network', () => Promise.reject(new TypeError('Failed to fetch'))],
-  ])('says Exit failed on %s and leaves Exit and Switch usable (DAT-1904)', async (_, failure) => {
+  ])('says Exit failed on %s and leaves Exit and Switch usable', async (_, failure) => {
     localStorage.setItem('queued-prompt', 'DUMMY-A-question');
     let atNavigation: string | null | undefined;
     const reload = vi.fn(() => { atNavigation = localStorage.getItem('queued-prompt'); });

@@ -302,7 +302,7 @@ describe('SemanticLayerEditor', () => {
     await waitFor(() => expect(puts).toEqual([{ expectedVersion: 4, edit: { list: 'glossary', index: 0, delete: true } }]));
   });
 
-  it("edits a routing rule's connection, picked from org.yaml's, and lists only Snowflake ones for a cube (DAT-1995)", async () => {
+  it("edits a routing rule's connection, picked from org.yaml's, and lists only Snowflake ones for a cube", async () => {
     loaded = withRule([FINANCE, APP_DB]);
     const editor = await openItem('Edit Signups');
     const select = within(editor).getByLabelText('Connection') as HTMLSelectElement;
@@ -319,7 +319,7 @@ describe('SemanticLayerEditor', () => {
     expect(cubeOptions[0].textContent).toBe('The default if Snowflake, else the only Snowflake one');
   });
 
-  it('labels each unset connection by what saving it does, as schema.ts describes it (DAT-1995)', async () => {
+  it('labels each unset connection by what saving it does, as schema.ts describes it', async () => {
     loaded = { ...withRule([FINANCE, APP_DB]), items: { ...ITEMS, retiredTables: [RETIRED], lengths: { ...ITEMS.lengths, retiredTables: 1 } } };
     // An unset retired table is retired on every connection (widget-lint.ts).
     let editor = await openItem('Edit fact_old');
@@ -331,7 +331,7 @@ describe('SemanticLayerEditor', () => {
     expect((within(editor).getByLabelText('Connection') as HTMLSelectElement).options[0].textContent).toBe("The primary cube's connection");
   });
 
-  it('shows no connection field with one connection, saving the stored one unchanged (DAT-1995)', async () => {
+  it('shows no connection field with one connection, saving the stored one unchanged', async () => {
     loaded = withRule([FINANCE]);
     const editor = await openItem('Edit Signups');
     expect(within(editor).queryByLabelText('Connection')).toBeNull();

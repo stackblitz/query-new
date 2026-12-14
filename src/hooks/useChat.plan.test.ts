@@ -115,7 +115,7 @@ describe('useChat reply id', () => {
     );
   };
 
-  // Ran on several connections (DAT-1679): its null is kept apart from a reply from before #657, which records none.
+  // Ran on several connections: its null is kept apart from a reply from before #657, which records none.
   it('keeps the null connection of a reply that ran on several connections, before any refetch', async () => {
     stubRun(null);
     const { result } = renderHook(() => useChat({ initialSessionId: 's1' }));
@@ -124,7 +124,7 @@ describe('useChat reply id', () => {
     expect(result.current.messages.at(-1)!.connectionId).toBeNull();
   });
 
-  it('keeps the connection each statement ran on, before any refetch (DAT-1679)', async () => {
+  it('keeps the connection each statement ran on, before any refetch', async () => {
     const statements = [{ sql: 'SELECT 1', connection: 'sales' }];
     stubRun(null, statements);
     const { result } = renderHook(() => useChat({ initialSessionId: 's1' }));
@@ -133,7 +133,7 @@ describe('useChat reply id', () => {
     expect(result.current.messages.at(-1)!.statementConnections).toEqual(statements);
   });
 
-  it('keeps the connections its SQL ran on, for its Sources line, before any refetch (DAT-1561)', async () => {
+  it('keeps the connections its SQL ran on, for its Sources line, before any refetch', async () => {
     const sources = [{ connection: 'finance', queries: 2 }, { connection: 'marketing', queries: 1 }];
     stubRun(null, undefined, sources);
     const { result } = renderHook(() => useChat({ initialSessionId: 's1' }));
@@ -176,22 +176,22 @@ describe('useChat reply id', () => {
     const streamedId = result.current.messages.at(-1)!.id;
     await waitFor(() => expect(result.current.messages.at(-1)?.savedId).toBe('reply-db-id'));
     expect(result.current.messages.at(-1)!.id).toBe(streamedId);
-    // Its Download CSV posts the connection it ran on before any refetch (DAT-1630).
+    // Its Download CSV posts the connection it ran on before any refetch.
     expect(result.current.messages.at(-1)!.connectionId).toBe('finance');
   });
 });
 
 describe('toChatMessage', () => {
-  it("reads a saved reply's connection from its metadata (DAT-1630)", async () => {
+  it("reads a saved reply's connection from its metadata", async () => {
     const { toChatMessage } = await import('./useChat');
     const row = { id: 'm1', role: 'assistant', content: 'A', created_at: '2026-11-24T00:00:00.000Z' };
     expect(toChatMessage({ ...row, metadata: { connection_id: 'finance' } }).connectionId).toBe('finance');
     expect(toChatMessage({ ...row, metadata: null }).connectionId).toBeUndefined();
-    // Ran on several (DAT-1679): kept apart from a reply from before #657, which records none.
+    // Ran on several: kept apart from a reply from before #657, which records none.
     expect(toChatMessage({ ...row, metadata: { connection_id: null } }).connectionId).toBeNull();
   });
 
-  it("reads a saved reply's statements' connections from its metadata (DAT-1679)", async () => {
+  it("reads a saved reply's statements' connections from its metadata", async () => {
     const { toChatMessage } = await import('./useChat');
     const row = { id: 'm1', role: 'assistant', content: 'A', created_at: '2026-11-24T00:00:00.000Z' };
     const statements = [{ sql: 'SELECT 1', connection: 'sales' }];
@@ -199,7 +199,7 @@ describe('toChatMessage', () => {
     expect(toChatMessage({ ...row, metadata: { connection_id: 'finance' } }).statementConnections).toBeUndefined();
   });
 
-  it("reads a saved reply's Sources from its metadata (DAT-1561)", async () => {
+  it("reads a saved reply's Sources from its metadata", async () => {
     const { toChatMessage } = await import('./useChat');
     const row = { id: 'm1', role: 'assistant', content: 'A', created_at: '2026-11-24T00:00:00.000Z' };
     const sources = [{ connection: 'finance', queries: 2 }, { connection: 'marketing', queries: 1 }];

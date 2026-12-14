@@ -82,7 +82,7 @@ vi.mock('@/lib/db', () => ({
   },
 }));
 
-// The org's connections a restored widget may stay bound to (DAT-1658).
+// The org's connections a restored widget may stay bound to.
 const orgConnections = vi.hoisted(() => ({
   error: undefined as unknown,
   list: [
@@ -375,7 +375,7 @@ describe('restoreDashboardVersion', () => {
     expect(result?.safetyVersionId).toBe('safety-version');
   });
 
-  // DAT-1808: the delete, insert and dashboard update commit together or not at all.
+  // The delete, insert and dashboard update commit together or not at all.
   it("leaves the live widgets and the active version as they were when the widget insert fails", async () => {
     setLive(snapshot(chartConfig(2, 9, 41), 'Revenue (edited)'));
     failingInsert.table = 'dashboard_widgets';
@@ -390,7 +390,7 @@ describe('restoreDashboardVersion', () => {
     expect(inserts.map((i) => i.table)).toEqual(['dashboard_versions']);
   });
 
-  // DAT-1842: the live state a failed restore left is already saved, and its capture never prunes the target.
+  // The live state a failed restore left is already saved, and its capture never prunes the target.
   it('captures one safety version over two failed restores in a row, protecting the target from the prune', async () => {
     const edited = snapshot(chartConfig(2, 9, 41), 'Revenue (edited)');
     setLive(edited);
@@ -422,7 +422,7 @@ describe('restoreDashboardVersion', () => {
     expect(inserts.filter((i) => i.table === 'dashboard_versions')).toHaveLength(1);
   });
 
-  // DAT-1832: a widget id another dashboard holds would fail the insert on every try.
+  // A widget id another dashboard holds would fail the insert on every try.
   it('refuses a version whose widget id another dashboard holds, naming the widget and writing nothing', async () => {
     const live = snapshot(chartConfig(2, 9, 41), 'Revenue (edited)');
     setLive(live);
@@ -445,7 +445,7 @@ describe('restoreDashboardVersion', () => {
     expect(executed).toEqual([]);
   });
 
-  // DAT-1832 review: another replica takes the id between the check and the insert.
+  // From review: another replica takes the id between the check and the insert.
   describe('when the id is taken after the check', () => {
     const pgError = (constraint: string) => ({ cause: { code: '23505', constraint } });
     function raceFor(constraint: string) {
@@ -498,7 +498,7 @@ describe('restoreDashboardVersion', () => {
   });
 });
 
-// DAT-1558 (W.8): a restored widget runs on the connection its snapshot names.
+// W.8: a restored widget runs on the connection its snapshot names.
 describe('restoreDashboardVersion connections', () => {
   function restoring(target: DashboardSnapshot) {
     rows.set('dashboard_versions', (fields) => {
@@ -528,7 +528,7 @@ describe('restoreDashboardVersion connections', () => {
     expect(restoredConnection()).toEqual(['finance']);
   });
 
-  it("restores a widget on a connection the org has disabled, or doesn't have, unbound with a warning (DAT-1658)", async () => {
+  it("restores a widget on a connection the org has disabled, or doesn't have, unbound with a warning", async () => {
     orgConnections.list = [
       { id: 'warehouse', type: 'snowflake', label: 'Warehouse', default: true, enabled: true },
       { id: 'finance', type: 'snowflake', label: 'Finance', default: false, enabled: false },
@@ -546,7 +546,7 @@ describe('restoreDashboardVersion connections', () => {
       expect(restoredConnection()).toEqual(['unbound:snowflake:finance', 'unbound:other_org_db']);
       expect((inserts.find((i) => i.table === 'dashboard_widgets')!.values as { dataSource: unknown }[])[1].dataSource).toEqual({ kind: 'sql', query: 'select 1' });
       expect(result!.warnings.map((w) => [w.widget, w.kind])).toEqual([['Off', 'connection-unbound'], ['Foreign', 'connection-unbound']]);
-      // DAT-1761: a restore's fix is restoring again, through another version since this one is now active.
+      // A restore's fix is restoring again, through another version since this one is now active.
       for (const w of result!.warnings) expect(w.detail).toContain('restore another version and then this one again');
     } finally {
       orgConnections.list = [
@@ -556,7 +556,7 @@ describe('restoreDashboardVersion connections', () => {
     }
   });
 
-  it('binds nothing when the org config is invalid, and writes nothing when the connections are otherwise unreadable (DAT-1658)', async () => {
+  it('binds nothing when the org config is invalid, and writes nothing when the connections are otherwise unreadable', async () => {
     const target = { ...AUTHORED, widgets: AUTHORED.widgets.map((w) => ({ ...w, connection_id: 'finance' })) };
     try {
       orgConnections.error = new OrgConfigError([]);

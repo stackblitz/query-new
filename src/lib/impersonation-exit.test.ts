@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NextAuthConfig } from 'next-auth';
 
 /**
- * Sign-out ends an admin's impersonation as Exit does (DAT-1854): src/auth.ts's
+ * Sign-out ends an admin's impersonation as Exit does: src/auth.ts's
  * events.signOut and getAuthenticatedUser run for real, so signing back in
  * acts as the admin. next-auth is mocked to capture the config and serve the
  * session; the cookie jar, the audit writer and the stop lookup (the DB's,
@@ -20,7 +20,7 @@ const recordAuditEvent = vi.fn(async (event: (typeof auditRows)[number]) => {
 const recordImpersonationStop = vi.fn(async (_startId: string, _exp: number) => {});
 
 // The admin is signed in throughout: after signing out, again. session.sid is
-// the sign-in's id (DAT-1837); a case that signs in anew changes it.
+// the sign-in's id; a case that signs in anew changes it.
 const { nextAuth, session } = vi.hoisted(() => {
   const session = { sid: 'sid-1' };
   const auth = vi.fn(async () => ({ user: { email: 'admin@example.com' }, authSessionId: session.sid }));
@@ -99,7 +99,7 @@ beforeEach(() => {
   recordImpersonationStop.mockReset().mockResolvedValue(undefined);
 });
 
-describe('sign-out ends an impersonation (DAT-1854)', () => {
+describe('sign-out ends an impersonation', () => {
   it('after sign-out and sign-in, requests run as the admin', async () => {
     impersonate();
     expect(await getAuthenticatedUser()).toMatchObject({ email: TARGET, realEmail: ADMIN });
@@ -110,7 +110,7 @@ describe('sign-out ends an impersonation (DAT-1854)', () => {
     expect(await getAuthenticatedUser()).toEqual({ id: `id:${ADMIN}`, email: ADMIN, authSessionId: 'sid-1' });
   });
 
-  it('a new sign-in never honours the cookie of a session that ended without a sign-out (DAT-1889)', async () => {
+  it('a new sign-in never honours the cookie of a session that ended without a sign-out', async () => {
     impersonate();
     expect(await getAuthenticatedUser()).toMatchObject({ email: TARGET, realEmail: ADMIN });
     // The session cookie expired, or the jwt callback refused it: no

@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 /**
- * A conversation stream opened under a platform support session (DAT-1433)
- * stops once one of the org's owners ends that session (DAT-1482). Uses the
+ * A conversation stream opened under a platform support session
+ * stops once one of the org's owners ends that session. Uses the
  * real resolveOrgId and supportSessionLive, so the stream's access re-check
  * reads the session's status as production does; only the status query, the
  * membership check and the DB rows are mocked.
@@ -33,7 +33,7 @@ const supportSessionStatus = vi.fn();
 vi.mock('@/lib/platform/support', () => ({ supportSessionStatus }));
 vi.mock('@/lib/orgs/membership', () => ({ isOrgMemberEmail: async () => true, isDeploymentMemberEmail: async () => false }));
 // The platform admin's own account, which the stream rechecks (streamAccessHolds): active.
-// The target's, which a support session's recheck reads (DAT-1821): set per test.
+// The target's, which a support session's recheck reads: set per test.
 const targetDisabled = vi.hoisted(() => ({ value: false }));
 vi.mock('@/lib/admin', () => ({
   getAccount: async () => ({ role: 'member', disabled: false, profileId: 'p-ops' }),
@@ -104,7 +104,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe('GET /api/sessions/[id]/stream under a support session an owner ends (DAT-1482)', () => {
+describe('GET /api/sessions/[id]/stream under a support session an owner ends', () => {
   it('relays runs while the session is live, then closes within the recheck interval once an owner ends it', async () => {
     const s = await open();
     expect((await s.read(2)).events.map((e) => e.type)).toEqual(['connected', 'queue_updated']);
@@ -122,7 +122,7 @@ describe('GET /api/sessions/[id]/stream under a support session an owner ends (D
     expect(notify.unsubscribed).toBe(1);
   });
 
-  it('closes within the recheck interval once its target is disabled (DAT-1821)', async () => {
+  it('closes within the recheck interval once its target is disabled', async () => {
     const s = await open();
     expect((await s.read(2)).events.map((e) => e.type)).toEqual(['connected', 'queue_updated']);
 

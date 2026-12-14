@@ -21,7 +21,7 @@ describe('admin nav', () => {
     expect(ADMIN_NAV.find((i) => i.href === '/settings/admin/files')?.label).toBe('Config files');
   });
 
-  // DAT-1520: runs the cases of evals.yaml, so it follows the config files' pages.
+  // Runs the cases of evals.yaml, so it follows the config files' pages.
   it('shows admins the Evals page, after Config history, and members nothing', () => {
     const hrefs = adminNavFor('admin').map((i) => i.href);
     expect(hrefs.indexOf('/settings/admin/evals')).toBe(hrefs.indexOf('/settings/admin/history') + 1);
@@ -29,7 +29,7 @@ describe('admin nav', () => {
     expect(adminNavFor('member').map((i) => i.href)).not.toContain('/settings/admin/evals');
   });
 
-  // DAT-1420: every org but the deployment's sets its sender up here.
+  // Every org but the deployment's sets its sender up here.
   it('shows admins the Email page, after Secrets, whose keys it picks', () => {
     const hrefs = adminNavFor('admin').map((i) => i.href);
     expect(hrefs.indexOf('/settings/admin/email')).toBe(hrefs.indexOf('/settings/admin/secrets') + 1);
@@ -37,7 +37,7 @@ describe('admin nav', () => {
     expect(adminNavFor('member').map((i) => i.href)).not.toContain('/settings/admin/email');
   });
 
-  // DAT-1560: Warehouse became Databases, in its place; the old paths redirect.
+  // Warehouse became Databases, in its place; the old paths redirect.
   it('shows admins Databases where Warehouse was, and members nothing', async () => {
     const hrefs = adminNavFor('admin').map((i) => i.href);
     expect(hrefs.indexOf('/settings/admin/databases')).toBe(hrefs.indexOf('/settings/admin/connectors') + 1);
@@ -46,13 +46,13 @@ describe('admin nav', () => {
     expect(adminNavFor('member')).toEqual([]);
   });
 
-  // DAT-1303: deleting the org is the owners' alone.
+  // Deleting the org is the owners' alone.
   it('shows only owners the org deletion', () => {
     expect(adminNavFor('owner').map((i) => i.href)).toContain('/settings/admin/delete');
     expect(adminNavFor('admin').map((i) => i.href)).not.toContain('/settings/admin/delete');
   });
 
-  // DAT-1303: the whole org's data, so owners only.
+  // The whole org's data, so owners only.
   it('shows only owners the org export', () => {
     expect(adminNavFor('owner').map((i) => i.href)).toContain('/settings/admin/export');
     expect(adminNavFor('admin').map((i) => i.href)).not.toContain('/settings/admin/export');

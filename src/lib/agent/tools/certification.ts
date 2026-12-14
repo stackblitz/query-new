@@ -231,14 +231,14 @@ export async function executeSubmitCertificationReview(
     const widget = widgetById.get(w.widget_id);
     return w.proposal && widget ? [connectionOf(widget)] : [];
   });
-  // A proposal's tables are checked against the answer surface of the connection it runs on (DAT-1952).
+  // A proposal's tables are checked against the answer surface of the connection it runs on.
   const { orgId } = ctx;
   const scopes = new Map(await Promise.all([...new Set(proposed)].map(async (id) => [id, await getCatalogScope(orgId, id)] as const)));
   const semantic = await getPromptSemantic(ctx.orgId);
-  // A proposal replaces the widget's SQL on the widget's connection: checked in that connection's dialect (DAT-1647).
+  // A proposal replaces the widget's SQL on the widget's connection: checked in that connection's dialect.
   const dialectOf = args.widgets.some((w) => w.proposal) ? await savedSqlDialects(ctx.orgId) : () => 'snowflake' as const;
   // As validation resolves a widget saved with no connection (executeValidateDashboardWidgets): the run's, unless
-  // the run's connections leave the org's default out; then unknown (DAT-1953).
+  // the run's connections leave the org's default out; then unknown.
   const orgDefaultLeftOut = ctx.connections !== undefined && ctx.connections.list.length > 0 && !ctx.connections.list.some((c) => c.default);
   const unsetRunsOn = orgDefaultLeftOut ? undefined : ctx.connectionId;
   const rejected = args.widgets.flatMap((w) => {
@@ -328,12 +328,12 @@ export const certificationFixTools = [
 
 /**
  * The app database's failure refreshing the widget after its proposal was applied (loading the widget, the
- * dashboard's connections): ours, not the warehouse's, so it names neither it nor the database's text (DAT-1901).
+ * dashboard's connections): ours, not the warehouse's, so it names neither it nor the database's text.
  */
 export const CERTIFICATION_REFRESH_FAILED_MESSAGE = 'Refreshing the widget failed on our side. Try again later.';
 
 /**
- * Writes the certification review `reviewId` of the run's dashboard, in the run's org (DAT-1950):
+ * Writes the certification review `reviewId` of the run's dashboard, in the run's org:
  * dashboard_certification_reviews has no org_id, so a write by the review's id alone would reach any dashboard's
  * review, in any org. A review id of another dashboard changes nothing. False when it wrote nothing.
  */
@@ -352,7 +352,7 @@ export async function updateReviewOnRunDashboard(
 }
 
 /**
- * Writes a widget of the run's dashboard, in the run's org (DAT-1947): dashboard_widgets has no org_id, so a write by
+ * Writes a widget of the run's dashboard, in the run's org: dashboard_widgets has no org_id, so a write by
  * the widget's id alone would reach any dashboard's widget, in any org. A widget id of another dashboard changes nothing.
  * False when it wrote nothing.
  */
@@ -379,7 +379,7 @@ export async function executeApplyCertificationProposal(
     connectionId?: string;
     userId?: string;
     snowflakeConnection?: SnowflakeClient;
-    /** The run's connections (W.9): a widget pinned to another than the run's is tested on its own first (DAT-1787). */
+    /** The run's connections (W.9): a widget pinned to another than the run's is tested on its own first. */
     connections?: Pick<RunConnections, 'list' | 'client'>;
     signal?: AbortSignal;
   },
@@ -409,7 +409,7 @@ export async function executeApplyCertificationProposal(
   if (!widget) throw new Error(`Widget ${args.widget_id} is not on this dashboard.`);
 
   // On a widget pinned to another connection than the run's, nothing says where the reviewer ran the SQL (the
-  // pre-audit validates the widget on its own since DAT-1688): it is tested there before it is written (DAT-1787).
+  // pre-audit validates the widget on its own): it is tested there before it is written.
   // Without the run's connections it can't be, and is refused.
   const pinned = widgetSqlSource({ ...widget, connectionId: widget.connectionId ?? null })?.connectionId ?? widget.connectionId ?? undefined;
   const elsewhere = pinned !== undefined && ctx.connectionId !== undefined && pinned !== ctx.connectionId;
@@ -465,7 +465,7 @@ export async function executeApplyCertificationProposal(
       filterValues: normalizeFilterValues(filterDefs, (dashboard?.filterValues ?? {}) as Record<string, unknown>),
       persist: true,
       widgetIds: [widget.id],
-      // For the agent, as the refresh route answers an editor (DAT-1781): the run just wrote this SQL, so its own error
+      // For the agent, as the refresh route answers an editor: the run just wrote this SQL, so its own error
       // is shown, redacted; a login's, the network's or the warehouse's is generic. Refresh logs each one's code.
       clientErrors: { showInputError: true },
     });
@@ -475,7 +475,7 @@ export async function executeApplyCertificationProposal(
     // The refresh refused whole: its own words when no connection can be used, a limit's or a timeout's message;
     // anything else (the app database, resolving the connection) generic. Its code is logged, never its text.
     console.error(`[certification] refresh of widget ${widget.id} after its proposal failed: ${queryErrorCode(err)}`);
-    // The app database's generic message isn't the warehouse's (DAT-1901).
+    // The app database's generic message isn't the warehouse's.
     const failedMessage = err instanceof DrizzleQueryError ? CERTIFICATION_REFRESH_FAILED_MESSAGE : undefined;
     refreshError = err instanceof NoSnowflakeConnectionError ? err.message : queryFailure(err, { isInputError: () => false, failedMessage }).error;
   }

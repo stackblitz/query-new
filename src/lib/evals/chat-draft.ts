@@ -8,7 +8,7 @@ import { findKpiCandidates, type RunQuery } from './answer-kpis';
 import type { ChatEvalDraft } from './case-draft';
 import { EVAL_HISTORY_MAX_TURNS, EVAL_HISTORY_TURN_MAX_CHARS, type EvalHistoryTurn } from './case-schema';
 
-// The server half of "Save as eval" (DAT-1521): what an answer in chat can
+// The server half of "Save as eval": what an answer in chat can
 // become as an evals.yaml case. Everything is read through the org: the
 // answer's session must be the org's and viewable by the admin, and the run
 // must be the org's, before any of its events are read.

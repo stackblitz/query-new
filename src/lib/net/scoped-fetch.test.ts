@@ -15,7 +15,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe('withOriginFetch (DAT-1603)', () => {
+describe('withOriginFetch', () => {
   it("sends the scope's requests to its origin through the route, and nothing else", async () => {
     const texts = await withOriginFetch('https://llm.acme.dev', routed, async () => [
       await (await fetch('https://llm.acme.dev/v1/messages')).text(),

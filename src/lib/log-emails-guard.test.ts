@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Guard (DAT-1480): no console call in src logs an email variable as is.
+ * Guard: no console call in src logs an email variable as is.
  * Narrow on purpose: it flags an identifier ending in "email" (email,
  * profile.email, bootstrapEmail, user?.email), named recipient, or a plural
  * that lists people (emails, owners, admins, invitees, recipients), either

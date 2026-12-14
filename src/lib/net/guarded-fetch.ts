@@ -4,7 +4,7 @@ import { pinnedFetch } from './pinned-fetch';
 export type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
 /**
- * fetch for a URL an org admin chose (DAT-1591): the URL's host must pass
+ * fetch for a URL an org admin chose: the URL's host must pass
  * `policy` (src/lib/net/host-policy.ts) before every request, and a redirect
  * is refused rather than followed to a host nothing checked. A host `exempt`
  * names (a vendor's own) skips the address check only: its redirects are
@@ -14,7 +14,7 @@ export type FetchLike = (input: string | URL | Request, init?: RequestInit) => P
  * A checked host's request goes through pinnedFetch with the guard's lookup,
  * so it connects only to addresses that passed `policy`: global fetch would
  * resolve the name again, and an answer that changed in between (DNS
- * rebinding with a zero TTL) would reach an internal address (DAT-1738). An
+ * rebinding with a zero TTL) would reach an internal address. An
  * exempt host's goes through global fetch.
  */
 export function guardedFetch(

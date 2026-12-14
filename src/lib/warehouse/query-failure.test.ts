@@ -8,7 +8,7 @@ import { QUERY_FAILED_MESSAGE, QUERY_INPUT_HIDDEN_MESSAGE, queryFailure, redactI
 import { SqlRefusedError } from './read-only';
 import type { ConnectionType } from './types';
 
-// DAT-1718: what the artifact and workflow app query routes answer a failed
+// What the artifact and workflow app query routes answer a failed
 // query with, on each engine's rule for an error the SQL caused.
 
 const SECRET = 'pw-never-shown-0451';
@@ -137,7 +137,7 @@ describe('queryFailure', () => {
     expect(queryFailure(login, { isInputError: await ruleOf('postgres') })).toEqual({ status: 502, error: QUERY_FAILED_MESSAGE });
   });
 
-  // DAT-1859: a tool widget passes its own generic message; only the generic 502 branch takes it.
+  // A tool widget passes its own generic message; only the generic 502 branch takes it.
   describe('failedMessage', () => {
     const TOOL = 'The tool is unavailable. Try again later.';
     it('replaces the generic 502 message for a failure that is not the input\'s', () => {

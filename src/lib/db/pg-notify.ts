@@ -69,7 +69,7 @@ const LISTEN_TIMEOUT_MS = 10_000;
 const KEEPALIVE_IDLE_MS = 30_000;
 /**
  * The idle LISTEN connection is sent `SELECT 1` this often, and a reply that
- * takes longer than the timeout counts as a lost connection (DAT-1490). TCP
+ * takes longer than the timeout counts as a lost connection. TCP
  * keepalive alone notices a socket that died silently (a NAT or load balancer
  * dropped it) only after the OS's probes, which Node can't tune: about 12
  * minutes on Linux, every NOTIFY meanwhile lost. With the heartbeat, a dead
@@ -138,7 +138,7 @@ function scheduleRetry(): void {
 /**
  * Tells the subscribers whose state is derived from NOTIFYs that some may have
  * been missed while the connection was down. The caches drop their entries;
- * session and notification streams re-read what their clients need (DAT-1446).
+ * session and notification streams re-read what their clients need.
  */
 function resync(): void {
   for (const cb of orgConfigSubscribers) cb(NaN);

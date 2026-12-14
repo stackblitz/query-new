@@ -88,7 +88,7 @@ describe('ChatPanel SQL editor button', () => {
     expect(screen.queryByRole('button', { name: 'SQL' })).toBeNull();
   });
 
-  it("gets the connection of the session's latest answer that names one (DAT-1630)", () => {
+  it("gets the connection of the session's latest answer that names one", () => {
     const reply = (id: string, connectionId?: string): ChatMessage => ({ id, role: 'assistant', content: 'A', timestamp: new Date(0), ...(connectionId && { connectionId }) });
     renderPanel({ canDownload: true, messages: [reply('a1', 'finance'), reply('a2', 'sales'), reply('a3')] });
     expect(screen.getByRole('button', { name: 'SQL' }).getAttribute('data-connection')).toBe('sales');

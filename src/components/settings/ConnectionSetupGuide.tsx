@@ -5,7 +5,7 @@ import type { ConnectionType } from '@/lib/warehouse/settings';
 import { MARKDOWN_COMPONENTS } from './markdown-components';
 
 /**
- * The engine's setup guide (DAT-1662), its SQL naming what the form holds so
+ * The engine's setup guide, its SQL naming what the form holds so
  * far: beside the Connect fields, or folded under them on a narrow screen.
  * Links and images show as their text, since the guide quotes what was typed.
  */

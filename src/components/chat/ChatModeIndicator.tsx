@@ -45,7 +45,7 @@ export function ChatModeIndicator({ sessionId, firstUserMessage, onStopGeneratio
     const nonce = writePendingPrompt({
       prompt: firstUserMessage,
       mode: 'dashboard',
-      // The dashboard's chat is its own useChat: without them its run would use every database (DAT-1992).
+      // The dashboard's chat is its own useChat: without them its run would use every database.
       ...(connectionIds && connectionIds.length > 0 ? { connectionIds } : {}),
     });
     if (!nonce) {

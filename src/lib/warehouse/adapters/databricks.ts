@@ -31,7 +31,7 @@ import { databricksSetupGuide, formatDuration, minimalGrants, RECOMMENDED_STATEM
 
 // Databricks SQL through the SQL Statement Execution REST API
 // (docs.databricks.com/api/workspace/statementexecution), with a fetch pinned
-// to the host policy's checked addresses (pinnedFetch): no driver (DAT-1277, W.5). @databricks/sql 3.x needs Node 22.23+/24.22+ and
+// to the host policy's checked addresses (pinnedFetch): no driver (W.5). @databricks/sql 3.x needs Node 22.23+/24.22+ and
 // ships optional native packages; 2.x is Thrift plus native lz4. There is no
 // emulator, so everything here is tested against a mock of the documented API.
 //
@@ -673,11 +673,11 @@ async function introspect(
   return rows.map((row) => Object.fromEntries(columns.map((c, i) => [c.name, row[i] ?? null])));
 }
 
-/** How long one read of a warehouse's STATEMENT_TIMEOUT stands before a connection reads it again (DAT-1771). */
+/** How long one read of a warehouse's STATEMENT_TIMEOUT stands before a connection reads it again. */
 export const STATEMENT_TIMEOUT_CHECK_TTL_MS = 60 * 60_000;
 
 /**
- * Which warehouses had their STATEMENT_TIMEOUT read lately (DAT-1771), by
+ * Which warehouses had their STATEMENT_TIMEOUT read lately, by
  * workspace host and warehouse id: no secret, and never logged. A connection
  * opens per agent run, saved SQL call or block run, so without it each one
  * would send one more statement and log the same warning. A read counts from
@@ -769,7 +769,7 @@ export class DatabricksClient implements WarehouseClient {
   /**
    * Reads the STATEMENT_TIMEOUT this connection's statements get and logs a
    * warning when it is longer than RECOMMENDED_STATEMENT_TIMEOUT_S or can't
-   * be read (DAT-1771): test() checks it only when a connection is set up, so
+   * be read: test() checks it only when a connection is set up, so
    * one saved before that check, or whose timeout was raised since, would
    * never say. At most once per warehouse per STATEMENT_TIMEOUT_CHECK_TTL_MS
    * in this process (StatementTimeoutChecks), asked after the connection's
@@ -875,7 +875,7 @@ export class DatabricksClient implements WarehouseClient {
 
   /**
    * The warehouse's state from the SQL Warehouses API, which leaves a stopped
-   * warehouse stopped: a statement, even SELECT 1, starts it (DAT-1712).
+   * warehouse stopped: a statement, even SELECT 1, starts it.
    * Rejects when the token or the warehouse is refused, the warehouse is
    * deleted, or its health is FAILED (its clusters couldn't be brought up); a
    * stopped one is reachable (its first query starts it).
@@ -952,7 +952,7 @@ function describeStatementTimeout(effective: number): string {
 }
 
 /**
- * What a connection logs about the STATEMENT_TIMEOUT it read (DAT-1771), or
+ * What a connection logs about the STATEMENT_TIMEOUT it read, or
  * undefined when it is short enough. Names the warehouse id, never the host,
  * and only the error code of a failed read, never its message.
  */
@@ -1060,7 +1060,7 @@ async function testConnection(
     }
 
     // SET with no value returns the one in effect: the session's (none here), else the warehouse's, the workspace's, or the 2-day default.
-    // Only a warning: queries run either way (DAT-1697). Half the time left at most, so a SET that hangs leaves the grant checks
+    // Only a warning: queries run either way. Half the time left at most, so a SET that hangs leaves the grant checks
     // time to run, instead of them timing out and reading as missing grants.
     const timeout = await run('SET STATEMENT_TIMEOUT', undefined, 'rows', left() / 2).then(
       (rows) => ({ ok: true as const, value: rows[0]?.value?.trim() }),
@@ -1185,7 +1185,7 @@ export interface DatabricksAdapterOptions {
   pollIntervalMs?: number;
   /** Resolves and checks hosts against the host policy (tests swap the resolver). */
   hostGuard?: HostGuard;
-  /** Which warehouses had STATEMENT_TIMEOUT read lately (DAT-1771): default, this process's; tests pass their own, or false to send no read where they count requests. */
+  /** Which warehouses had STATEMENT_TIMEOUT read lately: default, this process's; tests pass their own, or false to send no read where they count requests. */
   statementTimeoutChecks?: StatementTimeoutChecks | false;
 }
 
@@ -1196,7 +1196,7 @@ type ResolvedOptions = Required<Omit<DatabricksAdapterOptions, 'fetch'>> & Pick<
  * again before every request (the token one included), and with redirects
  * refused rather than followed to a host nothing checked. The check gives a
  * clear error and covers IP literals; the pinned transport's lookup refuses a
- * name whose answer changed since (DNS rebinding, DAT-1719).
+ * name whose answer changed since (DNS rebinding).
  */
 function guardedFetch(fetchImpl: FetchLike, guard: HostGuard, policy: HostPolicy): FetchLike {
   return async (input, init) => {

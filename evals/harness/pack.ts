@@ -31,7 +31,7 @@ export interface EvalPack {
    * SNOWFLAKE_* env.
    */
   selfContained: boolean;
-  /** The pack's committed baseline, absolute: evals/baseline.json in the pack (DAT-2124). */
+  /** The pack's committed baseline, absolute: evals/baseline.json in the pack. */
   baselinePath: string;
   /** The pack's committed routing baseline: evals/routing-baseline.json in the pack. */
   routingBaselinePath: string;

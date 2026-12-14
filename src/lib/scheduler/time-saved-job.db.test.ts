@@ -51,7 +51,7 @@ describe.runIf(process.env.TIME_SAVED_DB_TESTS === '1')('time-saved job selectio
     expect(selected.filter((id) => noLlm.includes(id))).toEqual([]);
   }, 60_000);
 
-  it("leaves out an eval run's session (DAT-1519), next to a chat session", async () => {
+  it("leaves out an eval run's session, next to a chat session", async () => {
     const [p] = await db.insert(profiles).values({ email: `tsj-${crypto.randomUUID()}@example.test` }).returning({ id: profiles.id });
     created.users.push(p.id);
     const [chat] = await settled(SINGLE_ORG_ID, p.id, 1, 1);

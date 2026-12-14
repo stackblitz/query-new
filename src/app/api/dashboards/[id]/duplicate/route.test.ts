@@ -4,7 +4,7 @@ import { getTableName, type Table } from 'drizzle-orm';
 import type { QueryResult, RunQueryOptions } from '@/lib/warehouse/types';
 
 /**
- * POST /api/dashboards/[id]/duplicate (DAT-1680): the copy keeps each widget's
+ * POST /api/dashboards/[id]/duplicate: the copy keeps each widget's
  * data source, so a tool widget and a stored 'sql' widget still refresh. The
  * DB, the warehouse, the limit check and the tool fetch are mocked; the route
  * and refreshDashboardWidgets are real.
@@ -51,11 +51,11 @@ const resolveWarehouse = vi.hoisted(() =>
   }),
 );
 vi.mock('@/lib/warehouse/adapters/snowflake/resolve', () => ({ resolveWarehouse }));
-// The org's connections a copy may stay bound to (DAT-1658).
+// The org's connections a copy may stay bound to.
 vi.mock('@/lib/warehouse/connections', () => ({
   listPortableConnections: async () => [{ id: 'finance', type: 'snowflake', label: 'Finance', default: true, enabled: true }],
 }));
-// SnowflakeClient.runQuery (the adapter's, DAT-1640) on the connection resolveWarehouse returned.
+// SnowflakeClient.runQuery (the adapter's) on the connection resolveWarehouse returned.
 const runQuery = vi.hoisted(() =>
   vi.fn(async (_conn: { id: string }, _sql: string, _options: RunQueryOptions): Promise<QueryResult> => ({ columns: ['N'], rows: [{ N: 1 }], truncated: false, usage: { durationMs: 1 } })),
 );

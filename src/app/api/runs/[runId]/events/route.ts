@@ -25,8 +25,8 @@ const POLL_INTERVAL_MS = 3000;
 const ACCESS_RECHECK_MS = 30_000;
 /**
  * A recheck that hasn't answered by then fails, closing the stream (fails
- * closed), as the paper stream's does (DAT-1852); the server cancels the
- * statement it was waiting on then (DAT-1875).
+ * closed), as the paper stream's does; the server cancels the
+ * statement it was waiting on then.
  */
 const ACCESS_RECHECK_TIMEOUT_MS = 10_000;
 
@@ -73,7 +73,7 @@ export async function GET(
   // must still hold too: owning a run is not a grant on its shared session.
   // Bounded: a hung database would otherwise hold every drain, and a connection, for the pool's
   // 60 s statement_timeout per statement; withTimeout stops waiting, the
-  // deadline has the server cancel the statement (DAT-1897).
+  // deadline has the server cancel the statement.
   const canView = cachedCheck(
     () =>
       withTimeout(

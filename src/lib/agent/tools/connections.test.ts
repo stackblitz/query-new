@@ -54,7 +54,7 @@ describe('withConnectionTools', () => {
     expect(out.describe_table.input_schema.properties).toHaveProperty('include_stats');
   });
 
-  // DAT-1688: SQL is saved where it ran, so a widget or an app query names that connection.
+  // SQL is saved where it ran, so a widget or an app query names that connection.
   describe('the tools that save SQL', () => {
     const saving = [...dashboardTools, ...workflowAppTools];
     const savingByName = (list: typeof saving) => Object.fromEntries(list.map((t) => [t.name, t]));
@@ -68,7 +68,7 @@ describe('withConnectionTools', () => {
       expect(out.save_app_query.input_schema.required).toEqual(['workflow_id', 'name', 'sql', 'connection']);
       expect(out.add_dashboard_widget.input_schema.required).toEqual(['dashboard_id', 'type', 'title', 'config']);
       expect(out.update_dashboard_widget.input_schema.required).toEqual(['widget_id']);
-      // Their text names no engine, the Snowflake default's included (DAT-1811; dialect.test.ts); the tools that touch no SQL are unchanged.
+      // Their text names no engine, the Snowflake default's included (dialect.test.ts); the tools that touch no SQL are unchanged.
       expect(out.save_app_query.description).toBe(workflowAppTools.find((t) => t.name === 'save_app_query')!.description?.replace('read-only Snowflake query', 'read-only SQL query'));
       expect(out.validate_dashboard_widgets.description).toMatch(/^Run every widget's SQL query on the connection it runs on using/);
       for (const name of ['remove_dashboard_widget', 'set_dashboard_filters', 'write_app_files', 'delete_app_query']) {
@@ -78,7 +78,7 @@ describe('withConnectionTools', () => {
 
     it('take no connection with one, of any engine', () => {
       expect(withConnectionTools(saving, [conn('warehouse', 'snowflake', 'snowflake', true)])).toBe(saving);
-      // Another engine's text is DAT-1648's (dialect.test.ts); the schemas stay as they are.
+      // Another engine's text is tested in dialect.test.ts; the schemas stay as they are.
       const out = withConnectionTools(saving, [conn('app_db', 'postgres', 'postgres', true)]);
       out.forEach((tool, i) => {
         expect(Object.keys(tool.input_schema.properties as object), tool.name).toEqual(Object.keys(saving[i].input_schema.properties as object));
@@ -93,7 +93,7 @@ describe('withConnectionTools', () => {
     expect(out.describe_table.input_schema.properties).not.toHaveProperty('include_stats');
   });
 
-  it("names the default's engine and freshness in check_data_availability off Snowflake, and leaves it as it is on a Snowflake default (DAT-1690)", () => {
+  it("names the default's engine and freshness in check_data_availability off Snowflake, and leaves it as it is on a Snowflake default", () => {
     const [scoping] = scopingTools;
     const one = byName(withConnectionTools(tools, [conn('app_db', 'postgres', 'postgres', true)])).check_data_availability;
     expect(one.description).toContain("(the object's PostgreSQL comment)");
@@ -103,7 +103,7 @@ describe('withConnectionTools', () => {
     expect(byName(withConnectionTools(tools, [conn('finance', 'snowflake', 'snowflake', true)])).check_data_availability).toBe(scoping);
   });
 
-  it('takes an optional connection on check_data_availability with two or more, whatever the default engine, and says what another is checked on (DAT-1791)', () => {
+  it('takes an optional connection on check_data_availability with two or more, whatever the default engine, and says what another is checked on', () => {
     const [scoping] = scopingTools;
     for (const [list, engine] of [
       [[conn('app_db', 'postgres', 'postgres', true), conn('finance', 'snowflake', 'snowflake')], 'PostgreSQL'],
@@ -124,7 +124,7 @@ describe('withConnectionTools', () => {
     }
   });
 
-  it("never says check_data_availability checks a pick in a run limited to picks that leave the org's default out (DAT-1796)", () => {
+  it("never says check_data_availability checks a pick in a run limited to picks that leave the org's default out", () => {
     const [scoping] = scopingTools;
     for (const picks of [[conn('app_db', 'postgres', 'postgres')], [conn('app_db', 'postgres', 'postgres'), conn('public', 'bigquery', 'bigquery')]]) {
       const out = byName(withConnectionTools(tools, picks));
@@ -134,7 +134,7 @@ describe('withConnectionTools', () => {
     }
   });
 
-  it("leaves check_data_availability as it is in an unlimited run of an org with no default, whatever its first connection's engine (DAT-1796)", () => {
+  it("leaves check_data_availability as it is in an unlimited run of an org with no default, whatever its first connection's engine", () => {
     // With no default the tool runs on the Snowflake path (connectors/scoping.ts), so it never checks the first connection.
     const [scoping] = scopingTools;
     for (const list of [[conn('app_db', 'postgres', 'postgres')], [conn('app_db', 'postgres', 'postgres'), conn('finance', 'snowflake', 'snowflake')]]) {
@@ -142,7 +142,7 @@ describe('withConnectionTools', () => {
     }
   });
 
-  it("says check_data_availability refuses, and why, in a run limited to picks that leave the org's default out, whatever their engines (DAT-1846)", () => {
+  it("says check_data_availability refuses, and why, in a run limited to picks that leave the org's default out, whatever their engines", () => {
     const [scoping] = scopingTools;
     const refusal = 'This conversation is limited to the databases picked in the composer (ops): "finance" isn\'t one of them. The user can add it in the composer\'s Sources.';
     // One Snowflake pick (whose SQL tools keep the static definitions), one of another engine, two, and none left.
@@ -158,8 +158,8 @@ describe('withConnectionTools', () => {
     expect(withConnectionTools(tools, [conn('ops', 'snowflake', 'snowflake')], { orgDefaultRefusal: refusal }).filter((t) => t.name !== 'check_data_availability')).toEqual(tools.filter((t) => t.name !== 'check_data_availability'));
   });
 
-  // DAT-1984: the first pick, with its own catalog, is checked in place of the default, as another connection is (connectors/scoping.ts).
-  it("describes check_data_availability as checking the first pick's own catalog when it stands in for the default, taking connection with two (DAT-1984)", () => {
+  // The first pick, with its own catalog, is checked in place of the default, as another connection is (connectors/scoping.ts).
+  it("describes check_data_availability as checking the first pick's own catalog when it stands in for the default, taking connection with two", () => {
     const [scoping] = scopingTools;
     const picks = [conn('app_db', 'postgres', 'postgres'), conn('ops', 'snowflake', 'snowflake')];
     const two = byName(withConnectionTools(tools, picks, { pickedDefaultCatalog: true })).check_data_availability;

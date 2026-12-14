@@ -112,7 +112,7 @@ describe('resolveBranding', () => {
     expect(resolveBranding(cfg).description).toBe(DEFAULT_BRANDING.description);
   });
 
-  it('names Snowflake for a connections-only org only when its default is Snowflake (DAT-1610)', () => {
+  it('names Snowflake for a connections-only org only when its default is Snowflake', () => {
     const settings = 'account: a, username: u, warehouse: w, database: d, schema: s, auth: { mode: pat, secretRef: "env:T" }';
     const snowflake = parseOrgConfigFiles({ orgYaml: `connections: { finance: { type: snowflake, label: F, default: true, ${settings} } }` });
     expect(resolveBranding(snowflake).description).toBe(DEFAULT_BRANDING.description);

@@ -39,7 +39,7 @@ describe('impersonation token', () => {
     });
   });
 
-  it('gives every start its own random start id when none is passed (DAT-1799)', () => {
+  it('gives every start its own random start id when none is passed', () => {
     const ids = [1, 2, 3].map(() => verifyImpersonationToken(signImpersonationToken({ target: TARGET, actor: ADMIN, orgId: ORG, sid: SID }, NOW), ADMIN, NOW)?.startId);
     expect(ids.every((id) => typeof id === 'string' && id.length > 0)).toBe(true);
     expect(new Set(ids).size).toBe(3);
@@ -50,7 +50,7 @@ describe('impersonation token', () => {
     expect(verifyImpersonationToken(withPayload(token, { ...payloadOf(token), startId: 'start-2' }), ADMIN, NOW)).toBeNull();
   });
 
-  it('rejects a correctly signed token from before the start id (DAT-1799), or with an empty one', () => {
+  it('rejects a correctly signed token from before the start id, or with an empty one', () => {
     // As POST /api/admin/impersonate issued them: no startId, so its stop could not be
     // found by an open stream. Fails closed; the admin starts again.
     const key = createHmac('sha256', 'test-secret').update('query-new:admin-impersonate').digest();
@@ -61,7 +61,7 @@ describe('impersonation token', () => {
     }
   });
 
-  it('rejects a tampered sign-in, and a correctly signed token from before it was bound (DAT-1889), or with an empty one', () => {
+  it('rejects a tampered sign-in, and a correctly signed token from before it was bound, or with an empty one', () => {
     const token = signImpersonationToken({ target: TARGET, actor: ADMIN, orgId: ORG, startId: 'start-1', sid: SID }, NOW);
     expect(verifyImpersonationToken(withPayload(token, { ...payloadOf(token), sid: 'sid-2' }), ADMIN, NOW)).toBeNull();
     // As POST /api/admin/impersonate issued them: any later sign-in would honour it. Fails closed.
@@ -143,7 +143,7 @@ describe('impersonation token', () => {
   });
 });
 
-describe('support token (DAT-1433)', () => {
+describe('support token', () => {
   const OTHER_ORG = '00000000-0000-4000-8000-0000000000b2';
   const exp = Math.floor(NOW / 1000) + 3600;
   const support = { sessionId: 's-1', target: TARGET, actor: 'Ops@Example.com', orgId: ORG, sid: SID, exp };
@@ -189,7 +189,7 @@ describe('support token (DAT-1433)', () => {
     expect(verifySupportToken(noSession, ADMIN, NOW)).toBeNull();
   });
 
-  it('rejects a correctly signed token from before it was bound to the sign-in (DAT-1895), or with an empty one', () => {
+  it('rejects a correctly signed token from before it was bound to the sign-in, or with an empty one', () => {
     // As POST /api/platform/orgs/[id]/support-session issued them: any later sign-in would honour it. Fails closed.
     const key = createHmac('sha256', 'test-secret').update('query-new:platform-support').digest();
     for (const extra of [{}, { sid: '' }, { sid: 42 }]) {

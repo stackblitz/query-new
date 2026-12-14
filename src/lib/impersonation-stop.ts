@@ -10,14 +10,14 @@ import type { ImpersonationToken } from '@/lib/impersonation-token';
  * (DELETE /api/admin/impersonate) or a switch to another target, which write
  * an impersonation.stop row naming its startId in the org it started in.
  * Exit only clears the cookie in the browser it ran in, so this is how a
- * stream open in another tab learns of it (DAT-1799), and a request carrying
- * a copy of the cookie (getAuthenticatedUser, DAT-1823). An Exit that couldn't
- * write the row records the stop in revoked_tokens instead (DAT-1838), read
+ * stream open in another tab learns of it, and a request carrying
+ * a copy of the cookie (getAuthenticatedUser). An Exit that couldn't
+ * write the row records the stop in revoked_tokens instead, read
  * here too. Throws when the DB fails.
  */
 export async function impersonationStopped(token: ImpersonationToken): Promise<boolean> {
   return runWithOrg(token.orgId, async () => {
-    // The record before the row: the stop sweep (DAT-1856) writes the row
+    // The record before the row: the stop sweep writes the row
     // before deleting the record, so record-then-row never misses a stop the
     // sweep is writing right now. Row-then-record could read no row, the sweep
     // then write it and delete the record, and the record read find neither,
@@ -30,10 +30,10 @@ export async function impersonationStopped(token: ImpersonationToken): Promise<b
 
 /**
  * The stop row lookup, unexecuted (its DB tests EXPLAIN it). No lower time
- * bound: idx_audit_events_stop_start_id_col finds it by startId (DAT-1839),
- * however many stops the org wrote, also under DB_RLS=enforce (DAT-1851).
+ * bound: idx_audit_events_stop_start_id_col finds it by startId,
+ * however many stops the org wrote, also under DB_RLS=enforce.
  * Asked by admins' streams and, cached per start for 30 s, by every
- * impersonated request (DAT-1823).
+ * impersonated request.
  */
 export function stopRowQuery(token: Pick<ImpersonationToken, 'orgId' | 'startId'>) {
   return db

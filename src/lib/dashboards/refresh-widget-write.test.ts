@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 /**
- * A refresh's widget write (saveRefreshedWidget, DAT-1950): dashboard_widgets has no org_id, so the write names the
+ * A refresh's widget write (saveRefreshedWidget): dashboard_widgets has no org_id, so the write names the
  * widget's dashboard, and that dashboard only while it is in the dashboard's org. Runs drizzle's real query builder
  * against a client that records the statement; refresh-widget-write.db.test.ts runs it against Postgres.
  */

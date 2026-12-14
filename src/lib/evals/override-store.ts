@@ -5,7 +5,7 @@ import { evalCaseOverrides, profiles } from '@/lib/db/schema';
 import type { RepoCatalogEntry } from './catalog';
 import { OverridePatchSchema, validateOverridePatch, type OverrideIssue, type OverridePatch } from './override-schema';
 
-// eval_case_overrides (DAT-1537): edits of the deployment pack's repo eval
+// eval_case_overrides: edits of the deployment pack's repo eval
 // cases. Every read and write is org-scoped; the admin routes call these in
 // the request's org scope, and getEvalOverridesForRun scopes itself for the
 // harness. Validation against the case (override-schema.ts) is the caller's,
@@ -116,8 +116,8 @@ export interface EvalOverrideForRun {
 }
 
 /**
- * The org's overrides of `pack`'s cases for an eval run (the nightly harness,
- * DAT-1538), read in the org's own scope from any caller's. Every one is
+ * The org's overrides of `pack`'s cases for an eval run (the nightly harness),
+ * read in the org's own scope from any caller's. Every one is
  * returned: the harness decides per case with its live hash (override-state.ts).
  */
 export async function getEvalOverridesForRun(orgId: string, pack: string): Promise<EvalOverrideForRun[]> {

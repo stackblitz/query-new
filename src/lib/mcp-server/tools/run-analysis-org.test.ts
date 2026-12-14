@@ -131,7 +131,7 @@ describe("runAnalysis in the token's org", () => {
     expect(executeRun).not.toHaveBeenCalled();
   });
 
-  it("returns a warehouse cap's refusal as the tool error, connecting and writing nothing (DAT-1425)", async () => {
+  it("returns a warehouse cap's refusal as the tool error, connecting and writing nothing", async () => {
     const message = 'Your organization has run 1,000 warehouse queries in the last hour, its limit of 1,000 an hour. Try again in a few minutes.';
     checkOrgRunLimits.mockResolvedValue({ refused: 'warehouseQueriesPerHour', message });
     const result = await runAnalysis({ query: 'What was MRR?' }, AUTH, BASE);
@@ -170,7 +170,7 @@ describe("runAnalysis in the token's org", () => {
     expect(warehouse).toBeLessThan(slot);
   });
 
-  // DAT-1979: the run gets no memory tool. It's the RunContext flag that carries that, so it must reach executeRun.
+  // The run gets no memory tool. It's the RunContext flag that carries that, so it must reach executeRun.
   it('passes greenfield to the run, in a new session', async () => {
     const result = await runAnalysis({ query: 'Which user triggered the alert?', greenfield: true }, AUTH, BASE);
 
@@ -219,7 +219,7 @@ describe("runAnalysis in the token's org", () => {
     expect(executeRun).not.toHaveBeenCalled();
   });
 
-  // DAT-1973: as a queued run reads them (loadHistoryBefore), cut at this call's own message.
+  // As a queued run reads them (loadHistoryBefore), cut at this call's own message.
   it("runs a follow-up on the turns before its own message, without the session's discarded steers", async () => {
     storedSession = { id: SESSION, userId: USER, isBuilder: false, workflowId: null, orgId: ORG_A };
     const turn = (id: string, role: string, content: string, steer?: { runId: string; status: string }) => ({

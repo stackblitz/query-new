@@ -11,7 +11,7 @@ vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: async () => ({ id: sc
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: async () => scope.orgId }));
 
 /**
- * A fork against a real, migrated Postgres (DAT-1903): POST /api/sessions
+ * A fork against a real, migrated Postgres: POST /api/sessions
  * copied every message in one insert with the default created_at, so they
  * tied, and a paper made from the fork (ordered by id after it, a random
  * uuid) shuffled them. The fork now lists and papers its copied messages in

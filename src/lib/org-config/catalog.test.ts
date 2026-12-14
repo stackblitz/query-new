@@ -46,7 +46,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-// certification-audit.ts classifyTable before DAT-1188, verbatim but for its
+// certification-audit.ts classifyTable before the catalog scope, verbatim but for its
 // built-in database, now `database` (the env's; '' unset): the oracle the
 // fallback must reproduce.
 function legacyClassify(parts: string[], database: string) {
@@ -202,7 +202,7 @@ describe('resolveCatalogScope — configured (catalog.answerSurface)', () => {
     expect(resolveCatalogScope(parseOrgConfigFiles({ orgYaml: withWarehouse }), true).defaultSchema).toBe('CONN');
   });
 
-  it('a connections-only org with a Snowflake default scopes exactly as the same settings under warehouse (DAT-1610)', async () => {
+  it('a connections-only org with a Snowflake default scopes exactly as the same settings under warehouse', async () => {
     vi.stubEnv('SNOWFLAKE_DATABASE', 'RAW');
     vi.stubEnv('SNOWFLAKE_SCHEMA', 'LANDING');
     const settings = '  account: a\n  username: u\n  warehouse: w\n  database: ANALYTICS\n  schema: FINANCE\n  auth:\n    mode: pat\n    secretRef: env:X\n';
@@ -218,7 +218,7 @@ describe('resolveCatalogScope — configured (catalog.answerSurface)', () => {
     const postgres = parseOrgConfigFiles({
       orgYaml: `${CONFIGURED_ORG_YAML}connections:\n  app_db:\n    type: postgres\n    label: App\n    default: true\n    host: db.example.com\n    database: app\n    user: r\n    schemas: [public]\n    auth: { mode: password, secretRef: secret:PG }\n`,
     });
-    // Postgres takes the role's search_path, which the adapter doesn't set: a bare name's schema is unknown, so it is on no surface (DAT-1720).
+    // Postgres takes the role's search_path, which the adapter doesn't set: a bare name's schema is unknown, so it is on no surface.
     expect(resolveCatalogScope(postgres, true)).toMatchObject({ defaultDatabase: 'ANALYTICS', defaultSchema: '' });
     expect(classifyTable(['FACT_X'], resolveCatalogScope(postgres, true))).toEqual({ name: 'FACT_X', resolved: 'FACT_X', isMart: false });
     expect(classifyTable(['CORE', 'FACT_X'], resolveCatalogScope(postgres, true)).isMart).toBe(true);
@@ -322,7 +322,7 @@ describe('resolveCatalogScope — configured (catalog.answerSurface)', () => {
   });
 });
 
-describe('resolveCatalogScope — per connection (DAT-1952)', () => {
+describe('resolveCatalogScope — per connection', () => {
   const finance = (extra = '') => `  finance:
     type: snowflake
     label: Finance
@@ -430,7 +430,7 @@ ${catalog}`;
     expect(classifyTable(['events', 'clicks'], scope, 'bigquery').isMart).toBe(false);
   });
 
-  // DAT-1985: with no level above the schema, every two-part name resolves to the surface's database.
+  // With no level above the schema, every two-part name resolves to the surface's database.
   const ENGINES_WITHOUT_DATABASES = {
     postgres: 'host: db.example.com, database: app, user: r, schemas: [marts, raw], auth: { mode: password, secretRef: secret:P }',
     redshift: 'host: c.abc.us-east-1.redshift.amazonaws.com, user: r, schemas: [marts, raw], auth: { mode: password, secretRef: secret:P }',
@@ -587,10 +587,10 @@ describe("scoping and certification can't drift", () => {
   });
 
   it('every production entry point resolves the scope through getCatalogScope()', () => {
-    // Both catalog paths (Snowflake SHOW, another engine's adapter: DAT-1690) take the one scope.
+    // Both catalog paths (Snowflake SHOW, another engine's adapter) take the one scope.
     expect(source('src/lib/agent/connectors/scoping.ts')).toMatch(/const catalogScope = await getCatalogScope\(orgId\);[\s\S]*const common = \{[^}]*\bcatalogScope,/);
     expect(source('src/lib/dashboards/certification.ts')).toMatch(/extractTableRefs\(s\.sql, scope, dialect\)/);
-    // Each widget's tables against the answer surface of the connection it runs on (DAT-1952).
+    // Each widget's tables against the answer surface of the connection it runs on.
     expect(source('src/lib/dashboards/certification.ts')).toMatch(/await getCatalogScope\(orgId, id\)[\s\S]*const scope = scopes\.get\(connectionOf\(w\)\)!/);
     expect(source('src/lib/agent/tools/certification.ts')).toMatch(/proposalProblems\(widget, w\.proposal, filterDefs, scope, semantic, dialect, connectionId \?\? unsetRunsOn\)/);
     expect(source('src/lib/agent/tools/certification.ts')).toMatch(/await getCatalogScope\(orgId, id\)[\s\S]*const connectionId = connectionOf\(widget\);[\s\S]*const scope = scopes\.get\(connectionId\)!/);

@@ -19,7 +19,7 @@ interface AuditEventRow {
 
 const EMPTY = { actor: '', action: '', from: '', to: '' };
 
-/** `initialAction` pre-applies the action filter, e.g. support.start from a support-access notification (DAT-1433). */
+/** `initialAction` pre-applies the action filter, e.g. support.start from a support-access notification. */
 export function AuditLog({ initialAction = '' }: { initialAction?: string }) {
   const [draft, setDraft] = useState({ ...EMPTY, action: initialAction });
   const [filters, setFilters] = useState({ ...EMPTY, action: initialAction });

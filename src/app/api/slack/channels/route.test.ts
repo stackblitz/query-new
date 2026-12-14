@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * GET /api/slack/channels (DAT-1964): the picker lists only the channels the
+ * GET /api/slack/channels: the picker lists only the channels the
  * caller's Slack account is in, never every private channel the bot is in.
  * The org's Slack client is stubbed.
  */

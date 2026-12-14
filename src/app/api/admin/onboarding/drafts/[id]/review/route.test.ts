@@ -6,7 +6,7 @@ import { SINGLE_ORG_ID } from '@/lib/db/schema';
 vi.mock('@/lib/db/ensure-profile', () => ({
   ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })),
 }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -99,7 +99,7 @@ describe('GET /api/admin/onboarding/drafts/[id]/review', () => {
     expect(body.sections[1].guesses).toHaveLength(1);
   });
 
-  it('shows a stored sign-in method without the credentials its issuer URL holds (DAT-1638)', async () => {
+  it('shows a stored sign-in method without the credentials its issuer URL holds', async () => {
     const orgYaml = `${CURRENT_ORG}    - { type: oidc, issuer: "https://admin:hunter2@idp.acme.com", clientId: c, clientSecretRef: secret:OIDC }\n`;
     vi.mocked(store.getLatestOrgConfigVersion).mockResolvedValue(row({ orgYaml }) as never);
     const body = await (await get()).json();

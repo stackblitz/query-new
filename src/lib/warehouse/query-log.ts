@@ -10,7 +10,7 @@ import { admitWarehouseQuery, noteWarehouseQueryDuration } from './warehouse-lim
 import { assertTableAccess } from './table-access';
 import type { WarehousePurpose } from './types';
 
-// Warehouse query history (DAT-1270): one warehouse_query_log row per
+// Warehouse query history: one warehouse_query_log row per
 // user-meaningful query, with its SQL (capped at MAX_LOGGED_SQL_BYTES), for the org's admins
 // (Settings → Admin → Query history). stdout never gets the text: a failed
 // write logs the digest and the error's code only.
@@ -20,8 +20,8 @@ import type { WarehousePurpose } from './types';
 // and their reports), dashboard widget queries (refresh and the agent's
 // validate_dashboard_widgets, and a certification review's pre-audit),
 // workflow app queries (the app bridge and save_app_query's test run), and
-// check_data_availability's freshness MAX() on another engine's default
-// (DAT-1790), which reads the table rather than its metadata. A query
+// check_data_availability's freshness MAX() on another engine's default,
+// which reads the table rather than its metadata. A query
 // runQuery refuses (not read-only) is logged too, error_code 'refused': nothing
 // ran, but someone tried. Its text is not stored (REFUSED_SQL_PLACEHOLDER, the
 // digest only): such statements (ALTER USER ... PASSWORD=, CREATE STAGE ...
@@ -156,11 +156,11 @@ export function sqlDigest(sqlText: string): string {
  * rethrown unchanged.
  *
  * A failed query is recorded as `errorCodeOf` reads it: the engine's own code,
- * from the client that ran it (WarehouseClient.errorCode, DAT-1944). No
+ * from the client that ran it (WarehouseClient.errorCode). No
  * default: Snowflake's queryErrorCode misreads another engine's errors.
  *
  * With a context, the org's table access rules for its user (tableAccess,
- * table-access.ts, DAT-2132) are checked first: a refusal is recorded like the
+ * table-access.ts) are checked first: a refusal is recorded like the
  * read-only guard's (error_code 'refused', text not stored) and a
  * TableAccessRefusedError thrown, without calling `run`. Then the org's
  * warehouse limits (unless skipLimitCheck): over one, `run` is not called, the
@@ -171,7 +171,7 @@ export function sqlDigest(sqlText: string): string {
  * health (W.12, warehouse/query-health.ts), as fire-and-forget as the log.
  *
  * `bytesProcessedOf` reads the bytes the engine reports for a successful
- * query (QueryUsage.bytesProcessed, DAT-1960); without it, or when it reports
+ * query (QueryUsage.bytesProcessed); without it, or when it reports
  * none, bytes_processed stays null.
  */
 export async function withQueryLog<T>(
@@ -333,7 +333,7 @@ export interface WarehouseQueryRow {
 
 /**
  * The connection ids `orgId`'s query history names, sorted: query history's
- * filter offers those no longer in the org's config (DAT-1974). Rows from
+ * filter offers those no longer in the org's config. Rows from
  * before the connection was recorded (null) name none.
  */
 export async function listQueryLogConnectionIds(orgId: string): Promise<string[]> {

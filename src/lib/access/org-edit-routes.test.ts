@@ -81,7 +81,7 @@ vi.mock('@/lib/orgs/invitee', async (importOriginal) => ({
 vi.mock('@/lib/auth/config', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/config')>()),
   getAllowedEmailDomains: vi.fn(async () => ['example.com', 'example.co.uk']),
-  // resolveInvitee's single-tenant sign-in policy (DAT-1462).
+  // resolveInvitee's single-tenant sign-in policy.
   getAuthSettings: vi.fn(async () => ({ allowedEmailDomains: ['example.com', 'example.co.uk'], allowedEmails: [] })),
 }));
 vi.mock('@/lib/labels/queries', () => ({ getDashboardLabels: vi.fn(async () => []) }));
@@ -122,7 +122,7 @@ vi.mock('@/lib/agent/run-admission', () => ({
 }));
 vi.mock('@/lib/agent/run-target-access', () => ({ checkRunTargetAccess: vi.fn(async () => null) }));
 vi.mock('@/lib/agent/provider-config', () => ({ tryGetLlmProviderConfig: vi.fn(async () => null), llmSetupRefusal: vi.fn(async () => null) }));
-// The download's query: SnowflakeClient.runQuery (DAT-1642).
+// The download's query: SnowflakeClient.runQuery.
 vi.mock('@/lib/warehouse/adapters/snowflake', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/warehouse/adapters/snowflake')>();
   return {

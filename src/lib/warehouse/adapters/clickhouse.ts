@@ -45,7 +45,7 @@ import { clickHouseForm } from '../forms/clickhouse';
 import { clickHouseSetupGuide, MAX_EXECUTION_TIME_S, sqlName } from '../guides/clickhouse';
 
 // ClickHouse Cloud and self-hosted, over the HTTP interface with
-// @clickhouse/client (DAT-1567, W.15). The layers below were verified on a
+// @clickhouse/client (W.15). The layers below were verified on a
 // ClickHouse 26.11 server with client 1.25:
 // 1. a SELECT-only user is the boundary (setupGuide, and test() reads SHOW GRANTS);
 // 2. every request carries readonly=1 together with our caps: the server then
@@ -59,14 +59,14 @@ import { clickHouseSetupGuide, MAX_EXECUTION_TIME_S, sqlName } from '../guides/c
 // read caps can't travel then, so calls are refused rather than run without them,
 // and so are calls under profile overflow modes other than 'throw'.
 // The time limit sent is never above the MAX of the profile's constraint on
-// max_execution_time, read once per client (DAT-1699): that MAX is how a
+// max_execution_time, read once per client: that MAX is how a
 // customer caps query.new. The profile's default isn't a limit (the setup
 // guide's is 60, below the 110s routes wait), since ours replaces it.
-// Nor is the limit sent below that constraint's MIN, which refuses less
-// (DAT-1769): a call shorter than the MIN is still stopped at its own deadline,
+// Nor is the limit sent below that constraint's MIN, which refuses less:
+// a call shorter than the MIN is still stopped at its own deadline,
 // by the client.
 // Under a CONST constraint on it no time limit is sent: the server refuses
-// any (DAT-1805), and the value the profile fixes is the limit.
+// any, and the value the profile fixes is the limit.
 // HTTP requests are independent, so concurrent calls need no queue.
 
 // ---------------------------------------------------------------------------
@@ -547,7 +547,7 @@ export const OVERFLOW_MODES = [
 
 /**
  * The MIN and MAX of the user's constraint on max_execution_time (NULL without one), asked without per-request settings;
- * readonly is 1 under a CONST constraint, which shows no MAX, with the value it fixes (DAT-1805).
+ * readonly is 1 under a CONST constraint, which shows no MAX, with the value it fixes.
  */
 const EXECUTION_TIME_MAX_SQL = "SELECT value, min, max, readonly FROM system.settings WHERE name = 'max_execution_time'";
 
@@ -629,11 +629,11 @@ export class ClickHouseSession {
   private profileLooseModes: string[] | null = [];
   /**
    * The MAX of the profile's constraint on max_execution_time, in seconds: undefined until the server answers,
-   * null without one or when its answer is unusable (the call limit is then MAX_EXECUTION_TIME_S, as before DAT-1699).
+   * null without one or when its answer is unusable (the call limit is then MAX_EXECUTION_TIME_S, as without a constraint).
    * Under a CONST constraint, the value it fixes.
    */
   private executionTimeMaxS: number | null | undefined;
-  /** The profile holds max_execution_time with CONST: any value sent, even its own, is refused (452 "should not be changed"), so none is (DAT-1805). */
+  /** The profile holds max_execution_time with CONST: any value sent, even its own, is refused (452 "should not be changed"), so none is. */
   private executionTimeConst = false;
   /** The MIN of that constraint, in seconds; null without one, until read, or under CONST. */
   private executionTimeMinS: number | null = null;
@@ -652,17 +652,17 @@ export class ClickHouseSession {
     return this.options.secrets ?? [];
   }
 
-  /** The profile's MAX for max_execution_time (under CONST, the value it fixes), in seconds, once read (DAT-1768). */
+  /** The profile's MAX for max_execution_time (under CONST, the value it fixes), in seconds, once read. */
   get profileExecutionTimeMaxS(): number | null | undefined {
     return this.executionTimeMaxS;
   }
 
-  /** Whether that limit is a CONST constraint's fixed value rather than a MAX: Test connection's note differs (DAT-1768). */
+  /** Whether that limit is a CONST constraint's fixed value rather than a MAX: Test connection's note differs. */
   get profileExecutionTimeConst(): boolean {
     return this.executionTimeConst;
   }
 
-  /** The profile's own max_execution_time, in seconds, once read: what stops queries under a readonly=1 profile, since query.new sends it no settings (DAT-1768). */
+  /** The profile's own max_execution_time, in seconds, once read: what stops queries under a readonly=1 profile, since query.new sends it no settings. */
   get profileExecutionTimeValueS(): number | null {
     return this.executionTimeValueS;
   }
@@ -678,7 +678,7 @@ export class ClickHouseSession {
     return {
       readonly: '1',
       // 0 means no limit, so never round down to it. A MIN above the call's limit is sent as is, since the server
-      // refuses less (DAT-1769); the client timer still stops the call at its deadline (guarded).
+      // refuses less; the client timer still stops the call at its deadline (guarded).
       ...(!this.executionTimeConst && {
         max_execution_time: Math.max(1, Math.ceil(this.limitMs(timeoutMs) / 1000), this.executionTimeMinS ?? 0),
       }),
@@ -1259,7 +1259,7 @@ function appliedExecutionTime(session: ClickHouseSession): AppliedExecutionTime 
 
 /**
  * A note naming the query paths whose own limit (at most MAX_EXECUTION_TIME_S) the max_execution_time the server applies
- * cuts short, since every query is then stopped there without saying so (DAT-1768); none otherwise. Each kind has its fix:
+ * cuts short, since every query is then stopped there without saying so; none otherwise. Each kind has its fix:
  * a CONST is replaced with a MAX; a readonly=1 profile's value is raised (with WRITABLE, which lifts a CONST readonly=1
  * may hide, or keeping CHANGEABLE_IN_READONLY when that is the constraint); a MAX is raised.
  */

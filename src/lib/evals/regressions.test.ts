@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * A scheduled run's regression notice (DAT-1522): the admins' in-app
+ * A scheduled run's regression notice: the admins' in-app
  * notifications, written with the claim, pushed to the bell, and the Slack post
  * to settings.notifySlackChannel through the org's Slack app (mocked here; the
  * claim and the comparison against Postgres are in eval-schedule.db.test.ts).

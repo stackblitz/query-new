@@ -25,7 +25,7 @@ describe('isMultiTenant', () => {
   });
 });
 
-describe('isSignUpOpen (DAT-1460)', () => {
+describe('isSignUpOpen', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
@@ -43,7 +43,7 @@ describe('isSignUpOpen (DAT-1460)', () => {
   });
 });
 
-describe('hostPolicyForOrg (DAT-1572)', () => {
+describe('hostPolicyForOrg', () => {
   const TENANT = '00000000-0000-0000-0000-0000000000b2';
 
   afterEach(() => {

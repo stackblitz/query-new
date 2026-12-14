@@ -5,7 +5,7 @@ import { SINGLE_ORG_ID } from '@/lib/db/schema';
 import { currentOrg } from '@/lib/db/org-context';
 
 /**
- * Per-org warehouse limits (DAT-1269 slice 2): the effective limits, the
+ * Per-org warehouse limits: the effective limits, the
  * verdict at each threshold, the cached usage, and that the count reads one
  * org, in that org's scope. The DB is mocked; the counting SQL is rendered so
  * its filters can be checked. warehouse-limits.db.test.ts runs it on Postgres.
@@ -95,14 +95,14 @@ describe('mergeOrgWarehouseLimits', () => {
     expect(mergeOrgWarehouseLimits(ORG_A, { warehouseQueriesPerHour: 1_000_000, warehouseQuerySecondsPerDay: 1_000_000 }, {})).toEqual(TENANT);
   });
 
-  // DAT-1426: a budget the org sets for itself, so no default and no ceiling, in any org.
+  // A budget the org sets for itself, so no default and no ceiling, in any org.
   it('takes the monthly budget as set, in any org, and none when unset', () => {
     expect(mergeOrgWarehouseLimits(ORG_A, { warehouseQuerySecondsPerMonth: 10_000_000 }, {}).warehouseQuerySecondsPerMonth).toBe(10_000_000);
     expect(mergeOrgWarehouseLimits(SINGLE_ORG_ID, { warehouseQuerySecondsPerMonth: 60 }, {}).warehouseQuerySecondsPerMonth).toBe(60);
     expect(mergeOrgWarehouseLimits(SINGLE_ORG_ID, {}, {}).warehouseQuerySecondsPerMonth).toBeNull();
   });
 
-  // DAT-1427: the override alone sets a monthly budget, and caps the org's own.
+  // The override alone sets a monthly budget, and caps the org's own.
   it("applies the lower of the org's own monthly budget and the platform override, in any org", () => {
     const overrides = { warehouseQuerySecondsPerMonth: 3_600 };
     expect(mergeOrgWarehouseLimits(ORG_A, { warehouseQuerySecondsPerMonth: 10_000 }, {}, overrides).warehouseQuerySecondsPerMonth).toBe(3_600);
@@ -178,7 +178,7 @@ describe('getOrgWarehouseUsage', () => {
     expect(month.scope).toEqual({ orgId: ORG_A });
     expect(month.sql).toMatch(/WHERE org_id = \$1 AND created_at >= \$2::timestamptz AND created_at < \$3::timestamptz/);
     expect(month.sql).toContain("error_code NOT IN ('refused', $4)");
-    // Plus the days the retention purge has rolled up (DAT-1429).
+    // Plus the days the retention purge has rolled up.
     expect(month.sql).toMatch(/FROM app.warehouse_query_daily_usage\s+WHERE org_id = \$5 AND day >= \$6::date AND day < \$7::date/);
     expect(month.params).toEqual([ORG_A, '2027-01-01T00:00:00.000Z', '2027-01-15T00:00:00.000Z', 'refused-by-limit', ORG_A, '2027-01-01', '2027-01-15']);
   });
@@ -347,7 +347,7 @@ describe('the usage cache', () => {
   });
 });
 
-// DAT-1426: month to date = the days before today (read once a day) + today, counted forward.
+// Month to date = the days before today (read once a day) + today, counted forward.
 describe('the monthly budget', () => {
   const monthReads = () => executed.filter((q) => q.sql.includes('duration_ms_before_today'));
 

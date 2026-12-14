@@ -7,7 +7,7 @@ import { slowQueries } from '@/lib/warehouse/__fixtures__/slow-query';
 
 /**
  * POST /api/workflows/[id]/app/query: SQL and params are bound and checked by
- * the read-only guard before a Snowflake connection is resolved (DAT-1190).
+ * the read-only guard before a Snowflake connection is resolved.
  * The DB, auth, connection and execution are mocked; bindAppQuery is real.
  */
 
@@ -35,7 +35,7 @@ vi.mock('@/lib/agent/tools/workflow-app', () => ({ getWorkflowRole, runBoundAppQ
 const resolveWarehouse = vi.fn<() => Promise<object | null>>(async () => ({}));
 vi.mock('@/lib/warehouse/adapters/snowflake/resolve', () => ({ resolveWarehouse }));
 
-// The connection's dialect, as the route reads it from the config before any session opens (DAT-1689).
+// The connection's dialect, as the route reads it from the config before any session opens.
 const savedSqlDialect = vi.hoisted(() => vi.fn(async (_orgId: string, _id?: string | null): Promise<string> => 'snowflake'));
 vi.mock('@/lib/warehouse/saved-sql', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/warehouse/saved-sql')>()), savedSqlDialect }));
 const { POST } = await import('./route');
@@ -102,7 +102,7 @@ describe('POST /api/workflows/[id]/app/query', () => {
     expect(runBoundAppQuery).not.toHaveBeenCalled();
   });
 
-  it("checks the SQL by the rules of its connection, read from the config before any session opens (DAT-1689)", async () => {
+  it("checks the SQL by the rules of its connection, read from the config before any session opens", async () => {
     appQueries = { path: { sql: "SELECT payload->>'id' AS id FROM t", connectionId: 'finance' } };
     const res = await post({ name: 'path' });
 
@@ -179,7 +179,7 @@ describe('POST /api/workflows/[id]/app/query', () => {
   });
 });
 
-// DAT-1718: a driver's text can name hosts and tables, or quote the app's SQL, which its viewers aren't meant to see.
+// A driver's text can name hosts and tables, or quote the app's SQL, which its viewers aren't meant to see.
 describe('POST /api/workflows/[id]/app/query: a failed query', () => {
   const GENERIC = 'The warehouse could not run the query. Try again later.';
   const sqlError = () =>
@@ -260,7 +260,7 @@ describe('POST /api/workflows/[id]/app/query: a failed query', () => {
     expect(await res.json()).toEqual({ error: 'The query failed. Someone who can edit it can see why.' });
   });
 
-  // DAT-1718: the pooled login is resolveWarehouse's, which logs the SDK's code and resolves null (resolve.test.ts).
+  // The pooled login is resolveWarehouse's, which logs the SDK's code and resolves null (resolve.test.ts).
   it('answers a failed login with the fixed 503 and runs nothing', async () => {
     // As connectWarehouse: the Snowflake default is picked before its login fails.
     resolveWarehouse.mockImplementation(async (_ctx?: unknown, _id?: string, chosen?: { id?: string; type?: string }) => {
@@ -274,7 +274,7 @@ describe('POST /api/workflows/[id]/app/query: a failed query', () => {
     expect(errorSpy).not.toHaveBeenCalled();
   });
 
-  // As before the one-time pin (DAT-1739): the default of another engine is refused before it is picked.
+  // As before the one-time pin: the default of another engine is refused before it is picked.
   it("doesn't say Snowflake when no default was picked", async () => {
     resolveWarehouse.mockImplementation(async () => null);
     const res = await post({ name: 'q' });
@@ -284,7 +284,7 @@ describe('POST /api/workflows/[id]/app/query: a failed query', () => {
   });
 });
 
-// DAT-1645: an app's query is cancelled on the warehouse, not left running there.
+// An app's query is cancelled on the warehouse, not left running there.
 describe('POST /api/workflows/[id]/app/query: a slow query', () => {
   afterEach(() => {
     vi.useRealTimers();

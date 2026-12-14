@@ -6,7 +6,7 @@ import { withTimeout } from '@/lib/with-timeout';
 
 // Auth.js sessions are JWTs: signing out deletes the cookie in the browser
 // that signed out, and nothing else. A stream opened under that session in
-// another tab would keep relaying until maxDuration (DAT-1837), so each
+// another tab would keep relaying until maxDuration, so each
 // sign-in gets an id (the sid claim, kept across refreshes), sign-out records
 // it here, and streamAccessHolds refuses a session whose id is recorded. Only
 // that session's streams end: the user's other devices signed in separately.
@@ -21,7 +21,7 @@ export type RevokedTokenKind = 'sign_out' | 'impersonation_stop';
  * at sign-in, otherwise the one it carries. Null (no session) for a token
  * without one: an id made up on a refresh names no sign-in, so signing out
  * elsewhere wouldn't end it, and it would differ on each auth() until the
- * cookie refreshed (DAT-1870). AUTH_TOKEN_VERSION 3 already ends every such
+ * cookie refreshed. AUTH_TOKEN_VERSION 3 already ends every such
  * token; this keeps it so.
  */
 export function withSessionId(token: JWT, signingIn: boolean): JWT | null {
@@ -72,11 +72,11 @@ export class SignOutTimeoutError extends Error {
  */
 export async function recordSignOut(token: JWT | null): Promise<void> {
   const sid = token?.sid;
-  // A cookie from before DAT-1837, already no session (withSessionId, DAT-1870): nothing to record.
+  // An older cookie without a sid, already no session (withSessionId): nothing to record.
   if (typeof sid !== 'string' || sid === '') return;
   checks.set(sid, { signedOut: true, checkedAt: Date.now() });
   // Without the row only this replica knows, and a copy of the cookie works
-  // on every other one until it expires (DAT-1869), so a failed write is tried
+  // on every other one until it expires, so a failed write is tried
   // again. No try starts once the budget is spent; one in flight is left to finish.
   const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000);
   let gaveUp = false;
@@ -119,10 +119,10 @@ function expired(entry: { signedOut: boolean; checkedAt: number }, now: number):
 
 /**
  * An impersonation's stop, when Exit couldn't write its impersonation.stop
- * audit row (DAT-1838); impersonationStopped asks here too. Kept until the
+ * audit row; impersonationStopped asks here too. Kept until the
  * impersonation token expires (`expSeconds`), when it stops applying anyway,
- * and past that until the hourly sweep has written its row (DAT-1856,
- * src/lib/impersonation-stop-sweep.ts). Throws when the write fails.
+ * and past that until the hourly sweep has written its row
+ * (src/lib/impersonation-stop-sweep.ts). Throws when the write fails.
  */
 export async function recordImpersonationStop(startId: string, expSeconds: number): Promise<void> {
   await revokeToken('impersonation_stop', startId, new Date(expSeconds * 1000));
@@ -137,7 +137,7 @@ export function impersonationStopRecorded(startId: string): Promise<boolean> {
  * The stops recordImpersonationStop recorded, at most `limit`: those the stop
  * sweep never left in place first, oldest first, then the rest by when it last
  * did (markImpersonationStopsAttempted). Oldest first alone let `limit` records
- * that keep failing fill every pass, and no newer one was ever read (DAT-1899).
+ * that keep failing fill every pass, and no newer one was ever read.
  * `only`, for tests sharing the table: just these.
  */
 export async function recordedImpersonationStops(limit: number, only?: string[]): Promise<{ startId: string; expiresAt: Date; createdAt: Date }[]> {
@@ -150,7 +150,7 @@ export async function recordedImpersonationStops(limit: number, only?: string[])
     .limit(limit);
 }
 
-/** Records that the stop sweep read these stops and left them in place, which puts them behind the others for the next pass (DAT-1899). */
+/** Records that the stop sweep read these stops and left them in place, which puts them behind the others for the next pass. */
 export async function markImpersonationStopsAttempted(startIds: string[]): Promise<void> {
   if (startIds.length === 0) return;
   const { db } = await import('@/lib/db');
@@ -182,7 +182,7 @@ async function sweepExpiredRevocations(): Promise<void> {
   const { db } = await import('@/lib/db');
   // Swept here rather than by a job, as auth_verification_tokens are; the revocation just written already stands.
   // Not an impersonation stop: it is all that remains of its audit row until
-  // the stop sweep writes that, which then deletes it (DAT-1856).
+  // the stop sweep writes that, which then deletes it.
   await db
     .delete(revokedTokens)
     .where(and(lt(revokedTokens.expiresAt, new Date()), ne(revokedTokens.kind, 'impersonation_stop')))

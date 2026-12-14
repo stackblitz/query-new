@@ -21,8 +21,8 @@ export function andList(items: string[], conjunction = 'and', oxford = false): s
 /**
  * Whether the conversation `cfg` renders for sees the tables the config names without a connection: the catalog's
  * (its join examples say where they run, joinExamplesInView), and semantic.yaml's product, sibling and closed-book
- * tables. Until W.6 (DAT-1612) gives them one they are the org's default's, where the catalog's names resolve
- * (org-config/catalog.ts), so not in one limited to picks that leave the default out (DAT-1812).
+ * tables. Until W.6 gives them one they are the org's default's, where the catalog's names resolve
+ * (org-config/catalog.ts), so not in one limited to picks that leave the default out.
  */
 export function orgDefaultInView(cfg: PromptConfig): boolean {
   return !pickedWithoutOrgDefault(cfg?.org);
@@ -30,7 +30,7 @@ export function orgDefaultInView(cfg: PromptConfig): boolean {
 
 /**
  * The catalog the prompts describe: the top-level one, the org's default's. Where orgDefaultInView is false, the
- * conversation's default's own (pickedDefaultCatalog, DAT-1984), with the top-level keys that describe the whole
+ * conversation's default's own (pickedDefaultCatalog), with the top-level keys that describe the whole
  * org (dataFlow, joinExamples, upstreamSources), as Make default leaves them; else none. Undefined without a config.
  */
 export function promptCatalog(cfg: PromptConfig): OrgConfig['org']['catalog'] | undefined {
@@ -54,7 +54,7 @@ export interface Marts {
   schemas: string[];
 }
 
-// Engines whose tables are named database.table: the surface's schemas are their databases, with nothing above them (DAT-1720).
+// Engines whose tables are named database.table: the surface's schemas are their databases, with nothing above them.
 const TWO_PART_DIALECTS: ReadonlySet<string> = new Set(['mysql', 'mariadb', 'clickhouse']);
 
 /** Whether the default connection names its tables database.table (MySQL, MariaDB, ClickHouse): the answer surface's schemas are databases. */
@@ -80,7 +80,7 @@ export function marts(cfg: PromptConfig): Marts | undefined {
  * The scope check_data_availability and certification resolve names with:
  * getCatalogScope(orgId)'s, given `deploymentEnv` = usesDeploymentSettings(orgId).
  * Only the deployment's org takes its connection defaults from SNOWFLAKE_* env.
- * The conversation's default's own when promptCatalog is (DAT-1984): getCatalogScope(orgId, id)'s.
+ * The conversation's default's own when promptCatalog is: getCatalogScope(orgId, id)'s.
  */
 export function promptCatalogScope(cfg: PromptConfig, deploymentEnv: boolean): CatalogScope {
   const picked = cfg && pickedDefaultCatalog(cfg.org);

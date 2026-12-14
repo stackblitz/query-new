@@ -50,7 +50,7 @@ import { getRecertifyAfterDays, isRecertificationDue, recertificationDueAt } fro
 
 /**
  * What certification reads and revokes with: db, or the transaction of a
- * caller that changed widgets in it (the unbind, DAT-1914), which sees its own
+ * caller that changed widgets in it (the unbind), which sees its own
  * writes and commits the revocation with them.
  */
 type CertificationDb = Pick<Parameters<Parameters<typeof db.transaction>[0]>[0], 'select' | 'update' | 'execute'>;
@@ -80,7 +80,7 @@ export async function computeCertificationContentHash(dashboardId: string, orgId
 /**
  * Whether the dashboard as it stands is what `storedHash` certified, pinned to
  * `certified`'s version. A hash stored before the hash covered bound
- * connections (DAT-1681) left them out: it still holds when every widget's SQL
+ * connections left them out: it still holds when every widget's SQL
  * runs on the connection it ran on in that version, so moving a widget to
  * another connection drops it, but no certification of an unmoved widget is
  * lost. A widget the version stores no connection for, since bound to the one
@@ -192,7 +192,7 @@ export async function loadCertificationLapse(dashboardId: string, orgId: string)
 
   const filterDefs = (dashboard.filterDefinitions ?? []) as DashboardFilterDefinition[];
   const widgets = await db.select().from(dashboardWidgets).where(eq(dashboardWidgets.dashboardId, dashboardId));
-  // A review stored before the hash covered bound connections (DAT-1681) holds
+  // A review stored before the hash covered bound connections holds
   // each widget's hash without them: whether a widget it matches is unchanged
   // is told by the certified version, as in holdsCertifiedContent.
   const liveHashes: Record<string, string> = Object.fromEntries(widgets.map((w) => [w.id, widgetCertificationHash(w, filterDefs)]));
@@ -533,9 +533,9 @@ export async function buildCertificationPreAudit(
   // As a refresh picks it: the query's connection, else (a chart whose SQL is only its grains) the widget's. Without
   // the run's connections every widget runs on the Snowflake client: the default's.
   const connectionOf = (w: (typeof widgets)[number]) => (connections ? (widgetSqlSource({ ...w, connectionId: w.connectionId ?? null })?.connectionId ?? w.connectionId) : null);
-  // Each widget's tables are checked against the answer surface of the connection it runs on (DAT-1952).
+  // Each widget's tables are checked against the answer surface of the connection it runs on.
   const scopes = new Map(await Promise.all([...new Set(widgets.map(connectionOf))].map(async (id) => [id, await getCatalogScope(orgId, id)] as const)));
-  // Each widget's SQL is read in the dialect of the connection it runs on (DAT-1647). Without the run's
+  // Each widget's SQL is read in the dialect of the connection it runs on. Without the run's
   // connections it is Snowflake SQL, as before.
   const dialectOf = connections ? await savedSqlDialects(orgId, connections.list) : () => 'snowflake' as const;
 
@@ -546,8 +546,8 @@ export async function buildCertificationPreAudit(
     const dialect = dialectOf(connectionOf(w));
     const scope = scopes.get(connectionOf(w))!;
     const result = resultById.get(w.id);
-    // The query when there is one, plus each grain and the aggregate, as validation runs them (DAT-1652): a chart
-    // whose SQL is only its grains has tables and a range binding too (DAT-1766). An inline chart's aggregate
+    // The query when there is one, plus each grain and the aggregate, as validation runs them: a chart
+    // whose SQL is only its grains has tables and a range binding too. An inline chart's aggregate
     // isn't refreshed, so it isn't read.
     const chart = w.type === 'chart' && w.config ? (w.config as ChartConfig) : null;
     const grains = chart ? granularityQueries(chart) : [];

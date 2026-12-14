@@ -184,7 +184,7 @@ describe('resolveEmailSettings', () => {
   });
 });
 
-// DAT-1420: the deployment's sender is its own org's alone.
+// The deployment's sender is its own org's alone.
 describe("the deployment's sender, by org", () => {
   const OTHER_ORG = '00000000-0000-0000-0000-0000000000b2';
   const deploymentResend = () => {

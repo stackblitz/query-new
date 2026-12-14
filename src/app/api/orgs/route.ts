@@ -7,8 +7,8 @@ import { listMyOrgs } from '@/lib/orgs/switch';
 import { listMyInvites } from '@/lib/roles/org-members';
 import { SINGLE_ORG_ID } from '@/lib/db/schema';
 
-// The org switcher (DAT-1368): the orgs the user can act in, the one they act
-// in, and the open adds to other orgs they can accept (DAT-1300).
+// The org switcher: the orgs the user can act in, the one they act
+// in, and the open adds to other orgs they can accept.
 export async function GET() {
   // Every page's header asks; with one org there is nothing to show, so answer
   // before any auth or database work.
@@ -27,7 +27,7 @@ export async function GET() {
   return NextResponse.json({ orgs, activeOrgId, canSwitch: true, invites });
 }
 
-// Create an org (DAT-1370); the creator owns it and now acts in it. The name
+// Create an org; the creator owns it and now acts in it. The name
 // and slug rules live in src/lib/orgs/create.ts.
 const CreateSchema = z.strictObject({ name: z.string(), slug: z.string().optional() });
 

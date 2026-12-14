@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 
 /**
  * Duplicating from a card names each widget the copy left unbound from its
- * connection (DAT-1658) before opening the copy, rather than letting it fail
+ * connection before opening the copy, rather than letting it fail
  * at its next refresh.
  */
 

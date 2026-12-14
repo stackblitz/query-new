@@ -5,7 +5,7 @@ import { orgConfigDrafts } from '@/lib/db/schema';
 import type { DraftAnnotations, DraftFiles, DraftInputs, DraftKind, WarehouseMetadata } from './types';
 
 // Server-only: app.org_config_drafts. A draft is inserted 'running' and moves
-// once to 'ready' or 'failed'; the review UI (DAT-1252) marks a ready one 'applied'.
+// once to 'ready' or 'failed'; the review UI marks a ready one 'applied'.
 
 export type OrgConfigDraftRow = typeof orgConfigDrafts.$inferSelect;
 export type OrgConfigDraftSummary = Pick<OrgConfigDraftRow, 'id' | 'kind' | 'createdBy' | 'createdAt' | 'updatedAt' | 'status' | 'progress' | 'error'>;

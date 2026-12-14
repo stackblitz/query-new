@@ -97,7 +97,7 @@ describe('GET /api/papers/[id]/export', () => {
     expect(md).not.toContain('secret_margin');
   });
 
-  it('gives an account in no org the public view, as signed out (DAT-1873)', async () => {
+  it('gives an account in no org the public view, as signed out', async () => {
     h.user = { id: 'u3' };
     vi.mocked(resolveOrgId).mockRejectedValueOnce(new NoOrgError());
     const md = await exported();

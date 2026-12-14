@@ -7,7 +7,7 @@ import { hostPolicyForOrg } from '@/lib/orgs/platform';
 import { sendWithSmtp } from './transports';
 
 /**
- * DAT-1591: an SMTP host from org config, through real nodemailer. The host
+ * An SMTP host from org config, through real nodemailer. The host
  * is resolved and checked before nodemailer opens anything, and nodemailer
  * connects to the checked address, not to its own lookup of the name.
  */

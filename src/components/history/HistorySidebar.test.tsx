@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 /**
- * The history panel's status bars (DAT-1417): one per row by status, over the
+ * The history panel's status bars: one per row by status, over the
  * selection; the tooltip and screen-reader text; and the status polling's
  * cadence, pause while hidden, and merge. fetch is stubbed per URL.
  */

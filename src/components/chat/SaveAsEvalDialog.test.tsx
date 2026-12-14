@@ -104,7 +104,7 @@ describe('SaveAsEvalDialog', () => {
     expect((screen.getAllByLabelText('Include REVENUE')[0] as HTMLInputElement).checked).toBe(false);
   });
 
-  it('says the answer must query the warehouse with one connection, and a database with two or more (DAT-1955)', async () => {
+  it('says the answer must query the warehouse with one connection, and a database with two or more', async () => {
     await open();
     await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith('/api/connections'));
     await new Promise((r) => setTimeout(r, 0));
@@ -149,7 +149,7 @@ describe('SaveAsEvalDialog', () => {
     await waitFor(() => expect(review.hasAttribute('disabled')).toBe(false));
   });
 
-  it("checks a KPI's reference SQL in its connection's dialect, as the evals.yaml save does (DAT-1775)", async () => {
+  it("checks a KPI's reference SQL in its connection's dialect, as the evals.yaml save does", async () => {
     // One SELECT in Snowflake, where a backslash escapes the quote; a SELECT and a DELETE in PostgreSQL.
     const escaped = "SELECT 'x\\'; DELETE FROM t; --' AS N";
     const events = [

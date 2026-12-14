@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 /**
- * A connection's edit page (DAT-1665) over a fake API: the form under
+ * A connection's edit page over a fake API: the form under
  * Connection, kept mounted; Data's last refresh and Refresh, which lists the
  * tables by schema; Usage over 7 and 30 days; the Danger zone's dependents,
  * Disable and Delete (with its secrets).

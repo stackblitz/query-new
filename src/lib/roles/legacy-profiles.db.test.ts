@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 /**
  * scripts/merge-mixed-case-profiles.ts's DB half against a real, migrated
- * Postgres (DAT-1471): the live foreign keys to profiles match the schema's; a
+ * Postgres: the live foreign keys to profiles match the schema's; a
  * legacy profile with a lowercase twin is merged into it (memberships, read
  * markers and pins merged by their rules, owned rows moved, the legacy row deleted,
  * audited in the org); one without a twin is lowercased in place; a rerun is a

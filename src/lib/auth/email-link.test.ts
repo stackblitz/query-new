@@ -20,7 +20,7 @@ let members = new Set<string>();
 let invited = new Set<string>();
 vi.mock('@/lib/roles/org-members', () => ({ hasOrgOrOpenInvite: async (email: string) => members.has(email) || invited.has(email) }));
 let accounts = new Set<string>();
-// Accounts that have signed in: a profile an invite created alone isn't one (DAT-1477).
+// Accounts that have signed in: a profile an invite created alone isn't one.
 vi.mock('@/lib/db/ensure-profile', () => ({ hasSignedIn: async (email: string) => accounts.has(email) }));
 
 const {
@@ -124,13 +124,13 @@ describe('deliverSignInLink', () => {
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
-  it('multi-tenant, sign-up open: sends to any address (DAT-1371)', async () => {
+  it('multi-tenant, sign-up open: sends to any address', async () => {
     await deliverSignInLink('new@gmail.com', URL_, ['acme.com'], ORIGIN, 'anyone');
     await deliverSignInLink('not-an-address@localhost', URL_, ['acme.com'], ORIGIN, 'anyone');
     expect(sentTo()).toEqual(['new@gmail.com']);
   });
 
-  it('multi-tenant, sign-up closed: sends to the sign-in policy, members of another org and invitees only (DAT-1460)', async () => {
+  it('multi-tenant, sign-up closed: sends to the sign-in policy, members of another org and invitees only', async () => {
     members.add('old@gmail.com');
     invited.add('carol@gmail.com');
     // new@gmail.com stands for any address with at most a profile: in no org, with no open invite.
@@ -140,7 +140,7 @@ describe('deliverSignInLink', () => {
     expect(sentTo()).toEqual(['bob@acme.com', 'listed@gmail.com', 'old@gmail.com', 'carol@gmail.com']);
   });
 
-  it('multi-tenant, sign-up open: sends nothing to a new disposable address, but to its existing accounts, invitees and the sign-in policy (DAT-1473)', async () => {
+  it('multi-tenant, sign-up open: sends nothing to a new disposable address, but to its existing accounts, invitees and the sign-in policy', async () => {
     accounts.add('old@mailinator.com');
     invited.add('carol@mailinator.com');
     members.add('dave@mailinator.com');
@@ -150,14 +150,14 @@ describe('deliverSignInLink', () => {
     expect(sentTo()).toEqual(['old@mailinator.com', 'carol@mailinator.com', 'dave@mailinator.com', 'listed@yopmail.com', 'bob@mailinator.net']);
   });
 
-  it('multi-tenant, sign-up open: sends nothing to a disposable address in mailbox syntax (DAT-1473)', async () => {
+  it('multi-tenant, sign-up open: sends nothing to a disposable address in mailbox syntax', async () => {
     for (const email of ['<new@mailinator.com>', 'new@mailinator.com>', 'new@(x)mailinator.com']) {
       await deliverSignInLink(email, URL_, ['acme.com'], ORIGIN, 'anyone');
     }
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
-  it('multi-tenant, sign-up open: follows SIGN_UP_ALLOWED_DOMAINS / SIGN_UP_BLOCKED_DOMAINS (DAT-1473)', async () => {
+  it('multi-tenant, sign-up open: follows SIGN_UP_ALLOWED_DOMAINS / SIGN_UP_BLOCKED_DOMAINS', async () => {
     vi.stubEnv('SIGN_UP_ALLOWED_DOMAINS', 'mailinator.com');
     vi.stubEnv('SIGN_UP_BLOCKED_DOMAINS', 'burner.example');
     await deliverSignInLink('new@mailinator.com', URL_, ['acme.com'], ORIGIN, 'anyone');
@@ -166,7 +166,7 @@ describe('deliverSignInLink', () => {
     expect(sentTo()).toEqual(['new@mailinator.com']);
   });
 
-  it('multi-tenant, sign-up closed: an invitee on a disposable domain still gets a link (DAT-1473)', async () => {
+  it('multi-tenant, sign-up closed: an invitee on a disposable domain still gets a link', async () => {
     invited.add('carol@mailinator.com');
     await deliverSignInLink('carol@mailinator.com', URL_, ['acme.com'], ORIGIN, 'accounts');
     expect(sentTo()).toEqual(['carol@mailinator.com']);

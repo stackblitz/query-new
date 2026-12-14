@@ -8,7 +8,7 @@ vi.mock('#org-pack/connector-config', () => import('@/lib/org-config/__fixtures_
 vi.mock('@/lib/db/ensure-profile', () => ({
   ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })),
 }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -176,7 +176,7 @@ describe('PUT /api/admin/connectors/[name]', () => {
   });
 });
 
-describe('PUT /api/admin/connectors/[name]: hosts held in secrets (DAT-1602)', () => {
+describe('PUT /api/admin/connectors/[name]: hosts held in secrets', () => {
   it("refuses a database connection string whose host is internal, naming the field, and saves nothing", async () => {
     orgSecrets.set('secret:CUR', 'postgres://ro:pw@169.254.169.254:5432/cur');
     const res = await PUT(...put({ expectedVersion: 4, settings: { enabled: true, connectionStringRef: 'secret:CUR' } }, 'exampleDb'));

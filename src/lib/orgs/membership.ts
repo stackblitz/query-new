@@ -5,15 +5,15 @@ import { orgMemberships, profiles, SINGLE_ORG_ID, type ProfileRole } from '@/lib
 import { isAllowedSignInEmail, normalizeEmail } from '@/lib/auth/validation';
 import { isMultiTenant } from './platform';
 
-// Who belongs to which org (DAT-1300).
+// Who belongs to which org.
 //
 // The deployment's own org (SINGLE_ORG_ID) holds every profile its sign-in
 // policy admits, with the role on profiles.role: that is what every build
 // writes, older builds sharing the database included, so it stays the source
 // for that org. Single-tenant, that is every profile, since nobody else can
-// sign in. Multi-tenant, anyone with a verified email can hold an account
-// (DAT-1371), so the policy is checked explicitly (isDeploymentMemberEmail).
-// Any other org lists its people in org_memberships. DAT-1299 moves the
+// sign in. Multi-tenant, anyone with a verified email can hold an account,
+// so the policy is checked explicitly (isDeploymentMemberEmail).
+// Any other org lists its people in org_memberships. A later change moves the
 // deployment's org onto memberships too, once builds that only write
 // profiles.role are gone.
 
@@ -74,7 +74,7 @@ export async function isOrgMemberEmail(email: string, orgId: string): Promise<bo
 
 /**
  * {@link isDeploymentMember} as a condition on a profile's email and role
- * columns (DAT-1437), for queries that list or count the deployment's org.
+ * columns, for queries that list or count the deployment's org.
  * Single-tenant: always true. Multi-tenant it reads the policy once and passes
  * its domains and emails in as parameters. profiles.email is stored normalised
  * (normalizeEmail), so lower() is the only normalising it needs. Throws when

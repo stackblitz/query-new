@@ -150,7 +150,7 @@ describe('resolveKpiTruths', () => {
       ungraded: [{ name: 'arr', reason: 'no Snowflake connection to run reference SQL on' }],
     });
   });
-  it('marks a KPI whose reference query fails errored, with the reason, and still resolves the others (DAT-1726)', async () => {
+  it('marks a KPI whose reference query fails errored, with the reason, and still resolves the others', async () => {
     const seats: KpiExpectation = { name: 'seats', column: 'SEATS', referenceSql: { sql: 'SELECT seats FROM missing_table' } };
     runReferenceSql.mockImplementation(async (sql) => {
       if (sql === 'SELECT seats FROM missing_table') throw new Error("Object 'MISSING_TABLE' does not exist");
@@ -178,7 +178,7 @@ describe('everyKpiErrored', () => {
 });
 
 describe('ungradedKpiWarning / isErroredKpiWarning', () => {
-  it('reads back whether the warning is of an errored KPI, whatever its reason says (DAT-1772)', () => {
+  it('reads back whether the warning is of an errored KPI, whatever its reason says', () => {
     const errored = ungradedKpiWarning({ name: 'Seats', reason: 'SQL compilation error', errored: true });
     expect(errored).toBe('KPI Seats errored — SQL compilation error');
     expect(isErroredKpiWarning(errored)).toBe(true);

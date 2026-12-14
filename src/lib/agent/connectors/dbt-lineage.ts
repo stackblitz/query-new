@@ -4,7 +4,7 @@ import { executeGetModelLineage, getModelLineageSchema, modelLineageTools } from
 import { dbtConnector } from './dbt';
 import { unknownTool, type Connector } from './types';
 
-// get_model_lineage (DAT-979): the dbt connector's repo and credentials plus a
+// get_model_lineage: the dbt connector's repo and credentials plus a
 // manifest source (integrations.dbt.manifestArtifact or manifestPath). Its own
 // connector so the tool and its prompt text are gated on that source: with
 // none configured the tool doesn't exist for the run.

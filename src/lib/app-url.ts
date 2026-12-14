@@ -5,8 +5,8 @@
  * APP_URL first, the deployment's public URL (selfhost/.env, a Kubernetes
  * overlay). Then QN_DEFAULT_APP_URL: a base for links only, for a deployment
  * that doesn't set APP_URL because APP_URL also names an origin requests are
- * accepted from (src/lib/http/same-origin.ts), as a preview deployment does
- * (DAT-2154). Then localhost, which is only ever right on a dev machine: a
+ * accepted from (src/lib/http/same-origin.ts), as a preview deployment does.
+ * Then localhost, which is only ever right on a dev machine: a
  * deployed instance that emits a localhost link sends the reader nowhere, so
  * in production (NODE_ENV=production) that fallback is warned about once. The app names no
  * deployment's host of its own. Never has a trailing slash.

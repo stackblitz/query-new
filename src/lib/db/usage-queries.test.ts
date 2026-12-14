@@ -131,7 +131,7 @@ describe('eval exclusion', () => {
     expect(lastSql()).toMatch(/surface <> 'eval'/);
   });
 
-  // The call's own surface outlives its run, which the retention purge deletes (DAT-1583).
+  // The call's own surface outlives its run, which the retention purge deletes.
   it.each(spendQueries)('%s filters out eval calls by their own surface, then their run\'s', async (_name, run) => {
     nextRows = [{}];
     await run();
@@ -305,7 +305,7 @@ describe('getReliabilityStats', () => {
 });
 
 describe('getViewerSummary', () => {
-  // The org's whole page_views history used to be read for 30-day counts (DAT-1406).
+  // The org's whole page_views history used to be read for 30-day counts.
   it('bounds the scan by created_at to the longest window it counts', async () => {
     nextRows = [{}];
     await getViewerSummary(ORG);

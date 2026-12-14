@@ -5,12 +5,12 @@ import { NextRequest } from 'next/server';
  * GET /api/runs/[runId]/events re-checks access while it streams, not only
  * when it connects: it lives up to maxDuration (15 min), and its events carry
  * the run's prompt and results. Uses the real resolveOrgId, so a support
- * session (DAT-1433) ending is seen through supportSessionLive, as in
+ * session ending is seen through supportSessionLive, as in
  * production. The DB is mocked: each select resolves to the rows queued for
  * its selected columns; run events are handed out once each. So are the
  * access cache, org membership and the sign-in settings, which a disabled
  * account, an email the sign-in policy no longer admits, or an org admin's
- * impersonation that no longer holds is seen through (DAT-1492).
+ * impersonation that no longer holds is seen through.
  */
 
 const rows = new Map<string, () => unknown>();
@@ -57,7 +57,7 @@ vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: async () => currentUs
 const activeAccount = async (email: string) => ({ role: 'member', disabled: false, profileId: `p-${email.split('@')[0]}` });
 const access = vi.hoisted(() => ({
   getAccount: vi.fn(async (_email: string): Promise<{ role: string; disabled: boolean; profileId: string } | null> => null),
-  // Roles in the org, which an impersonation's target must not outrank (DAT-1927).
+  // Roles in the org, which an impersonation's target must not outrank.
   getOrgAccess: vi.fn(async (email: string, _orgId: string, _opts?: unknown) => ({ role: 'member', disabled: false, profileId: email })),
   isAdmin: vi.fn(async (_email: string, _orgId: string) => true),
   isOrgMemberEmail: vi.fn(async (_email: string, _orgId: string) => true),
@@ -65,7 +65,7 @@ const access = vi.hoisted(() => ({
 vi.mock('@/lib/admin', () => ({ getAccount: access.getAccount, getOrgAccess: access.getOrgAccess, isAdmin: access.isAdmin }));
 // isDeploymentMemberEmail: what multi-tenant resolveOrgId falls back to for a user with no active org.
 vi.mock('@/lib/orgs/membership', () => ({ isOrgMemberEmail: access.isOrgMemberEmail, isDeploymentMemberEmail: async () => false }));
-// Impersonation starts whose stop row exists: Exit or a switch in another tab (DAT-1799).
+// Impersonation starts whose stop row exists: Exit or a switch in another tab.
 const stoppedStarts = vi.hoisted(() => new Set<string>());
 vi.mock('@/lib/impersonation-stop', () => ({ impersonationStopped: async (token: { startId: string }) => stoppedStarts.has(token.startId) }));
 // The deployment's sign-in policy, which single-tenant streams recheck.
@@ -220,7 +220,7 @@ describe('GET /api/runs/[runId]/events access re-check', () => {
     expect(notify.unsubscribed).toBe(1);
   });
 
-  describe('a recheck the database never answers (DAT-1897)', () => {
+  describe('a recheck the database never answers', () => {
     beforeEach(() => {
       // withTimeout's timer too; installed afresh, since useFakeTimers keeps the fakes already installed.
       vi.useRealTimers();
@@ -272,7 +272,7 @@ describe('GET /api/runs/[runId]/events access re-check', () => {
   });
 });
 
-describe('GET /api/runs/[runId]/events: access that ends without resolveOrgId noticing (DAT-1492)', () => {
+describe('GET /api/runs/[runId]/events: access that ends without resolveOrgId noticing', () => {
   const SINGLE_ORG_ID = '00000000-0000-0000-0000-000000000001';
 
   beforeEach(() => {
@@ -373,7 +373,7 @@ describe('GET /api/runs/[runId]/events: access that ends without resolveOrgId no
       expect(notify.unsubscribed).toBe(1);
     });
 
-    it('closes the stream within the recheck interval once the admin exits in another tab (DAT-1799)', async () => {
+    it('closes the stream within the recheck interval once the admin exits in another tab', async () => {
       currentUser = impersonating();
       const s = await open();
       await s.read(1);
@@ -424,7 +424,7 @@ describe('GET /api/runs/[runId]/events: access that ends without resolveOrgId no
   });
 
   // The real revoked-tokens module, over the mocked DB: a select of tokenId is its sign-out lookup.
-  describe('signing out in another tab (DAT-1837)', () => {
+  describe('signing out in another tab', () => {
     const signedIn = (sid: string) => ({ id: 'p-member', email: 'member@acme.com', authSessionId: sid });
 
     it('closes the stream within the recheck interval once its session signs out', async () => {

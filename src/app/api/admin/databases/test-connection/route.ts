@@ -13,8 +13,8 @@ import { admitConnectionTest, endConnectionTest } from '@/lib/warehouse/test-lim
 import type { ConnectionTestResult } from '@/lib/warehouse/types';
 import { ConnectionTypeSchema, FormValuesSchema, readJson, refused, settingsFromForm, storedConnections, TypedSecretsSchema, zodIssues } from '../shared';
 
-// POST: Settings → Databases' "Test connection" on unsaved form values (W.10,
-// DAT-1560), the pattern of Settings → Warehouse's test (#631, #634): the
+// POST: Settings → Databases' "Test connection" on unsaved form values (W.10),
+// the pattern of Settings → Warehouse's test (#631, #634): the
 // engine's adapter runs its checks under the org's host policy, limited per
 // admin with that route (src/lib/warehouse/test-limits.ts). Secrets typed into
 // the form are used for this test only, in memory: never stored, logged or

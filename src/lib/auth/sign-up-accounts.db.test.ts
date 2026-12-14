@@ -8,8 +8,8 @@ vi.mock('@/lib/db/pg-notify', async (importOriginal) => ({
 
 /**
  * Which profiles open sign-up treats as existing accounts, against a real,
- * migrated Postgres (DAT-1477). A chat invite could create a profile for any
- * typed address (and did for every address before DAT-1459), so a profile
+ * migrated Postgres. A chat invite could create a profile for any
+ * typed address (and once did for every address), so a profile
  * that has never signed in is a new account: on a disposable domain it is
  * refused, and it counts against the sign-up rate limit. Signing in
  * (nextSessionToken at sign-in) makes it an existing account, and migration
@@ -71,7 +71,7 @@ describe.runIf(process.env.SIGN_UP_DB_TESTS === '1')('sign-up accounts against P
   });
 
   it('0093 backfills profiles with evidence of a sign-in, not one only an invite made', async () => {
-    const [org] = await db.insert(organizations).values({ slug: `dat-1477-${run}`, name: 'DAT-1477' }).returning({ id: organizations.id });
+    const [org] = await db.insert(organizations).values({ slug: `sign-up-accounts-${run}`, name: 'Sign-up accounts' }).returning({ id: organizations.id });
     orgIds.push(org.id);
     const [member, sessionOwner, admin, invitedOnly] = await Promise.all(
       ['member', 'session-owner', 'admin', 'invited-only'].map(async (who) => (await ensureProfile({ email: email(`backfill-${who}`) })).id),

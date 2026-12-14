@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { DECK_TITLE_MAX } from '@/lib/deck/validation';
 
 /**
- * POST /api/decks (DAT-1764): sourceSessionId is stored only when it is the
+ * POST /api/decks: sourceSessionId is stored only when it is the
  * uuid of a session in the caller's org they may read. Anything else is a 400
  * before the transaction: a non-uuid would otherwise fail the uuid cast as a
  * raw Postgres 500. The org scoping itself is checked against Postgres in
@@ -98,7 +98,7 @@ describe('POST /api/decks sourceSessionId', () => {
 });
 
 /**
- * POST /api/decks (DAT-1806): the body must be a JSON object and a given title
+ * POST /api/decks: the body must be a JSON object and a given title
  * a non-empty string. A JSON null body threw in the destructuring and a null
  * title failed decks.title NOT NULL, both as 500s; a non-string title was
  * stored as whatever text the driver made of it.
@@ -136,7 +136,7 @@ describe('POST /api/decks body', () => {
     },
   );
 
-  // DAT-1830: decks.title and sessions.title had no limit.
+  // decks.title and sessions.title had no limit.
   it('refuses a title over DECK_TITLE_MAX with a 400 before any query', async () => {
     const res = await post({ title: 'x'.repeat(DECK_TITLE_MAX + 1), sourceSessionId: SOURCE_ID });
     expect(res.status).toBe(400);

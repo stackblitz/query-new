@@ -7,7 +7,7 @@ vi.mock('@/lib/db/ensure-profile', () => ({ ensureProfile: async ({ email }: { e
 const isAdmin = vi.hoisted(() => vi.fn(async (email: string, _orgId: string) => email === 'admin@example.com'));
 vi.mock('@/lib/admin', () => ({ isAdmin }));
 
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -36,7 +36,7 @@ describe('requireAdmin', () => {
     expect(isAdmin).toHaveBeenCalledWith('admin@example.com', SINGLE_ORG_ID);
   });
 
-  it("is 401 for a copy of a signed-out admin's cookie, and when the sign-out can't be checked (DAT-1871)", async () => {
+  it("is 401 for a copy of a signed-out admin's cookie, and when the sign-out can't be checked", async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.mocked(sessionSignedOut).mockRejectedValueOnce(new Error('connect ECONNREFUSED'));
     auth.mockResolvedValueOnce({ user: { email: 'admin@example.com' }, authSessionId: 'sid-1' });

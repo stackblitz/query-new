@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-// The docs/ pages org admins may read in the app (DAT-1523): the repo is
+// The docs/ pages org admins may read in the app: the repo is
 // internal, so a link to it is a 404 for a customer. Only these are served,
 // by slug, so no request names a path. A page added here must hold nothing
 // deployment-specific (internal hosts, ops runbooks, secrets) and be traced into

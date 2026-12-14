@@ -19,7 +19,7 @@ you aren't already) and approve, and the connector then acts as you.
 Each person connects with their own account. Don't share a connector that was
 set up with a personal token in an `Authorization` header: every call through it
 runs as the token's owner, with their connections, memory and history, and is
-audited as them (DAT-2160).
+audited as them.
 
 How it works: `/mcp`'s 401 names its protected resource metadata (RFC 9728),
 which names query.new as the authorization server (RFC 8414). The client

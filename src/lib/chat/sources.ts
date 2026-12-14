@@ -1,8 +1,8 @@
 import type { OrgConnectionInfo } from '@/hooks/useOrgConnections';
 
-// The composer's Sources (DAT-1956): the databases a conversation's runs may
+// The composer's Sources: the databases a conversation's runs may
 // use, picked per session and sent as /api/chat's `connectionIds` with every
-// message (DAT-1667). None picked is "Auto": every enabled connection.
+// message. None picked is "Auto": every enabled connection.
 
 /** The picker shows only for an org with two or more enabled connections. */
 export function sourcesPickable(connections: OrgConnectionInfo[] | null): connections is OrgConnectionInfo[] {

@@ -33,7 +33,7 @@ import { postgresForm } from '../forms/postgres';
 import { postgresSetupGuide } from '../guides/postgres';
 
 // PostgreSQL, and everything that speaks it: Supabase, Neon, RDS, Aurora,
-// Cloud SQL, AlloyDB (DAT-1566, W.14). The layers below were verified on
+// Cloud SQL, AlloyDB (W.14). The layers below were verified on
 // PGlite (Postgres 18.7) through the real pg driver:
 // 1. grants are the boundary (setupGuide, and test() checks them);
 // 2. every call runs inside BEGIN READ ONLY with SET LOCAL statement_timeout,
@@ -42,7 +42,7 @@ import { postgresSetupGuide } from '../guides/postgres';
 //    server itself refuses a second statement (42601);
 // 4. the Postgres read-only guard runs before anything reaches the server.
 //
-// Redshift (DAT-1275) and MotherDuck (DAT-1568) speak the same wire protocol:
+// Redshift and MotherDuck speak the same wire protocol:
 // the pieces marked "Shared" are exported for their adapters.
 
 // ---------------------------------------------------------------------------
@@ -79,7 +79,7 @@ export const defaultPgClientFactory: PgClientFactory = (config) => new pg.Client
  * pg user in the process shares). The password is explicit even when empty,
  * so pg never sends this server's PGPASSWORD or ~/.pgpass to the configured host.
  * The user and database are required for the same reason: pg would fill an
- * empty one from PGUSER / PGDATABASE or the OS user (DAT-1624).
+ * empty one from PGUSER / PGDATABASE or the OS user.
  */
 export function pgClientConfig(params: PgConnectionParams): pg.ClientConfig {
   if (!params.user) throw new Error('No user: the connection settings name none.');
@@ -367,7 +367,7 @@ function shownStatementTimeout(result: pg.QueryResult | undefined): number | nul
 
 /**
  * The session's statement_timeout before any call sets its own: what the
- * role, the database or the server has, so the customer's (DAT-1675). In ms, 0
+ * role, the database or the server has, so the customer's. In ms, 0
  * for none; null when it can't be read.
  */
 export async function readStatementTimeout(client: pg.Client): Promise<number | null> {

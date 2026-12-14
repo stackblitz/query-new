@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 /**
- * update/remove_dashboard_widget against a real, migrated Postgres (DAT-2001): they reach a widget through the
+ * update/remove_dashboard_widget against a real, migrated Postgres: they reach a widget through the
  * run's dashboard, in the run's org. dashboard_widgets has no org_id, so a widget id of another org's dashboard
  * changes nothing, even when the call names that dashboard. Runs only with DASHBOARD_WIDGET_DB_TESTS=1 and
  * DATABASE_URL.

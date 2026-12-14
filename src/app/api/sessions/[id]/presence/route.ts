@@ -19,7 +19,7 @@ function clientIdOf(request: NextRequest): string | null {
 
 /**
  * POST /api/sessions/[id]/presence?clientId= — heartbeat from a tab showing the
- * session (DAT-981), every 15s while it is visible. Returns who else is viewing
+ * session, every 15s while it is visible. Returns who else is viewing
  * it. Access is checked like the session stream's, so only people who may see
  * the session appear in it or learn who does.
  */

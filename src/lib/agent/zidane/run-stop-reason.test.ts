@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * The running run's checkpoint (runStopReason, polled every 2s): a run whose
  * row is gone, because its conversation was deleted and cascaded it away, stops
- * like a cancelled one (DAT-1461). The DB is mocked: the select resolves to the
+ * like a cancelled one. The DB is mocked: the select resolves to the
  * queued rows. Against Postgres: src/lib/sessions/session-delete-runs.db.test.ts.
  */
 

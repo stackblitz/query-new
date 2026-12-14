@@ -237,8 +237,8 @@ async function syncSecrets(orgId: string, demo: DemoPack, env: Record<string, st
       await setOrgSecret(orgId, name, value, PACK_ACTOR);
     } catch (err) {
       if (err instanceof OrgSecretExistsError) {
-        // Until DAT-1541 step 2, a name another org holds can't be used.
-        console.error(`[demo-orgs] ${demo.label}: the org secret ${name} can't be saved: another org already uses that name (DAT-1541). Rename it in demo.yaml and org.yaml.`);
+        // Until step 2 of per-org secret names, a name another org holds can't be used.
+        console.error(`[demo-orgs] ${demo.label}: the org secret ${name} can't be saved: another org already uses that name. Rename it in demo.yaml and org.yaml.`);
         results[name] = 'unavailable';
         continue;
       }

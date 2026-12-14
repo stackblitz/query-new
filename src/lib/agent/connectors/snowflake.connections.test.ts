@@ -15,11 +15,11 @@ import { scopingConnector } from './scoping';
 import { snowflakeConnector } from './snowflake';
 import type { ConnectorContext } from './types';
 
-// The run's signal (DAT-1645): run_sql passes it to every engine's adapter, and so do list_tables and describe_table (DAT-1676).
+// The run's signal: run_sql passes it to every engine's adapter, and so do list_tables and describe_table.
 const RUN_SIGNAL = new AbortController().signal;
 const METADATA = { timeoutMs: QUERY_DEADLINES_MS.metadata, signal: RUN_SIGNAL };
 
-// The tableAccess policy (DAT-2132) per connection, without org config or a DB; null (no rules) unless a test sets one.
+// The tableAccess policy per connection, without org config or a DB; null (no rules) unless a test sets one.
 const access = vi.hoisted(() => ({ policies: {} as Record<string, unknown>, calls: [] as { userId: string | null; connectionId: string | null }[], error: null as Error | null }));
 vi.mock('@/lib/warehouse/table-access', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/warehouse/table-access')>()),
@@ -156,7 +156,7 @@ describe('the SQL tools across connections', () => {
     ]);
   });
 
-  it("says which connection's Snowflake listing was cut at SHOW's row cap, alone or across connections (DAT-1938)", async () => {
+  it("says which connection's Snowflake listing was cut at SHOW's row cap, alone or across connections", async () => {
     const { sf, run } = setup(two, { app_db: postgres(), public: postgres() });
     const cut = { tables: [], cut: ['SHOW OBJECTS IN DATABASE returned 10,000 objects.'] };
     vi.mocked(sf.listTablesChecked).mockResolvedValueOnce(cut);
@@ -188,7 +188,7 @@ describe('the SQL tools across connections', () => {
     expect(await run('describe_table', { connection: 'app_db', table: 'nope' })).toEqual({ type: 'error', error: 'Table "nope" not found. Qualify it as <schema>.<name>, or use list_tables to find it.' });
   });
 
-  it("leaves the tables tableAccess refuses the run's user out of list_tables, and refuses describe_table before DESCRIBE or COUNT(*) (DAT-2132)", async () => {
+  it("leaves the tables tableAccess refuses the run's user out of list_tables, and refuses describe_table before DESCRIBE or COUNT(*)", async () => {
     const pg = postgres();
     const { sf, ctx, run } = setup(two, { app_db: pg, public: new Error('unused') });
     Object.assign(ctx, { orgId: 'org-1', userId: 'u-1', connectionId: 'finance' });
@@ -226,7 +226,7 @@ describe('the SQL tools across connections', () => {
     }
   });
 
-  it("resolves a bare name in describe_table among the tables tableAccess lets the run's user read only (DAT-2132)", async () => {
+  it("resolves a bare name in describe_table among the tables tableAccess lets the run's user read only", async () => {
     const pg = postgres();
     const { ctx, run } = setup(two, { app_db: pg });
     Object.assign(ctx, { orgId: 'org-1', userId: 'u-1' });
@@ -252,7 +252,7 @@ describe('the SQL tools across connections', () => {
     }
   });
 
-  it('refuses describe_table by the table the adapter read, not only by the name as written (DAT-2132)', async () => {
+  it('refuses describe_table by the table the adapter read, not only by the name as written', async () => {
     const pg = postgres();
     // As the Postgres adapter does: the catalog is dropped, the table read is in the connection's database.
     pg.describeTable.mockImplementation(async (table) => ({ table: { schema: table.schema, name: table.name }, kind: 'TABLE' as const, description: 'One row per user', columns: [{ name: 'ssn', type: 'text', nullable: true }] }));
@@ -278,7 +278,7 @@ describe('the SQL tools across connections', () => {
     }
   });
 
-  it("refuses list_tables and describe_table when the stored tableAccess section doesn't validate (DAT-2132)", async () => {
+  it("refuses list_tables and describe_table when the stored tableAccess section doesn't validate", async () => {
     const { TableAccessRefusedError } = await import('@/lib/warehouse/table-access');
     const pg = postgres();
     const { ctx, run } = setup(two, { app_db: pg, public: pg });
@@ -304,7 +304,7 @@ describe('the SQL tools across connections', () => {
     });
   });
 
-  it("never hands a connect failure's host, port or login to the agent: every SQL tool gets the connection's name, and the code is logged (DAT-1780)", async () => {
+  it("never hands a connect failure's host, port or login to the agent: every SQL tool gets the connection's name, and the code is logged", async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const login = Object.assign(new Error('password authentication failed for user "svc_reader" on db-zz.internal:5432'), { code: '28P01' });
     const { run } = setup(two, { app_db: login, public: Object.assign(new Error('connect ECONNREFUSED 10.0.0.7:443'), { code: 'ECONNREFUSED' }) });
@@ -322,7 +322,7 @@ describe('the SQL tools across connections', () => {
     logged.mockRestore();
   });
 
-  it("never hands a listing failure's host or login to the agent: list_tables across connections names the one that failed in plain words, and logs the code (DAT-1789)", async () => {
+  it("never hands a listing failure's host or login to the agent: list_tables across connections names the one that failed in plain words, and logs the code", async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const pg = postgres();
     pg.listTables.mockRejectedValueOnce(Object.assign(new Error('Connection terminated: db-zz.internal:5432 closed the session of "svc_reader"'), { code: 'ECONNRESET' }));
@@ -346,7 +346,7 @@ describe('the SQL tools across connections', () => {
     logged.mockRestore();
   });
 
-  it('hands a listing too large to the agent in our words across connections, naming the connection (DAT-1826)', async () => {
+  it('hands a listing too large to the agent in our words across connections, naming the connection', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const pg = postgres();
     const tooLarge = new ListingTooLargeError("More than 10,000 tables in main.marts: an incomplete list isn't returned. Configure fewer schemas.");
@@ -373,7 +373,7 @@ describe('the SQL tools across connections', () => {
   });
 });
 
-// DAT-1826: a call that connected and then failed. The driver's text can name the host, the account or the user,
+// A call that connected and then failed. The driver's text can name the host, the account or the user,
 // and the result reaches the run's events: only the SQL's own error is shown, redacted; our own words pass as they are.
 describe('the SQL tools when a connected call fails', () => {
   // As the Postgres adapter's wrapQueryError throws them: our message, the driver's error as the cause.
@@ -496,7 +496,7 @@ describe('the SQL tools when a connected call fails', () => {
   });
 });
 
-// A conversation limited to the connections picked in the composer (DAT-1667): the run's list holds only those.
+// A conversation limited to the connections picked in the composer: the run's list holds only those.
 describe('the SQL tools in a conversation limited to picked connections', () => {
   const appDb = conn('app_db', 'postgres');
   const pub = conn('public', 'bigquery');
@@ -552,7 +552,7 @@ describe('the SQL tools in a conversation limited to picked connections', () => 
   });
 });
 
-// semantic.yaml's retired tables in discovery (DAT-1994): list_tables and describe_table mark one with its replacement,
+// semantic.yaml's retired tables in discovery: list_tables and describe_table mark one with its replacement,
 // on the connection the entry names only; an unnamed entry everywhere, as the dashboard check reads it.
 describe('retired tables in list_tables and describe_table', () => {
   const both = [conn('app_db', 'postgres', true), conn('replica', 'postgres')];

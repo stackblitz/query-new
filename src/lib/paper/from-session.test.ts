@@ -14,7 +14,7 @@ const h = vi.hoisted(() => ({
   /** The charts and story blocks a fork copied, and the query that counted them. */
   copied: 0,
   copiedQuery: null as SQL | null,
-  /** The first message's drill-down source (DAT-1917), and the charts it seeded. */
+  /** The first message's drill-down source, and the charts it seeded. */
   seedSource: null as unknown,
   seedCharts: [] as { id: string; messageId: string; type: string; title: string; query: string | null; queryParams?: { limit?: number } | null; rows?: number | null }[],
   seedChartsQuery: null as SQL | null,
@@ -255,7 +255,7 @@ describe('createPaperFromSession', () => {
     expect(await createPaperFromSession(input)).toMatchObject({ warnings: ['2 replies from collaborators went in without their charts and story blocks, which are theirs to publish.'] });
   });
 
-  // DAT-1903: no run of the fork made them, so they were dropped unsaid.
+  // No run of the fork made them, so they were dropped unsaid.
   it('warns that the charts and story blocks a fork copied were left out, counting them', async () => {
     h.forkedFrom = 'source-session';
     h.copied = 1;
@@ -383,7 +383,7 @@ describe('createPaperFromSession', () => {
     expect(res.warnings).toEqual(['"Revenue" was not inserted: Too big.', 'Part of the text was not inserted: Odd text.']);
   });
 
-  describe('a drill-down from a dashboard chart (DAT-1917)', () => {
+  describe('a drill-down from a dashboard chart', () => {
     const source = { dashboard_id: 'dash-1', dashboard_title: 'Revenue [FY]', widget_id: 'w1', widget_title: 'MRR *by* plan' };
     const seedChart = { id: 'seed-a', messageId: 's0', type: 'chart', title: 'MRR by plan', query: 'select mrr', queryParams: null, rows: 12 };
     const asGiven = { id: 'seed-a', messageId: 's0', type: 'chart', title: 'MRR by plan', query: 'select mrr', queryParams: null };
@@ -471,7 +471,7 @@ describe('createPaperFromSession', () => {
     });
   });
 
-  // DAT-1962: long chats made huge papers; pick the questions, and query drafts the text.
+  // Long chats made huge papers; pick the questions, and query drafts the text.
   describe('picking questions', () => {
     beforeEach(() => {
       h.messages = [

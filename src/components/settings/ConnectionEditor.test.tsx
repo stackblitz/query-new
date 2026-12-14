@@ -10,7 +10,7 @@ import { CONNECTION_TYPES } from '@/lib/warehouse/settings';
  * fields come from its form definition; a typed secret reaches only the test
  * and save bodies' `secrets`, never `values`, the DOM or a toast; Save waits
  * for a passing test unless the admin saves without one. Below `sm` the add
- * flow is a stepper (DAT-1664).
+ * flow is a stepper.
  */
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
@@ -119,7 +119,7 @@ describe('ConnectionEditor', () => {
     await screen.findByLabelText('Host');
   });
 
-  it('finds an engine by what runs on it: Supabase → PostgreSQL, PlanetScale → MySQL (DAT-1665)', async () => {
+  it('finds an engine by what runs on it: Supabase → PostgreSQL, PlanetScale → MySQL', async () => {
     render(<ConnectionEditor />);
     const search = await screen.findByRole('searchbox', { name: 'Search engines' });
     fireEvent.change(search, { target: { value: 'planetscale' } });
@@ -161,7 +161,7 @@ describe('ConnectionEditor', () => {
     expect(JSON.stringify(toast.success.mock.calls)).not.toContain(VALUE);
   });
 
-  it("asks for the first database's description when it has none, and sends it with the add (DAT-1665)", async () => {
+  it("asks for the first database's description when it has none, and sends it with the add", async () => {
     listed = { ...listed, connections: [{ id: 'finance', label: 'Finance' }] };
     render(<ConnectionEditor initialType="postgres" />);
     await screen.findByRole('button', { name: /Test connection/ });
@@ -271,7 +271,7 @@ describe('ConnectionEditor', () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it('drafts a saved connection\'s description from its schema into the field, saved only with the form (DAT-1663)', async () => {
+  it('drafts a saved connection\'s description from its schema into the field, saved only with the form', async () => {
     render(<ConnectionEditor connectionId="app_db" />);
     await screen.findByDisplayValue('App tables.');
     fireEvent.click(screen.getByRole('button', { name: 'Draft from schema' }));
@@ -312,7 +312,7 @@ describe('ConnectionEditor', () => {
     expect(screen.queryByRole('button', { name: 'Draft from schema' })).toBeNull();
   });
 
-  it('adds a database with its health check off (DAT-1751)', async () => {
+  it('adds a database with its health check off', async () => {
     render(<ConnectionEditor initialType="postgres" />);
     await screen.findByRole('button', { name: /Test connection/ });
     await fillPostgres();
@@ -393,7 +393,7 @@ describe('ConnectionEditor', () => {
     expect(input('id').disabled).toBe(true);
   });
 
-  it('saves another engine as the first database (DAT-1687)', async () => {
+  it('saves another engine as the first database', async () => {
     listed = { ...listed, connections: [] };
     render(<ConnectionEditor initialType="postgres" />);
     await screen.findByRole('button', { name: /Test connection/ });
@@ -414,7 +414,7 @@ describe('ConnectionEditor', () => {
     await screen.findByText('Signed in as reader.');
     expect((screen.getByRole('button', { name: 'Add database' }) as HTMLButtonElement).disabled).toBe(true);
   });
-  describe('pasting a connection string (DAT-1635)', () => {
+  describe('pasting a connection string', () => {
     const PASTE = 'Paste a connection string, URL or key file';
     const box = () => screen.getByLabelText(PASTE) as HTMLTextAreaElement;
     const paste = (text: string) => {
@@ -508,7 +508,7 @@ describe('ConnectionEditor', () => {
   });
 });
 
-describe('ConnectionEditor: the setup guide (DAT-1662)', () => {
+describe('ConnectionEditor: the setup guide', () => {
   it.each(CONNECTION_TYPES)("shows %s's guide from its adapter's guide function, beside the fields", async (type) => {
     render(<ConnectionEditor initialType={type} />);
     await screen.findByRole('button', { name: /Test connection/ });
@@ -555,7 +555,7 @@ describe('ConnectionEditor: the setup guide (DAT-1662)', () => {
     expect(guideSql()).toContain('CREATE ROLE "qn_reader" LOGIN PASSWORD \'...\';');
   });
 
-  it('names what a paste read in the SQL, beside the paste box, never its password (DAT-1635)', async () => {
+  it('names what a paste read in the SQL, beside the paste box, never its password', async () => {
     render(<ConnectionEditor initialType="postgres" />);
     await screen.findByRole('button', { name: /Test connection/ });
     const box = screen.getByLabelText('Paste a connection string, URL or key file') as HTMLTextAreaElement;
@@ -579,7 +579,7 @@ describe('ConnectionEditor: the setup guide (DAT-1662)', () => {
   });
 });
 
-describe('ConnectionEditor below sm: a stepper (DAT-1664)', () => {
+describe('ConnectionEditor below sm: a stepper', () => {
   beforeEach(() => {
     narrow = true;
   });
@@ -692,7 +692,7 @@ describe('ConnectionEditor below sm: a stepper (DAT-1664)', () => {
     expect(button('Next').disabled).toBe(true);
   });
 
-  it('fills Connect from a paste, and leads on once the rest is typed (DAT-1635)', async () => {
+  it('fills Connect from a paste, and leads on once the rest is typed', async () => {
     render(<ConnectionEditor initialType="postgres" />);
     await screen.findByLabelText('Host');
     fireEvent.change(input(PASTE), { target: { value: `postgres://reader:${encodeURIComponent(VALUE)}@db.example.com/app` } });

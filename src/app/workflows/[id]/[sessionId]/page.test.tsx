@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 
 /**
- * Workflow chat has no Sources picker (DAT-1956): a saved workflow's runs keep
+ * Workflow chat has no Sources picker: a saved workflow's runs keep
  * every connection (zidane/run.ts, run.picked-connections.test.ts), so picks
  * shown there would do nothing. ChatPanel is stubbed to capture its props.
  */

@@ -16,7 +16,7 @@ import {
   type EncryptedSecret,
 } from './secret-crypto';
 
-// Server-only: each org's data key for the org secrets store (DAT-1290),
+// Server-only: each org's data key for the org secrets store,
 // envelope encryption. A random AES-256 key per org, stored in org_data_keys
 // wrapped by the master key (master-key.ts); secrets are encrypted with it as
 // key version 2 (secret-crypto.ts). Every query here runs in runWithOrg of the
@@ -209,7 +209,7 @@ export async function rotateOrgDataKey(orgId: string): Promise<{ dataKeyId: stri
 }
 
 /**
- * Crypto-shreds the org's secrets (org deletion, DAT-1303): deletes its data
+ * Crypto-shreds the org's secrets (org deletion): deletes its data
  * key, so its v2 secrets can never be decrypted again, and deletes its
  * remaining v1 secrets outright, since those are under the deployment-wide key
  * and destroying the org's key would not touch them. The unreadable v2 rows

@@ -24,6 +24,6 @@ export const motherDuckForm = defineConnectionForm({
     },
     { key: 'auth.secretRef', label: 'Access token', kind: 'secret', help: 'The MotherDuck access token, stored as an org secret.' },
   ],
-  // No paste covered yet (DAT-1635 lists none for MotherDuck).
+  // No paste covered yet (none is known for MotherDuck).
   parse: () => null,
 });

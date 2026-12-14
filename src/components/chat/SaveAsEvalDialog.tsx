@@ -24,7 +24,7 @@ import {
 import { saveCompanyFirst } from '@/lib/org-config/first-version';
 import type { SqlDialect } from '@/lib/warehouse/types';
 
-// "Save as eval" on an answer in chat (DAT-1521, admins only): the answer as a
+// "Save as eval" on an answer in chat (admins only): the answer as a
 // draft evals.yaml case, its YAML editable and checked live against the
 // stored file, then saved through the Config files review like any edit of
 // evals.yaml. Loaded on demand: it brings the case schema and its SQL parser.
@@ -37,7 +37,7 @@ interface Loaded {
   file: { version: number; content: string };
   packManaged: boolean;
   maxChars: number;
-  /** The dialect of each org connection, by id: what the save checks a KPI's referenceSql in (DAT-1775). */
+  /** The dialect of each org connection, by id: what the save checks a KPI's referenceSql in. */
   connectionDialects: Record<string, SqlDialect>;
 }
 
@@ -111,7 +111,7 @@ export function SaveAsEvalDialog({ messageId, onClose }: SaveAsEvalDialogProps) 
 
 function DraftEditor({ loaded, onClose }: { loaded: Loaded; onClose: () => void }) {
   const { draft, packManaged, maxChars, connectionDialects } = loaded;
-  // run_sql may query any of two or more: "the warehouse" names none of them (DAT-1955).
+  // run_sql may query any of two or more: "the warehouse" names none of them.
   const connections = useOrgConnections();
   const severalConnections = (connections?.length ?? 0) >= 2;
   const [file, setFile] = useState(loaded.file);

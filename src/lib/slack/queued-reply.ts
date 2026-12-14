@@ -53,7 +53,7 @@ export async function postQueuedSlackReply(
     const [run] = await db
       .select({ messageId: runs.messageId, sessionId: runs.sessionId, status: runs.status })
       .from(runs)
-      // A suspended or deleted org's Slack hears nothing more from it (DAT-1439).
+      // A suspended or deleted org's Slack hears nothing more from it.
       .where(and(eq(runs.id, runId), eq(runs.orgId, orgId), orgActiveCondition(runs.orgId)));
     // Stopped from the web: Stop means stop, as for steers.
     if (!run?.messageId || run.status === 'cancelled') return;

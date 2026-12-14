@@ -4,7 +4,7 @@ import type { LoginProvider } from "@/lib/auth/providers"
 import { isMultiTenant, isSignUpOpen } from "@/lib/orgs/platform"
 
 /**
- * Open sign-up (DAT-1371). Multi-tenant with SIGN_UP=open only (isSignUpOpen): anyone may
+ * Open sign-up. Multi-tenant with SIGN_UP=open only (isSignUpOpen): anyone may
  * create an account with an email their sign-in method proves is theirs. The
  * email is the identity: one profile per normalised address
  * (src/lib/db/ensure-profile.ts), so every method that proves the same address
@@ -23,7 +23,7 @@ type Env = Record<string, string | undefined>
  * Who signing in admits beyond the sign-in policy (allowed domains and emails):
  * - "policy": nobody (single-org);
  * - "accounts": members of another org, and people one has an open
- *   invitation for (multi-tenant, sign-up closed: DAT-1460), not every account;
+ *   invitation for (multi-tenant, sign-up closed), not every account;
  * - "anyone": open sign-up (isSignUpOpen).
  */
 export type Admission = "policy" | "accounts" | "anyone"

@@ -1,20 +1,20 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * DAT-1489 against a real, migrated Postgres: a platform support session that
+ * Against a real, migrated Postgres: a platform support session that
  * stops server-side mid-session (its org suspended, its target removed or their
- * account deleted or disabled, DAT-1821) refuses
+ * account deleted or disabled) refuses
  * every later request under its still-good cookie, as one ended by an owner
- * does (DAT-1482), instead of running it as the platform admin in their own
+ * does, instead of running it as the platform admin in their own
  * org. A refused mutation writes no support.request row (only requests that run
  * are recorded), and /api/admin/status says why it stopped until the admin
  * leaves. It stays stopped when the org is reactivated or the member re-added
- * within its hour, and its org's owners no longer list it (DAT-1550). Only auth, the request's cookies and headers and the role bootstrap
+ * within its hour, and its org's owners no longer list it. Only auth, the request's cookies and headers and the role bootstrap
  * are faked, so this runs only with SUPPORT_DB_TESTS=1 and DATABASE_URL.
  */
 
 let sessionEmail = '';
-// The admin's sign-in (DAT-1837), which their support session is bound to (DAT-1895).
+// The admin's sign-in, which their support session is bound to.
 const SID = 'sid-1';
 let sessionSid = SID;
 const jar = new Map<string, string>();
@@ -207,7 +207,7 @@ describe.runIf(process.env.SUPPORT_DB_TESTS === '1')('a platform support session
     expect(await listed(s.target)).toEqual([]);
   });
 
-  it('stays stopped as the org suspends it when the target has also deleted their account (DAT-1489)', async () => {
+  it('stays stopped as the org suspends it when the target has also deleted their account', async () => {
     const s = await liveSession('deleted-suspended');
     await deleteOwnAccount({ profileId: s.targetId, email: s.targetEmail, confirmEmail: s.targetEmail });
     expect(await setOrgStatus(s.target, 'suspended', OPS, null)).toBe('changed');
@@ -217,7 +217,7 @@ describe.runIf(process.env.SUPPORT_DB_TESTS === '1')('a platform support session
     expect(await (await status()).json()).toMatchObject({ impersonating: s.targetEmail, support: { orgId: s.target, stopped: { why: 'org-suspended' } } });
   });
 
-  it('stays stopped when the removed target then deletes their account, leaving no deletion row in the org (DAT-1489)', async () => {
+  it('stays stopped when the removed target then deletes their account, leaving no deletion row in the org', async () => {
     const s = await liveSession('removed-deleted');
     const ownerEmail = `owner-removed-deleted-${run}@acme.test`;
     const owner = await member(s.target, ownerEmail, 'owner');
@@ -268,7 +268,7 @@ describe.runIf(process.env.SUPPORT_DB_TESTS === '1')('a platform support session
     expect(await listed(s.target)).toEqual([s.sessionId]);
   });
 
-  it('stays stopped when a member removed from the whole deployment is re-added to the org within the hour (DAT-1555)', async () => {
+  it('stays stopped when a member removed from the whole deployment is re-added to the org within the hour', async () => {
     const s = await liveSession('deployment-removed');
     const [deploymentOwner, successor] = await db
       .insert(profiles)
@@ -286,7 +286,7 @@ describe.runIf(process.env.SUPPORT_DB_TESTS === '1')('a platform support session
     expect(await listed(s.target)).toEqual([]);
   });
 
-  it('stays stopped when the suspended org is reactivated within the hour, and its owners no longer list it (DAT-1550)', async () => {
+  it('stays stopped when the suspended org is reactivated within the hour, and its owners no longer list it', async () => {
     const s = await liveSession('reactivated');
     expect(await listed(s.target)).toEqual([s.sessionId]);
 
@@ -298,7 +298,7 @@ describe.runIf(process.env.SUPPORT_DB_TESTS === '1')('a platform support session
     expect(await listed(s.target)).toEqual([]);
   });
 
-  it('stays stopped when the removed member is added back within the hour, and owners list it neither removed nor re-added (DAT-1550)', async () => {
+  it('stays stopped when the removed member is added back within the hour, and owners list it neither removed nor re-added', async () => {
     const s = await liveSession('readded');
     const ownerEmail = `owner-readded-${run}@acme.test`;
     const owner = await member(s.target, ownerEmail, 'owner');
@@ -314,7 +314,7 @@ describe.runIf(process.env.SUPPORT_DB_TESTS === '1')('a platform support session
     expect(await listed(s.target)).toEqual([]);
   });
 
-  it('refuses every request once the target is disabled mid-session, though still a member, auditing no refused mutation (DAT-1821)', async () => {
+  it('refuses every request once the target is disabled mid-session, though still a member, auditing no refused mutation', async () => {
     const s = await liveSession('disabled');
     requestStamp = 'POST /api/dashboards';
     expect(await getAuthenticatedUser()).toMatchObject({ email: s.targetEmail, actingOrgId: s.target });
@@ -328,7 +328,7 @@ describe.runIf(process.env.SUPPORT_DB_TESTS === '1')('a platform support session
     expect(await (await status()).json()).toMatchObject({ impersonating: s.targetEmail, support: { orgId: s.target, stopped: { why: 'account-disabled' } } });
   });
 
-  it("won't start a session as a disabled member, writing nothing (DAT-1821)", async () => {
+  it("won't start a session as a disabled member, writing nothing", async () => {
     const target = await org('disabled-start');
     const targetEmail = `member-disabled-start-${run}@acme.test`;
     const targetId = await member(target, targetEmail);
@@ -341,7 +341,7 @@ describe.runIf(process.env.SUPPORT_DB_TESTS === '1')('a platform support session
     expect(await db.select({ id: notifications.id }).from(notifications).where(eq(notifications.orgId, target))).toEqual([]);
   });
 
-  it("shows a disabled member as unavailable and drops their session from its owners' list, for good once re-enabled within the hour (DAT-1841)", async () => {
+  it("shows a disabled member as unavailable and drops their session from its owners' list, for good once re-enabled within the hour", async () => {
     const s = await liveSession('disabled-list');
     expect(await listed(s.target)).toEqual([s.sessionId]);
     expect(await listSupportMembers(s.target)).toEqual([{ email: s.targetEmail, role: 'member', disabled: false }]);
@@ -366,7 +366,7 @@ describe.runIf(process.env.SUPPORT_DB_TESTS === '1')('a platform support session
     expect(await listed(s.target)).toEqual([sessionId]);
   });
 
-  it('signing out ends the session server-side and clears the cookie, so the next sign-in, or a copy of the cookie, acts as the admin (DAT-1872)', async () => {
+  it('signing out ends the session server-side and clears the cookie, so the next sign-in, or a copy of the cookie, acts as the admin', async () => {
     const s = await liveSession('signout');
     const cookie = jar.get('platform-support')!;
     expect(await listed(s.target)).toEqual([s.sessionId]);
@@ -387,7 +387,7 @@ describe.runIf(process.env.SUPPORT_DB_TESTS === '1')('a platform support session
     expect((await rows(s.target, s.sessionId)).filter((r) => r.action === 'support.end')).toHaveLength(1);
   });
 
-  it('a new sign-in never honours the cookie of a session that ended without a sign-out, writing no row for it (DAT-1895)', async () => {
+  it('a new sign-in never honours the cookie of a session that ended without a sign-out, writing no row for it', async () => {
     const s = await liveSession('resign');
     expect(await asRequests()).toEqual([
       expect.objectContaining({ email: s.targetEmail, actingOrgId: s.target }),
@@ -405,7 +405,7 @@ describe.runIf(process.env.SUPPORT_DB_TESTS === '1')('a platform support session
     expect((await rows(s.target, s.sessionId)).map((r) => r.action).sort()).toEqual(['support.request', 'support.start']);
   });
 
-  it("drops a session from its owners' list once its member is gone, whatever removed them (DAT-1550)", async () => {
+  it("drops a session from its owners' list once its member is gone, whatever removed them", async () => {
     const s = await liveSession('gone');
     expect(await listed(s.target)).toEqual([s.sessionId]);
     await db.delete(orgMemberships).where(and(eq(orgMemberships.orgId, s.target), eq(orgMemberships.profileId, s.targetId)));

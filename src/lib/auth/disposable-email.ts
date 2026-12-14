@@ -2,7 +2,7 @@ import { DISPOSABLE_EMAIL_DOMAINS } from "@/lib/auth/disposable-email-domains"
 
 /**
  * Disposable (throwaway) email domains, refused for new accounts in open
- * sign-up (DAT-1473; src/lib/auth/session-access.ts allowSignUp, and
+ * sign-up (src/lib/auth/session-access.ts allowSignUp, and
  * src/lib/auth/email-link.ts sends such an address no link). Existing
  * accounts, invitees and what the sign-in policy admits are never checked.
  *

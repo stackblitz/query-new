@@ -29,10 +29,10 @@ interface ListedConnection {
   description?: string;
   default: boolean;
   enabled: boolean;
-  /** false: /api/health skips it (DAT-1751). Unset is true. */
+  /** false: /api/health skips it. Unset is true. */
   healthCheck?: boolean;
   state: ConnectionStateJson | null;
-  /** Queries in the last 7 days (DAT-1665); null when they couldn't be read. */
+  /** Queries in the last 7 days; null when they couldn't be read. */
   usage7d?: { queries: number } | null;
 }
 
@@ -41,7 +41,7 @@ interface Listed {
   packOwned: boolean;
   error: string | null;
   envFallback: boolean;
-  /** The one-time unbind skipped this org's widgets, its connections unreadable, and hasn't revisited them yet (DAT-1757). */
+  /** The one-time unbind skipped this org's widgets, its connections unreadable, and hasn't revisited them yet. */
   unbindPending: boolean;
   connections: ListedConnection[];
 }

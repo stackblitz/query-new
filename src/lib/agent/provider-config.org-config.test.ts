@@ -8,7 +8,7 @@ import { redirectingFetch } from '@/lib/net/__fixtures__/redirecting-fetch';
 
 // End to end through the real org config cache (current.ts) and the real
 // secrets store (secrets.ts + AES-GCM): only the database and LISTEN/NOTIFY are
-// stubbed. This is the DAT-1194 acceptance path — a key saved with setOrgSecret
+// stubbed. This is the end-to-end acceptance path — a key saved with setOrgSecret
 // (what PUT /api/admin/org-secrets/NAME calls) and referenced as
 // llm.apiKeyRef: secret:NAME is used by the next client build, no restart.
 
@@ -21,7 +21,7 @@ let selectError: Error | null = null;
 // resolveSecretRef's only lookup is `where(and(eq(orgSecrets.orgId, orgId), eq(orgSecrets.name, name)))`,
 // so the bound parameters are the org and the requested name.
 const requestedKey = (where: SQL) => new PgDialect().sqlToQuery(where).params.join('/');
-// Requests go to the global fetch stubbed below, after the guard's lookup (DAT-1738).
+// Requests go to the global fetch stubbed below, after the guard's lookup.
 vi.mock('@/lib/net/pinned-fetch', () => import('@/lib/net/__fixtures__/pinned-fetch'));
 vi.mock('@/lib/db', () => {
   const insert = () => ({
@@ -171,7 +171,7 @@ describe('getLlmProviderConfig', () => {
 describe("another org than the deployment's", () => {
   const OTHER_ORG = '00000000-0000-0000-0000-0000000000b2';
 
-  // DAT-1420: the deployment's env and key are its own org's alone.
+  // The deployment's env and key are its own org's alone.
   it('has no LLM with nothing stored, or an llm section without apiKeyRef, though the env has a key', async () => {
     vi.stubEnv('AWS_BEARER_TOKEN_BEDROCK', 'bedrock-platform-key');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -394,7 +394,7 @@ describe('llm.baseUrl off Anthropic/AWS', () => {
   });
 });
 
-describe('llm.baseUrl host policy (DAT-1591)', () => {
+describe('llm.baseUrl host policy', () => {
   const TENANT = '00000000-0000-0000-0000-0000000000b2';
   const PROXY = 'https://proxy.example.com/anthropic';
   const PRIVATE = /"proxy\.example\.com" could not be reached/;

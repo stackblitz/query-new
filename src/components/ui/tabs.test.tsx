@@ -56,7 +56,7 @@ describe('TabsList overflow edges', () => {
     expect(list.dataset.overflow).toBe('start');
   });
 
-  // DAT-2145: the strip scrolls sideways, so anything past its bottom edge is a
+  // The strip scrolls sideways, so anything past its bottom edge is a
   // vertical scroll range a wheel over the strip could scroll. The underline
   // sits on every tab (hidden off the line variant); 4px is the list's 3px
   // padding plus the tab's 1px border, flush with the edge.

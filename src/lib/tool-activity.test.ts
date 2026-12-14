@@ -85,7 +85,7 @@ describe('applyToolEvent', () => {
   });
 });
 
-describe('the connection a SQL step names (DAT-1561)', () => {
+describe('the connection a SQL step names', () => {
   it('is kept on run_sql, describe_table and list_tables steps, old names included', () => {
     const tree = fold([
       use('run_sql', 'q1', undefined, { sql: 'SELECT 1', connection: 'finance' }),

@@ -14,9 +14,9 @@ export function isAllowedEmailDomain(email: string, allowedDomains: readonly str
 
 /**
  * isAllowedEmailDomain's shape check with any dotted hostname as the domain:
- * for open sign-up (DAT-1371), where no domain list applies. Mailbox syntax
+ * for open sign-up, where no domain list applies. Mailbox syntax
  * ('<a@mailinator.com>', 'a@(x)mailinator.com') is refused: the mailer would
- * deliver to the bare address, while the disposable-domain check (DAT-1473)
+ * deliver to the bare address, while the disposable-domain check
  * would read the domain with the '>' or comment still on it.
  */
 export function isEmailAddress(email: string): boolean {

@@ -90,7 +90,7 @@ function recordAuthFailure(request: Request, presented: string | null): void {
  * The resolved user is the *only* source of identity for everything
  * downstream: tools are bound to it server-side and never accept a user id as
  * a tool argument (RFC §6). The credential is a personal token or an OAuth
- * grant's access token (src/lib/mcp-server/oauth/, DAT-2160): both are
+ * grant's access token (src/lib/mcp-server/oauth/): both are
  * api_tokens rows, resolved alike. Anything else is a 401.
  */
 export async function authenticateMcpRequest(

@@ -13,7 +13,7 @@ import {
 } from './ops';
 import { renderPlan, type PlanEdit, type PlanStep, type PlanStepStatus, type SessionPlan } from './types';
 
-// The session plan store (DAT-1408). Org-scoped like every org_id table, and
+// The session plan store. Org-scoped like every org_id table, and
 // versioned: each write is `version = expected + 1 WHERE version = expected`,
 // so two writers can't silently overwrite each other. The agent's tools retry
 // on the latest copy (their edits are small and self-contained); a user's edit
@@ -204,7 +204,7 @@ export async function clearRunLinks(
 }
 
 /**
- * clearRunLinks for a run whose process died (DAT-1488): the ids of what it
+ * clearRunLinks for a run whose process died: the ids of what it
  * didn't save went with that process, so every link without a row is dropped.
  * Not while a run in the session is pending or running: its reply and charts
  * aren't saved yet either, and its own end drops whichever it doesn't save.

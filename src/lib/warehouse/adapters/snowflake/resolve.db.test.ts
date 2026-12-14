@@ -14,7 +14,7 @@ const createConnection = vi.fn(async (_credentials: DecryptedCredentials) => ({ 
 vi.mock('./connection', () => ({ createConnection, destroyConnection: vi.fn(async () => {}) }));
 
 /**
- * The SQL path on connections (DAT-1610) against a real, migrated Postgres,
+ * The SQL path on connections against a real, migrated Postgres,
  * through the real config store, cache and secrets store: an org that moves
  * its `warehouse` section into `connections` resolves the same credentials,
  * the same pooled login, the same SQL connector and the same catalog scope;
@@ -129,7 +129,7 @@ auth: { mode: pat, secretRef: ${ref} }
     expect(ids.find((id) => id.endsWith('-sales'))).toBeDefined();
   });
 
-  it('gives a Postgres default no Snowflake login, and says it is Postgres: its adapter runs the SQL (DAT-1668)', async () => {
+  it('gives a Postgres default no Snowflake login, and says it is Postgres: its adapter runs the SQL', async () => {
     const c = await org();
     await setOrgSecret(c, secret('C'), 'pg-c', ACTOR);
     await seedOrgConfigIfEmpty(c, {

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { currentOrg } from '@/lib/db/org-context';
 
-// Platform limit overrides (DAT-1427): the stored value is read leniently, in
+// Platform limit overrides: the stored value is read leniently, in
 // the org's own scope, and cached briefly; and nothing in the org config can
 // set one. The DB is mocked; the RLS suite runs the reads and writes on Postgres.
 

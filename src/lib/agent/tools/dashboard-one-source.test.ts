@@ -5,7 +5,7 @@ vi.mock('@/lib/db', () => ({ db: {} }));
 
 const { addDashboardWidgetSchema, updateDashboardWidgetSchema } = await import('./dashboard');
 
-// A widget's query runs on its connection, of any engine: the error names none (DAT-1793).
+// A widget's query runs on its connection, of any engine: the error names none.
 describe('a widget given both a data_source and a query', () => {
   const dataSource = { kind: 'tool', tool: 'list_linear_issues', args: {} };
   const message = 'A widget refreshes from exactly one source: provide data_source (tool-backed) OR query/query_params (SQL), not both.';

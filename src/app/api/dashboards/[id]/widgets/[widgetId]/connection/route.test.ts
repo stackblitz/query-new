@@ -4,7 +4,7 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
 
 /**
- * GET / PUT /api/dashboards/[id]/widgets/[widgetId]/connection (DAT-1785): only an editor lists or picks a connection
+ * GET / PUT /api/dashboards/[id]/widgets/[widgetId]/connection: only an editor lists or picks a connection
  * for an unbound widget, and only one of the org's enabled connections is stored. The DB is mocked: each select
  * resolves to the next queued rows (the dashboard, then the widget), and the update's values are recorded.
  * route.db.test.ts runs the same against Postgres.
@@ -70,7 +70,7 @@ beforeEach(() => {
   ];
 });
 
-describe('GET .../connection (DAT-1785)', () => {
+describe('GET .../connection', () => {
   it("lists an editor the org's enabled connections, default first", async () => {
     selectResults.push([OWNED]);
     const res = await GET(new NextRequest(URL), params);
@@ -90,7 +90,7 @@ describe('GET .../connection (DAT-1785)', () => {
   });
 });
 
-describe('PUT .../connection (DAT-1785)', () => {
+describe('PUT .../connection', () => {
   it('stores the picked connection on an unbound widget, dropping a sql source\'s own id in SQL', async () => {
     selectResults.push([OWNED], [UNBOUND]);
     const res = await put({ connection_id: 'finance' });

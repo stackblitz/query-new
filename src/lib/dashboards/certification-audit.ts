@@ -132,7 +132,7 @@ export function extractTableRefs(sql: string, scope: CatalogScope, dialect: SqlD
   const add = (text: string) => {
     const parts = splitChain(text, dialect);
     if (parts.length === 0) return;
-    // CTEs and keywords match in any case, so folding names per engine (DAT-1795) changes no verdict.
+    // CTEs and keywords match in any case, so folding names per engine changes no verdict.
     if (parts.length === 1 && (ctes.has(upper(parts[0])) || nonTable(upper(parts[0])))) return;
     const ref = classifyTable(parts, scope, dialect);
     if (!seen.has(ref.resolved)) seen.set(ref.resolved, ref);
@@ -203,8 +203,8 @@ export function certificationContentHash(
 }
 
 /**
- * certificationContentHash as it was before it covered bound connections
- * (DAT-1681): only an unbound one counts. A hash stored then still holds for
+ * certificationContentHash as it was before it covered bound connections:
+ * only an unbound one counts. A hash stored then still holds for
  * a dashboard whose widgets run where the certified version's do
  * (certification.ts, holdsCertifiedContent).
  */
@@ -239,8 +239,8 @@ function contentHash(
  * 'sql' source's own connectionId shadows the column and is hashed with the
  * source. LEGACY_WAREHOUSE_CONNECTION_ID is left out, as is a widget with no
  * connection, so the hash of a widget the 0098 backfill or the env fallback
- * bound is the one stored before connections were covered (DAT-1681). A
- * restore that unbinds a widget changes it too (DAT-1658).
+ * bound is the one stored before connections were covered. A
+ * restore that unbinds a widget changes it too.
  */
 export function coveredConnection(w: CertifiableWidget): string | null {
   const source = canonicalSource(w);
@@ -291,8 +291,8 @@ export function widgetCertificationHash(w: CertifiableWidget, filterDefinitions:
 }
 
 /**
- * widgetCertificationHash as it was before it covered bound connections
- * (DAT-1681), as a review stored then holds it: only an unbound one counts.
+ * widgetCertificationHash as it was before it covered bound connections,
+ * as a review stored then holds it: only an unbound one counts.
  */
 export function widgetCertificationHashBeforeConnections(w: CertifiableWidget, filterDefinitions: DashboardFilterDefinition[]): string {
   const connection = coveredConnection(w);

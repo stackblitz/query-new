@@ -1,6 +1,6 @@
 import { isFieldShown, type ConnectionFormDefinition, type ConnectionFormField, type FormValues } from './form.ts';
 
-// Settings → Databases (W.10, DAT-1560) stores a secret typed into a
+// Settings → Databases (W.10) stores a secret typed into a
 // connection's form as an org secret, named after the connection and the
 // field: connection "marketing"'s BigQuery key is DB_MARKETING_KEY. Same import
 // rules as ./form.ts: the browser shows the name before saving.

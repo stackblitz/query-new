@@ -42,7 +42,7 @@ function Shell({ title, description, children }: { title: string; description?: 
 }
 
 /**
- * OAuth consent for the MCP server (DAT-2160): an MCP client such as Claude
+ * OAuth consent for the MCP server: an MCP client such as Claude
  * sends the user here to approve acting as them. Signed out, the proxy sends
  * them to /login first and back here after (?returnTo).
  */

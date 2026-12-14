@@ -2,7 +2,7 @@ import { AsyncResource } from 'node:async_hooks';
 import pg from 'pg';
 import { currentOrg, type OrgSetting } from './org-context';
 
-// DB_RLS=enforce (DAT-1375): every query through the pool runs in a
+// DB_RLS=enforce: every query through the pool runs in a
 // transaction that carries the org of its scope (src/lib/db/org-context.ts), so
 // the policies of drizzle/0075_rls_policies.sql apply when RLS is enabled.
 // Today that is only in the RLS test suite; DB_RLS=off, the default, never

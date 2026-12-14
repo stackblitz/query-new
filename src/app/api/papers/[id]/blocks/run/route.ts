@@ -97,7 +97,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!checkReadOnlySql(sql, DIALECTS[other?.dialect ?? 'snowflake'], { quiet: true }).ok) {
     return NextResponse.json({ error: 'Only a single read-only SELECT statement can run' }, { status: 400 });
   }
-  // Started before the connect, so a slow login counts against it (DAT-1740).
+  // Started before the connect, so a slow login counts against it.
   const deadline = startQueryDeadline('artifact-query', request.signal);
   let conn: Pick<WarehouseClient, 'runQuery' | 'errorCode'>;
   let ranOn: string | null;

@@ -66,7 +66,7 @@ export async function POST(
     .where(eq(dashboardWidgets.dashboardId, id))
     .orderBy(asc(dashboardWidgets.sortOrder));
 
-  // The copy stores each widget's connection again: only an enabled one of this org stays bound (DAT-1658).
+  // The copy stores each widget's connection again: only an enabled one of this org stays bound.
   // A config that doesn't validate binds nothing, as an import. Any other failure refuses before
   // anything is written: the copy would stay unbound once the read recovers.
   const connections = sourceWidgets.length > 0

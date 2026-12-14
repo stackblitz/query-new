@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ControlPlaneError, readControlPlane, xmlTexts } from './control-plane';
 import { controlPlaneSecretRefs, type ControlPlane } from './settings/control-plane';
 
-// DAT-1758: a serverless engine's compute state from its provider's API. No real provider is called.
+// A serverless engine's compute state from its provider's API. No real provider is called.
 
 const NEON: ControlPlane = { provider: 'neon', apiKeyRef: 'secret:NEON_API_KEY', projectId: 'shiny-wind-028834', endpointId: 'ep-little-smoke-851426' };
 const KEY = 'napi_s3cr3t-key-value';
@@ -343,7 +343,7 @@ describe('readControlPlane: redshift-serverless', () => {
   });
 });
 
-describe('readControlPlane: aurora (DAT-1968)', () => {
+describe('readControlPlane: aurora', () => {
   const AURORA: ControlPlane = { provider: 'aurora', accessKeyIdRef: 'secret:AWS_KEY_ID', secretAccessKeyRef: 'secret:AWS_SECRET', region: 'eu-west-1', dbClusterIdentifier: 'analytics-cluster' };
   const KEY_ID = 'AKIAIOSFODNN7EXAMPLE';
   const SECRET = 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY';
@@ -510,7 +510,7 @@ describe('readControlPlane: aurora (DAT-1968)', () => {
     expect((await failure(readAurora(reply).promise, 'rds-7.internal', 'DBClusterNotFound', 'arn:aws', ...never)).message).toBe(`RDS API answered HTTP ${status}`);
   });
 
-  describe('the writer instance (DAT-1990)', () => {
+  describe('the writer instance', () => {
     it('reads the writer named by DBClusterMembers with DescribeDBInstances, signed the same way, after the cluster', async () => {
       const { fetch, promise } = readAurora(cluster('available'));
       await promise;

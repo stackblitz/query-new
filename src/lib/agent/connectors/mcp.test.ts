@@ -159,7 +159,7 @@ describe('mcpConnector.execute', () => {
     ]);
   });
 
-  // DAT-1971: in a run an admin started while impersonating, the admin is the actor and the user actingAs.
+  // In a run an admin started while impersonating, the admin is the actor and the user actingAs.
   it("records the impersonating admin as the actor and the run's user as actingAs", async () => {
     callServerTool.mockImplementationOnce((async (_conn: unknown, name: string, _args: unknown, opts: { onCall?: (t: unknown) => void }) => {
       opts.onCall?.({ mcpName: name, readOnly: false, tool: { name } });

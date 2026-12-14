@@ -19,7 +19,7 @@ export const dbtConnector: Connector = {
   concurrencySafe: ['get_dbt_file', 'search_dbt_code', 'get_metrics_docs'],
   promptSection: () => undefined,
   // The dbt tools read their repo and credentials from the stored config
-  // themselves (tools/github.ts, DAT-1232), not from the run's settings.
+  // themselves (tools/github.ts), not from the run's settings.
   async execute(name, toolInput, ctx) {
     // Secrets and settings are per org; a call outside a run's org has neither.
     if (!ctx.orgId) return { type: 'error', error: 'The dbt tools need the run\'s org' };

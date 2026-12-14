@@ -95,7 +95,7 @@ describe('share link audit events', () => {
     expect(recordUserAuditEvent).toHaveBeenCalledWith(impersonated, expect.objectContaining({ orgId: 'org-a', action: 'share_link.revoke' }));
   });
 
-  it("still revokes the member's link under a platform support session (DAT-1433)", async () => {
+  it("still revokes the member's link under a platform support session", async () => {
     vi.mocked(getAuthenticatedUser).mockResolvedValueOnce({ ...USER, isImpersonating: true, realEmail: 'ops@example.com', supportSessionId: 'ss-1' } as never);
     db.linkRows = [{ sessionId: 's-1', orgId: 'org-a' }];
     db.updateRows = [{ sessionId: 's-1' }];
@@ -106,7 +106,7 @@ describe('share link audit events', () => {
   it.each([
     ['an org admin impersonating the user', { realEmail: 'admin@acme.com', isImpersonating: true }],
     ['a platform support session', { realEmail: 'ops@example.com', isImpersonating: true, supportSessionId: 'ss-1' }],
-  ])('creates no link for %s (DAT-1481): it would outlive the impersonation', async (_who, acting) => {
+  ])('creates no link for %s: it would outlive the impersonation', async (_who, acting) => {
     vi.mocked(getAuthenticatedUser).mockResolvedValueOnce({ ...USER, realUserId: 'admin-9', ...acting } as never);
     const res = await POST(new NextRequest('http://localhost/api/share', { method: 'POST', body: JSON.stringify({ sessionId: 's-1' }) }));
     expect(res.status).toBe(403);

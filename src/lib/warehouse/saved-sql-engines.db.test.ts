@@ -11,7 +11,7 @@ vi.mock('@/lib/db/pg-notify', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/db/pg-notify')>()),
   subscribeToOrgConfigChanges: () => {},
 }));
-// As after the one-time pin (DAT-1739): the steady state, where SQL with no connection may run on this Postgres default.
+// As after the one-time pin: the steady state, where SQL with no connection may run on this Postgres default.
 vi.mock('@/lib/warehouse/pin-off-snowflake-defaults', () => ({ unsetSavedSqlFollowsDefault: async () => true }));
 const scope = vi.hoisted(() => ({ orgId: '', userId: '', connectOptions: [] as (ConnectOptions | undefined)[] }));
 // The test user's email domain, so its workflow role is its membership's (getWorkflowRole).
@@ -45,7 +45,7 @@ vi.mock('@/lib/warehouse/adapters/postgres', async (importOriginal) => {
 });
 
 /**
- * Saved SQL on a Postgres connection (DAT-1668, DAT-1687, DAT-1647) against a real,
+ * Saved SQL on a Postgres connection against a real,
  * migrated Postgres: an org whose only database, and so its default, is
  * Postgres, read through a read-only login role, configured through the real
  * config and secrets stores. The agent saves a chart widget on it; the
@@ -56,7 +56,7 @@ vi.mock('@/lib/warehouse/adapters/postgres', async (importOriginal) => {
  * Postgres adapter under the org's host policy, with the read-only guard, and
  * is in the org's query history on that connection. In an org whose default
  * is Snowflake, a widget and an app query the agent saves from SQL it ran on
- * Postgres are saved, validated, refreshed and run there (DAT-1688). Runs only with
+ * Postgres are saved, validated, refreshed and run there. Runs only with
  * SAVED_SQL_ENGINES_DB_TESTS=1 and a database (DATABASE_URL) whose user can
  * create schemas and roles; it creates its own and drops them.
  */
@@ -100,7 +100,7 @@ describe.runIf(process.env.SAVED_SQL_ENGINES_DB_TESTS === '1')('saved SQL on a P
   let userId: string;
   let sessionId: string;
   let dashboardId: string;
-  /** DAT-1688's org: a Snowflake default, and the same Postgres as app_db. */
+  /** The mixed-engine org: a Snowflake default, and the same Postgres as app_db. */
   let mixedOrgId: string | undefined;
 
   // The domain makes the test user a member, so it may edit the workflow app it owns.
@@ -194,7 +194,7 @@ connections:
     await getLockPool().end();
   });
 
-  /** The run's connections for the first org, as a dashboard run loads them: add_dashboard_widget test-runs its SQL on them (DAT-1788). */
+  /** The run's connections for the first org, as a dashboard run loads them: add_dashboard_widget test-runs its SQL on them. */
   async function runConnections() {
     const org = { connections: await getOrgSection(orgId, 'connections'), warehouse: await getOrgSection(orgId, 'warehouse') };
     return loadRunConnections({ purpose: 'agent-run', orgId, requesterId: userId, ownerId: userId }, org, null);
@@ -250,7 +250,7 @@ connections:
     expect(history.map((r) => [r.connectionId, r.errorCode])).toEqual(Array(3).fill(['app_db', null]));
   });
 
-  // DAT-1765: a failing aggregate was only logged, and its stale figure looked current.
+  // A failing aggregate was only logged, and its stale figure looked current.
   it("reports a chart's failing aggregate as its partial_error, in Postgres's words for an editor, and keeps the previous figure", async () => {
     const [{ id: widgetId }] = await db
       .insert(dashboardWidgets)
@@ -332,7 +332,7 @@ connections:
     expect(await editor.text()).toBe('plan\r\npro');
   });
 
-  // DAT-1788: it was saved, and only validation at the end of the turn found the SQL broken there.
+  // It was saved, and only validation at the end of the turn found the SQL broken there.
   it('refuses a widget whose SQL fails on its connection when test-run, and writes nothing', async () => {
     const [d] = await db.insert(dashboards).values({ orgId, userId, sessionId, title: 'Broken' }).returning({ id: dashboards.id });
     const runs = await runConnections();
@@ -349,7 +349,7 @@ connections:
     }
   });
 
-  // DAT-1647: the dollar-quoted text is a string to Postgres, which runs the widget; read as Snowflake SQL, it names a raw table.
+  // The dollar-quoted text is a string to Postgres, which runs the widget; read as Snowflake SQL, it names a raw table.
   it("audits a widget on it for certification in its dialect: the SQL it runs, and the tables, CTEs and range binding the reviewer is shown", async () => {
     const sql = `WITH t AS (SELECT $q$ FROM raw.stripe.invoices :range_start $q$ AS note, n FROM ${pgSchema}.signups WHERE day BETWEEN :range_start AND :range_end) SELECT note, sum(n)::int AS signups FROM t GROUP BY note`;
     const [d] = await db.insert(dashboards).values({ orgId, userId, sessionId, title: 'Audit' }).returning({ id: dashboards.id });
@@ -398,7 +398,7 @@ connections:
     expect(payload!.allRows).toHaveLength(30);
     expect((await logged('scheduled-query', 1)).map((r) => [r.connectionId, r.rowCount])).toEqual([['app_db', 30]]);
   });
-  // DAT-1688: with two or more connections the widget and app-query tools take the connection their SQL ran on.
+  // With two or more connections the widget and app-query tools take the connection their SQL ran on.
   it('saves a widget and an app query from SQL run on app_db there, in an org whose default is Snowflake, and validates, refreshes and runs them there', async () => {
     const [o] = await db.insert(organizations).values({ slug: `saved-sql-mixed-${crypto.randomUUID()}`, name: 'Saved SQL mixed engines test org' }).returning({ id: organizations.id });
     mixedOrgId = o.id;
@@ -466,7 +466,7 @@ connections:
       expect(rows.map((r) => r.connectionId), purpose).toEqual(['app_db']);
     }
 
-    // DAT-1787: a certification fix run applies the reviewer's proposal to the app_db widget, tested and refreshed there.
+    // A certification fix run applies the reviewer's proposal to the app_db widget, tested and refreshed there.
     const fixRunId = crypto.randomUUID();
     const proposed = `SELECT plan, count(*)::int AS n FROM ${pgSchema}.signups WHERE plan <> 'free' GROUP BY plan ORDER BY plan`;
     await db.insert(dashboardCertificationReviews).values({
@@ -503,7 +503,7 @@ connections:
     expect(snowflake.runQuery).not.toHaveBeenCalled();
   }, 60_000);
 
-  // DAT-1689: each saved-SQL path checks the SQL by the rules of the connection it runs on, not Snowflake's.
+  // Each saved-SQL path checks the SQL by the rules of the connection it runs on, not Snowflake's.
   it("saves and runs Postgres SQL that Snowflake's read-only rules refuse, on each saved-SQL path", async () => {
     // ->> reads a jsonb field as text on Postgres; on Snowflake it chains statements, which its guard refuses.
     const sql = `SELECT payload->>'plan' AS plan, count(*)::int AS n FROM ${pgSchema}.events GROUP BY 1 ORDER BY 1`;
@@ -551,7 +551,7 @@ connections:
     await executeCheck(checks[0].id, orgId, true);
     const [runRow] = await db.select().from(scheduledQueryRuns).where(eq(scheduledQueryRuns.scheduledQueryId, scheduledQuery.id));
     expect(runRow).toMatchObject({ status: 'completed', error: null, connectionId: 'app_db', resultRowCount: 2 });
-    // PATCH saves it too, as the edit form sends it, checked on the item's connection (DAT-1792).
+    // PATCH saves it too, as the edit form sends it, checked on the item's connection.
     const edit = (body: object) =>
       scheduledQueryRoute.PATCH(new NextRequest(`http://localhost/api/scheduled-queries/${scheduledQuery.id}`, { method: 'PATCH', body: JSON.stringify(body) }), {
         params: Promise.resolve({ id: scheduledQuery.id }),
@@ -562,7 +562,7 @@ connections:
       return { id, label, sqlQuery, thresholdEnabled, thresholdMetric, thresholdColumn, thresholdOperator, thresholdValue: Number(thresholdValue), alertMessage, cronExpression, scheduleLabel, timezone, ...over };
     };
     expect((await edit({ checks: [check({ sqlQuery: `${sql} `, thresholdEnabled: true })], reportSqlQuery: sql })).status).toBe(200);
-    // The channels the item already has are read before the transaction; keeping them asks Slack nothing (DAT-1964).
+    // The channels the item already has are read before the transaction; keeping them asks Slack nothing.
     await db.update(scheduledQueries).set({ slackChannels: ['C0KEPT'] }).where(and(eq(scheduledQueries.id, scheduledQuery.id), eq(scheduledQueries.orgId, orgId)));
     expect((await edit({ name: 'Plans, kept channel', slackChannels: ['C0KEPT'] })).status).toBe(200);
     expect((await db.select().from(scheduledQueries).where(and(eq(scheduledQueries.id, scheduledQuery.id), eq(scheduledQueries.orgId, orgId))))[0]).toMatchObject({ name: 'Plans, kept channel', slackChannels: ['C0KEPT'] });
@@ -574,7 +574,7 @@ connections:
       'Only read-only SELECT / WITH queries are allowed',
     );
     expect(await tool({ ...alert, sqlQuery: write })).toEqual({ type: 'error', error: 'Only SELECT queries are allowed' });
-    // POST and PATCH refuse it when saved, not only when the scheduler runs it (DAT-1792).
+    // POST and PATCH refuse it when saved, not only when the scheduler runs it.
     const postedWrite = await scheduledQueriesRoute.POST(new NextRequest('http://localhost/api/scheduled-queries', { method: 'POST', body: JSON.stringify({ ...alert, sqlQuery: write }) }));
     expect(postedWrite.status).toBe(400);
     expect(await postedWrite.json()).toEqual({ error: 'Only SELECT queries are allowed' });

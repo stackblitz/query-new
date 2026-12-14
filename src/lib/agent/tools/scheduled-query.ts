@@ -260,7 +260,7 @@ export interface CreateScheduledQueryCtx {
   connectionId?: string;
   /** The run's connections (runConnectionList): with two or more, the call names the one its SQL ran on. */
   connections?: readonly RunConnection[];
-  /** RunConnections.stalePicksRefusal: set, nothing is proposed or saved (DAT-1813). */
+  /** RunConnections.stalePicksRefusal: set, nothing is proposed or saved. */
   stalePicksRefusal?: string;
   /** Injectable for tests; the default is loadAlertConfirmation. */
   loadConfirmation?: (params: { runId: string; orgId: string }) => Promise<AlertConfirmationSource | null>;
@@ -274,7 +274,7 @@ type AlertConnection = { ok: true; id?: string } | { ok: false; error: string };
 
 /**
  * The connection the alert is saved on: the one the call names with two or more
- * connections, else the run's. The scheduler runs it there, on any engine (DAT-1668).
+ * connections, else the run's. The scheduler runs it there, on any engine.
  */
 function alertConnection(connections: readonly RunConnection[], named: unknown, runConnectionId: string | undefined): AlertConnection {
   if (connections.length > 1) {
@@ -291,7 +291,7 @@ export async function executeCreateScheduledQuery(
   ctx: CreateScheduledQueryCtx,
 ): Promise<ToolResult> {
   // Every pick is stale: connectionId is the org's default, which the user left out. Refused before the proposal,
-  // so the user isn't asked to confirm an alert that can't be saved (DAT-1813).
+  // so the user isn't asked to confirm an alert that can't be saved.
   if (ctx.stalePicksRefusal) return { type: 'error', error: `Not created: ${ctx.stalePicksRefusal}` };
   const connections = ctx.connections ?? [];
   const multi = connections.length > 1;
@@ -316,8 +316,8 @@ export async function executeCreateScheduledQuery(
   const target = alertConnection(connections, named, ctx.connectionId);
   if (!target.ok) return { type: 'error', error: target.error };
   // The scheduler refuses anything else when it runs; say so now instead, by the rules of the engine it runs
-  // on (DAT-1689): Snowflake's would refuse valid Postgres. No id: the default's, once the one-time pin has run
-  // (DAT-1845); it is passed on, so createScheduledQuery doesn't check it again.
+  // on: Snowflake's would refuse valid Postgres. No id: the default's, once the one-time pin has run;
+  // it is passed on, so createScheduledQuery doesn't check it again.
   const dialect =
     target.id === undefined
       ? (await savedSqlDialects(ctx.orgId, connections))(undefined)

@@ -217,7 +217,7 @@ describe('bootstrapRoles', () => {
     expect(upserts).toEqual([[{ email: 'b@example.com', role: 'admin' }, { email: 'first@example.com', role: 'owner' }]]);
   });
 
-  it("multi-tenant, an account the sign-in policy doesn't admit can't claim the deployment's org (DAT-1371)", async () => {
+  it("multi-tenant, an account the sign-in policy doesn't admit can't claim the deployment's org", async () => {
     vi.stubEnv('MULTI_TENANT', 'true');
     try {
       expect(await bootstrapRoles({ signedInEmail: 'stranger@gmail.com', env: {} })).toBe('pending');

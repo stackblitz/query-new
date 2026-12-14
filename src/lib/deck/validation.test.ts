@@ -67,7 +67,7 @@ describe('parseSlideConfig', () => {
   });
 });
 
-// DAT-1858: duplicate and version restore copy a stored title, which may predate the caps.
+// Duplicate and version restore copy a stored title, which may predate the caps.
 describe('storableDeckTitle', () => {
   it.each([['empty', ''], ['blank', '   '], ['null', null], ['a number', 42], ['undefined', undefined]])(
     "stores 'Untitled deck' for a title that is %s",

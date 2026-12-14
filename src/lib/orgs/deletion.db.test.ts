@@ -24,7 +24,7 @@ describe.runIf(process.env.ORG_DELETION_DB_TESTS === '1')('org deletion against 
   const orgs: string[] = [];
   const users: string[] = [];
   const DAY = 24 * 60 * 60 * 1000;
-  // A purge pass sweeps every deleted org past its window, other suites' too (DAT-1454, DAT-1527), so
+  // A purge pass sweeps every deleted org past its window, other suites' too, so
   // each pass here is limited to this suite's orgs (`only`) and runs on 2000's clock against orgs
   // deleted then; a single org's window is checked with purgeDeletedOrg instead.
   const LONG_AGO = new Date('2000-01-01T00:00:00Z');

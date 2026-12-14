@@ -47,7 +47,7 @@ vi.mock('@/lib/warehouse/adapters/snowflake/resolve', async (importOriginal) => 
   return { ...actual, resolveConnectionId };
 });
 
-// After the one-time pin of unset saved SQL (DAT-1739): a widget with no connection records the default.
+// After the one-time pin of unset saved SQL: a widget with no connection records the default.
 vi.mock('@/lib/warehouse/pin-off-snowflake-defaults', () => ({ unsetSavedSqlFollowsDefault: async () => true }));
 
 const { GET, POST } = await import('./route');
@@ -90,7 +90,7 @@ beforeEach(() => {
   inserts.length = 0;
 });
 
-// DAT-1848: a prefetch or a cross-site link must not start a chat as the viewer.
+// A prefetch or a cross-site link must not start a chat as the viewer.
 describe('GET /api/dashboards/[id]/widgets/[widgetId]/chat', () => {
   it('writes nothing, reads no user, and lands on the dashboard', async () => {
     const res = await GET(new NextRequest('http://localhost/api/dashboards/d1/widgets/w1/chat'), {
@@ -165,7 +165,7 @@ describe('POST /api/dashboards/[id]/widgets/[widgetId]/chat', () => {
   });
 });
 
-// DAT-1945: the host headers are client-supplied; a forged one must not send the viewer to another site.
+// The host headers are client-supplied; a forged one must not send the viewer to another site.
 describe('redirects ignore forged host headers', () => {
   const FORGED = { 'x-forwarded-host': 'evil.example', host: 'evil.example', 'x-forwarded-proto': 'http' };
 
@@ -187,7 +187,7 @@ describe('redirects ignore forged host headers', () => {
   });
 });
 
-describe("the widget's SQL and connection, read as refresh reads them (DAT-1692)", () => {
+describe("the widget's SQL and connection, read as refresh reads them", () => {
   const RANGE_SQL = "SELECT month, arr FROM t WHERE d BETWEEN '2026-08-01' AND '2026-10-31'";
 
   it.each([

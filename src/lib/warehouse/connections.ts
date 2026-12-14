@@ -4,12 +4,12 @@ import { connectionSecretRefs, type ConnectionSettings, type ConnectionType } fr
 import type { ControlPlane } from './settings/control-plane';
 import type { WarehouseAdapter } from './types';
 
-// Server-only: an org's connections (DAT-1556, W.6) with their adapter and
+// Server-only: an org's connections (W.6) with their adapter and
 // resolved secrets, for the callers that move onto connections (the agent
 // tools in W.9, saved SQL in W.8, Settings → Databases in W.10). Today's SQL
 // path doesn't call this: src/lib/warehouse/adapters/snowflake/resolve.ts connects to the default
 // (or a named) Snowflake connection from the same orgConnections, keeping its
-// pooled logins, error messages and the SNOWFLAKE_* env fallback (DAT-1610).
+// pooled logins, error messages and the SNOWFLAKE_* env fallback.
 //
 // Every call is for one org: its stored config, and its own "secret:" store
 // ("env:" refs only in the deployment's own org, as resolveSecretRef enforces).
@@ -115,7 +115,7 @@ export async function getDefaultConnection(orgId: string): Promise<ResolvedConne
 }
 
 /**
- * The default connection's control plane (DAT-1758), with no secret resolved:
+ * The default connection's control plane, with no secret resolved:
  * where /api/health reads its compute state instead of connecting. null when
  * the org has no default or the default sets none.
  */

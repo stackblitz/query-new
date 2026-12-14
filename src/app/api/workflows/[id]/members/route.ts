@@ -32,7 +32,7 @@ export async function POST(
 
   // Look up the user by email
   const normalized = email.trim().toLowerCase();
-  // The same rule as chat invites (DAT-1459), the sign-in policy included (DAT-1291).
+  // The same rule as chat invites, the sign-in policy included.
   const invitee = await resolveInvitee(normalized, orgId);
   if (invitee && 'refused' in invitee) return NextResponse.json({ error: invitee.refused }, { status: 400 });
   const notAMember = () => NextResponse.json({ error: 'Only members of this organization can be invited' }, { status: 400 });

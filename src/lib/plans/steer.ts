@@ -30,7 +30,7 @@ export function planVersionInSteer(content: string): number | null {
  * ordinary steering path (src/lib/agent/run-steering.ts), so it reads the edit
  * at its next turn boundary. Same rules as POST /api/runs/[runId]/steer: only
  * the run's starter may steer it, with the same real sender (actingUserId, the
- * admin impersonating userId, else null; DAT-1975), and certification runs
+ * admin impersonating userId, else null), and certification runs
  * can't be steered.
  * Anyone else's edit, or one with no run going, reaches the agent through the
  * plan section of the next run's prompt instead.

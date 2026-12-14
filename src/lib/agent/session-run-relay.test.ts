@@ -166,7 +166,7 @@ describe('createSessionRunRelay', () => {
   });
 });
 
-describe('createSessionRunRelay resync (DAT-1446)', () => {
+describe('createSessionRunRelay resync', () => {
   /** Like harness(), but each run has its own events. */
   function multiRun(events: Record<string, RelayedRunEvent[]>) {
     return harness([], {

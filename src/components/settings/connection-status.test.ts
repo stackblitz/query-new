@@ -36,7 +36,7 @@ describe('connectionStatus', () => {
 });
 
 describe('failingLine', () => {
-  it("words a failing connection as the admins' notice does (DAT-1562)", () => {
+  it("words a failing connection as the admins' notice does", () => {
     const at = '2026-11-23T09:12:00Z';
     const when = new Date(at).toLocaleDateString([], { month: 'short', day: 'numeric' });
     expect(failingLine('Marketing', 'BigQuery', at, 'auth invalid_grant')).toBe(`Marketing (BigQuery) failing since ${when}: credentials rejected (auth invalid_grant)`);

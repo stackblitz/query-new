@@ -162,7 +162,7 @@ export async function announceSetupLink(env: Env = process.env): Promise<void> {
   );
   if (!bootstrapEmail) return;
   const [{ getEmailStatus }, { SINGLE_ORG_ID }] = await Promise.all([import('@/lib/email/settings'), import('@/lib/db/schema')]);
-  // The sign-in org: until the org is resolved before sign-in (DAT-1291).
+  // The sign-in org: until the org is resolved before sign-in.
   if (!(await getEmailStatus(SINGLE_ORG_ID)).configured) return;
   const [{ sendEmail }, { setupLinkEmail }] = await Promise.all([import('@/lib/email/send'), import('@/lib/email/templates')]);
   try {

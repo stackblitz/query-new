@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadSampleTables } from '../../../scripts/sample-data/postgres.mjs';
 
 /**
- * The sample data loaded into a real PostgreSQL (DAT-2162): what the renderer's
+ * The sample data loaded into a real PostgreSQL: what the renderer's
  * unit test can't show, that the server takes the DDL and the rows and answers
  * with the figures the Snowflake warehouse gives. Runs only with
  * SAMPLE_DATA_DB_TESTS=1 and SAMPLE_DATA_ADMIN_URL, a postgres:// URL for a role

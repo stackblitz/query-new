@@ -103,8 +103,8 @@ export async function sendRunToSlack(
       console.log('[slack] report item run without report rows, skipping');
       return;
     }
-    // The org may have been suspended or deleted while the warehouse query ran
-    // (DAT-1439): no claim, no summary, no post, from either sender.
+    // The org may have been suspended or deleted while the warehouse query ran:
+    // no claim, no summary, no post, from either sender.
     if (!(await isOrgActive(sq.orgId))) {
       console.log(`[slack] org ${sq.orgId} is not active, skipping run ${run.id}`);
       return;
@@ -127,7 +127,7 @@ export async function sendRunToSlack(
       return;
     }
 
-    // Only to channels the owner is still in (DAT-1972). Before the summary, so a
+    // Only to channels the owner is still in. Before the summary, so a
     // run with none left makes no LLM call; marked 'skipped' so recovery leaves it.
     const channels = await channelsOwnerIsIn(slack, sq, run.id);
     if (channels.length === 0) {
@@ -140,7 +140,7 @@ export async function sendRunToSlack(
     const snapshot = run.resultSnapshot ?? [];
     const columns = run.resultColumns ?? [];
     const rowCount = run.resultRowCount ?? 0;
-    // Cut at SAVED_SQL_MAX_ROWS: rowCount is the kept rows', and every count below says more than it (DAT-1934).
+    // Cut at SAVED_SQL_MAX_ROWS: rowCount is the kept rows', and every count below says more than it.
     const resultTruncated = !!run.resultTruncated;
 
     // Generate an analytical summary — use a stronger model when custom instructions are provided
@@ -331,7 +331,7 @@ export async function sendRunToSlack(
 
 /**
  * The schedule's channels its owner is still in, the rule a save checks
- * (slackChannelRefusal, DAT-1964), rechecked at each post (DAT-1972) for
+ * (slackChannelRefusal), rechecked at each post for
  * schedules saved before that check and owners who left a channel since. A
  * channel they aren't in (all of them, with no Slack account for their email)
  * is skipped and they're told. One user lookup and one channel listing per
@@ -382,7 +382,7 @@ interface SkippedChannels {
 
 // About one scheduler tick (it runs every minute): the schedules of one owner
 // that fire together share one lookup and one listing rather than each spending
-// two calls of Slack's rate limit (DAT-1988). The minute runs from the first
+// two calls of Slack's rate limit. The minute runs from the first
 // check, made after that run's warehouse query, not from the tick, so a run of
 // the next tick may reuse it: a membership change applies within a minute of
 // the first check.
@@ -506,7 +506,7 @@ export async function sendPendingSlackNotifications(only?: string[]): Promise<vo
           isNull(scheduledQueryRuns.slackThreadTs),
           gte(scheduledQueryRuns.completedAt, twoMinutesAgo),
           sql`array_length(${scheduledQueries.slackChannels}, 1) > 0`,
-          // A run that finished just before its org was suspended or deleted isn't posted (DAT-1439).
+          // A run that finished just before its org was suspended or deleted isn't posted.
           // sendRunToSlack checks too; filtered here as well so the sweep doesn't read the
           // org's Slack setup and claim each such run only to drop it.
           orgActiveCondition(scheduledQueries.orgId),

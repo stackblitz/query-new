@@ -53,7 +53,7 @@ function urlRequiresTls(url: string): boolean {
 }
 
 /**
- * The address to connect to for `host`, checked against `policy` (DAT-1591),
+ * The address to connect to for `host`, checked against `policy`,
  * and the name TLS verifies (SNI and the certificate). nodemailer resolves
  * names itself and takes no lookup, so it gets the checked address: what was
  * checked is what it connects to.

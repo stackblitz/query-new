@@ -151,7 +151,7 @@ describe('testLlmConnection', () => {
   });
 
   it('shows a base URL as its host alone', async () => {
-    // Built by hand: the form refuses a base URL with credentials (DAT-1638); this is the check behind it.
+    // Built by hand: the form refuses a base URL with credentials; this is the check behind it.
     const llm = { ...LlmFormSchema.parse(ANTHROPIC), baseUrl: 'https://user:pw@gateway.acme.com/anthropic' };
     const result = await testLlmConnection(ORG, llm);
     expect(result.endpoint).toBe('gateway.acme.com');

@@ -39,7 +39,7 @@ vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: async () => ({ id: 'o
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: async () => ORG }));
 const resolveWarehouse = vi.hoisted(() => vi.fn(async () => ({ id: 'conn' })));
 vi.mock('@/lib/warehouse/adapters/snowflake/resolve', () => ({ resolveWarehouse }));
-// SnowflakeClient.runQuery (the adapter's, DAT-1640) on the connection resolveWarehouse returned; a stand-in SDK
+// SnowflakeClient.runQuery (the adapter's) on the connection resolveWarehouse returned; a stand-in SDK
 // connection (one with execute) gets the real client.
 const runQuery = vi.hoisted(() =>
   vi.fn(async (_conn: unknown, _sql: string, _options: RunQueryOptions): Promise<QueryResult> => ({ columns: ['N'], rows: [{ N: 1 }], truncated: false, usage: { durationMs: 1 } })),
@@ -65,7 +65,7 @@ vi.mock('@/lib/dashboards/data-sources', async (importOriginal) => {
   fetchToolWidgetData.mockImplementation(actual.fetchToolWidgetData);
   return { ...actual, fetchToolWidgetData };
 });
-// One connection, as before DAT-1957: refresh.connections.test.ts covers how a failure names its connection.
+// One connection, so a failure names none: refresh.connections.test.ts covers how a failure names its connection.
 vi.mock('@/lib/warehouse/connections', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/warehouse/connections')>()),
   listPortableConnections: async () => [],
@@ -160,7 +160,7 @@ describe('POST /api/dashboards/[id]/refresh over a warehouse limit', () => {
   });
 });
 
-// DAT-1645: a refresh's widget queries are cancelled on the warehouse, not left running there.
+// A refresh's widget queries are cancelled on the warehouse, not left running there.
 describe('POST /api/dashboards/[id]/refresh: slow widget queries', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -191,7 +191,7 @@ describe('POST /api/dashboards/[id]/refresh: slow widget queries', () => {
     expect(results.map((r: { error?: string }) => r.error)).toEqual(['Query cancelled', 'Query cancelled']);
     expect(slow.state).toMatchObject({ inFlight: 0, cancelled: ['aborted', 'aborted'] });
     expect(state.updates).toBe(0);
-    // Logged as aborted, not as a failure: nothing timed out (DAT-1742).
+    // Logged as aborted, not as a failure: nothing timed out.
     expect(warn.mock.calls).toEqual([['[dashboard] widget w1 of dashboard d1 aborted'], ['[dashboard] widget w2 of dashboard d1 aborted']]);
     expect(error).not.toHaveBeenCalled();
     warn.mockRestore();
@@ -258,7 +258,7 @@ describe('POST /api/dashboards/[id]/refresh: slow widget queries', () => {
   });
 });
 
-// DAT-1737: a driver's text can name hosts and tables, or quote a widget's SQL.
+// A driver's text can name hosts and tables, or quote a widget's SQL.
 describe("POST /api/dashboards/[id]/refresh: a widget's failed query", () => {
   const GENERIC = 'The warehouse could not run the query. Try again later.';
   const HIDDEN = 'The query failed. Someone who can edit it can see why.';
@@ -308,7 +308,7 @@ describe("POST /api/dashboards/[id]/refresh: a widget's failed query", () => {
     expect(await resultOf(await refresh())).toEqual({ widget_id: 'w1', error: HIDDEN });
   });
 
-  // DAT-1718: the same rules as the query routes (queryFailure).
+  // The same rules as the query routes (queryFailure).
   it("shows an editor a widget's SQL error without the account, host or path it names", async () => {
     runQuery.mockRejectedValueOnce(
       new Error("Query execution failed: SQL access control error: Insufficient privileges to operate on warehouse 'ZZ_SECRET_WH'", { cause: { sqlState: '42501', code: '003001' } }),
@@ -342,7 +342,7 @@ describe("POST /api/dashboards/[id]/refresh: a widget's failed query", () => {
     }
   });
 
-  // DAT-1901: a generic message of its own, not the warehouse's, which ran the query; a flat widget's and a chart's grains' alike.
+  // A generic message of its own, not the warehouse's, which ran the query; a flat widget's and a chart's grains' alike.
   it('reports a failed save to the app database with the save message, to an editor too, and logs its code', async () => {
     const { DrizzleQueryError } = await import('drizzle-orm');
     state.updateError = new DrizzleQueryError('update "dashboard_widgets" set "config" = $1 where "dashboard_widgets"."id" = $2', ['ZZ_SECRET_ROWS', 'w1'], Object.assign(new Error('deadlock detected'), { code: '40P01' }));
@@ -378,7 +378,7 @@ describe("POST /api/dashboards/[id]/refresh: a widget's failed query", () => {
       expect(await resultOf(await refresh())).toEqual({ widget_id: 'w3', error: shown });
     });
 
-    // DAT-1828: the upstream's login, not the widget's to fix.
+    // The upstream's login, not the widget's to fix.
     it('reports an upstream login failure generically, to an editor too, and logs its status', async () => {
       const error = () => new ToolApiError('Linear API 401: {"errors":[{"message":"ZZ_SECRET_BODY"}]} from https://api.linear.app/graphql', 401);
       for (const viewed of [VIEWED, DASHBOARD]) {
@@ -398,7 +398,7 @@ describe("POST /api/dashboards/[id]/refresh: a widget's failed query", () => {
       expect(await resultOf(await refresh())).toEqual({ widget_id: 'w3', error: 'Unsupported dashboard data source tool: zz_no_such_tool' });
     });
 
-    // DAT-1888: a generic message of its own, not the warehouse's.
+    // A generic message of its own, not the warehouse's.
     it("reports the app database's failure while loading the tool with the tool-settings message, to an editor too", async () => {
       const { DrizzleQueryError } = await import('drizzle-orm');
       state.selects = [[DASHBOARD], [LINEAR]];
@@ -445,7 +445,7 @@ describe("POST /api/dashboards/[id]/refresh: a widget's failed query", () => {
     expect(errorSpy).toHaveBeenCalledWith('[dashboard] aggregate of widget w2 of dashboard d1 failed: Invalid query');
   });
 
-  // DAT-1765: the aggregate's failure was only logged, so the stale figure looked current.
+  // The aggregate's failure was only logged, so the stale figure looked current.
   describe('of a chart whose aggregate fails', () => {
     const AGGREGATE = { query: 'SELECT 4', values: { N: 7 } };
     const FLAT = { id: 'w2', dashboardId: 'd1', type: 'chart', query: 'SELECT 2', queryParams: null, dataSource: null, config: { aggregate: AGGREGATE } };
@@ -485,7 +485,7 @@ describe("POST /api/dashboards/[id]/refresh: a widget's failed query", () => {
     });
   });
 
-  // DAT-1742: refresh's own words are logged too, with the widget.
+  // refresh's own words are logged too, with the widget.
   it("logs a widget and its grains failing in refresh's own words", async () => {
     const INVALID = { ...WIDGET, query: 'DELETE FROM t' };
     const CHART = {
@@ -516,7 +516,7 @@ describe("POST /api/dashboards/[id]/refresh: a widget's failed query", () => {
   });
 });
 
-// DAT-1878: an unexpected error rethrown was a bare 500, with no reason the page could show.
+// An unexpected error rethrown was a bare 500, with no reason the page could show.
 describe('POST /api/dashboards/[id]/refresh: an unexpected error', () => {
   it.each([
     ['the app database', async () => {

@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { getTableName } from 'drizzle-orm';
 
 /**
- * DAT-1966: a run started by POST /api/chat gets its earlier turns from the
+ * A run started by POST /api/chat gets its earlier turns from the
  * session's stored messages (loadHistoryBefore, as a queued run reads them),
  * never from the request: a `history` in the body, assistant turns included,
  * does not reach the model. The stored read itself is history.db.test.ts's.

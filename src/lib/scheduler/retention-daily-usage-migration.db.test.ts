@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadMigrations, resolveConnectionConfig, splitStatements } from '../../../scripts/migrate.mjs';
 
 /**
- * drizzle's purge_daily_usage_connection migration (DAT-1654) against a real
+ * drizzle's purge_daily_usage_connection migration against a real
  * Postgres, on a copy of warehouse_query_daily_usage in a schema of its own (the
  * shared test database's table is already migrated), published for UPDATE and
  * DELETE as a replica would be. From main's (org_id, day) key it keeps a primary

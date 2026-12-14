@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { resultsToDbEnabled, toHarnessCase, writeSuiteToDb } from './db-results';
 import type { CaseResult, SuiteResult } from './types';
 
-// DAT-1522: the suite's results in eval_runs / eval_case_results, behind
+// The suite's results in eval_runs / eval_case_results, behind
 // EVAL_RESULTS_TO_DB=1. The write itself is in src/lib/evals/eval-schedule.db.test.ts.
 
 const base: CaseResult = {
@@ -68,7 +68,7 @@ describe('toHarnessCase', () => {
     expect(toHarnessCase({ ...base, passed: false, grades: [{ dimension: 'kpi', score: 0.5, checks: [] }, { dimension: 'data_quality', score: 1, checks: [] }] as unknown as CaseResult['grades'], kpisSkipped })).toMatchObject({ status: 'failed' });
   });
 
-  it('stores a KPI whose reference query failed as errored in its warning, and the case as errored when every KPI did (DAT-1726)', () => {
+  it('stores a KPI whose reference query failed as errored in its warning, and the case as errored when every KPI did', () => {
     const kpisSkipped = [{ name: 'seats', reason: 'Query timed out', errored: true as const }];
     expect(toHarnessCase({ ...base, passed: false, kpisSkipped })).toMatchObject({ status: 'not_graded', grades: { warnings: ['KPI seats errored — Query timed out'] } });
     expect(toHarnessCase({ ...base, passed: false, kpisSkipped, allKpisErrored: true })).toMatchObject({

@@ -17,7 +17,7 @@ import {
 import { verifyPkce } from './pkce';
 
 /**
- * Authorization codes and the grants they turn into (DAT-2160).
+ * Authorization codes and the grants they turn into.
  *
  * A grant is an api_tokens row (see the schema's comment), so resolveToken
  * authenticates its access token exactly like a personal token: revoked,

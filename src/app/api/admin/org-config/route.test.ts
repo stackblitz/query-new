@@ -13,7 +13,7 @@ import { OrgConfigError } from '@/lib/org-config/loader';
 vi.mock('@/lib/db/ensure-profile', () => ({
   ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })),
 }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -148,7 +148,7 @@ describe('admin org-config routes', () => {
     expect(await res.json()).toMatchObject({ version: 3, orgYaml: '# comment\n', knowledgeMd: 'k', evalsYaml: 'cases: []\n' });
   });
 
-  it('GET exports org.yaml without the credentials a URL in it holds (DAT-1638)', async () => {
+  it('GET exports org.yaml without the credentials a URL in it holds', async () => {
     vi.mocked(store.getLatestOrgConfigVersion).mockResolvedValue({
       id: 'id',
       version: 3,
@@ -513,7 +513,7 @@ describe('PUT /api/admin/org-config save checks', () => {
     expect((await PUT(put({ orgYaml: DOMAINS }))).status).toBe(200);
   });
 
-  // DAT-1420: only the deployment's own org has a default key.
+  // Only the deployment's own org has a default key.
   describe("another org than the deployment's", () => {
     const OTHER_ORG = '00000000-0000-0000-0000-0000000000b2';
     beforeEach(() => {
@@ -526,7 +526,7 @@ describe('PUT /api/admin/org-config save checks', () => {
       expect((await PUT(put({ orgYaml: llm('  provider: anthropic\n  apiKeyRef: secret:GATEWAY\n  defaultModel: claude-opus-5-5\n') }))).status).toBe(200);
     });
 
-    // Review #501: a keyless section stored before DAT-1420 mustn't block every other org.yaml save.
+    // Review #501: a keyless section stored before then mustn't block every other org.yaml save.
     it('saves other edits while keeping a stored keyless llm section as it is, and refuses changing it', async () => {
       const keyless = '  provider: anthropic\n  defaultModel: claude-opus-5-5\n';
       vi.mocked(store.getLatestOrgConfigVersion).mockResolvedValue(storedRow({ orgYaml: llm(keyless) }));

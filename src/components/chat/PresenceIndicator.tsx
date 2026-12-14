@@ -24,7 +24,7 @@ interface PresenceIndicatorProps {
 }
 
 /**
- * Who else is viewing this session right now (DAT-981), for the session header:
+ * Who else is viewing this session right now, for the session header:
  * initials, and the full list in a tooltip that a tap also opens (touch has no
  * hover). Nothing when nobody else is there.
  */

@@ -81,7 +81,7 @@ describe('research side calls', () => {
     expect(SIDE_CALL_MAX_RETRIES).toBeLessThanOrEqual(1);
   });
 
-  // DAT-1451: a call whose run was deleted mid-run can't read its org from the run.
+  // A call whose run was deleted mid-run can't read its org from the run.
   it("record their tokens in the caller's org, not only the run's", async () => {
     create.mockResolvedValue({ content: [{ type: 'text', text: '{}' }], usage: { input_tokens: 1 }, model: 'm' });
     await executeReviewAnalysis(review, 'org-a', { userId: 'u-1', runId: 'run-1' });

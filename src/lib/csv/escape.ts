@@ -2,7 +2,7 @@
 const FORMULA_START = /^[=+\-@\t\r]/;
 
 // A plain decimal number, as an exact NUMBER arrives as text (an integer past
-// 2^53 or a decimal no double holds; Snowflake's fetchAsString, DAT-1642, or
+// 2^53 or a decimal no double holds; Snowflake's fetchAsString, or
 // Postgres' bigint and numeric). Excel, Sheets and LibreOffice read it as a
 // number, never a formula: nothing but digits follows the sign. No leading
 // "+", whitespace or line break.

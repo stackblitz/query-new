@@ -2,10 +2,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { sql } from 'drizzle-orm';
 
 /**
- * Query history's connection (DAT-1628) against a real, migrated Postgres:
+ * Query history's connection against a real, migrated Postgres:
  * withQueryLog writes the connection a query ran on, listWarehouseQueries
  * reads it back, and a row logged before the column (an older build's
- * INSERT) reads as null. The connection filter (DAT-1958) returns only its
+ * INSERT) reads as null. The connection filter returns only its
  * rows, page after page, and never another org's. Runs only with QUERY_LOG_DB_TESTS=1 and DATABASE_URL;
  * seeds its own org and removes it.
  */
@@ -49,7 +49,7 @@ describe.runIf(process.env.QUERY_LOG_DB_TESTS === '1')('query history connection
     expect(bySql).toEqual({ 'select new': 'finance', 'select old': null });
   });
 
-  it('stores the bytes an engine reported (DAT-1960), and null for one that reports none', async () => {
+  it('stores the bytes an engine reported, and null for one that reports none', async () => {
     const log = { orgId, userId: null, purpose: 'scheduled-query', connectionId: 'finance', skipLimitCheck: true } as const;
     const ran = (bytesProcessed?: number) => async () => ({ rows: [1], usage: { durationMs: 1, ...(bytesProcessed !== undefined && { bytesProcessed }) } });
     const stored = async () =>
@@ -99,7 +99,7 @@ describe.runIf(process.env.QUERY_LOG_DB_TESTS === '1')('query history connection
     expect((await runWithOrg(orgId, () => listWarehouseQueries(orgId, { connectionId: 'nope' }, { limit: 10 }))).items).toEqual([]);
   });
 
-  it('lists the connection ids its history names, in the org only (DAT-1974)', async () => {
+  it('lists the connection ids its history names, in the org only', async () => {
     // The tests above logged finance, ledger and marketing in this org, ledger in the other, and one row with none.
     expect(await runWithOrg(orgId, () => listQueryLogConnectionIds(orgId))).toEqual(['finance', 'ledger', 'marketing']);
     expect(await runWithOrg(otherOrgId, () => listQueryLogConnectionIds(otherOrgId))).toEqual(['ledger']);

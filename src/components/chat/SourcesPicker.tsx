@@ -21,7 +21,7 @@ export interface SourcesValue {
 }
 
 /**
- * The composer's Sources (DAT-1956): which databases the conversation's runs
+ * The composer's Sources: which databases the conversation's runs
  * may use. "Auto, all databases" by default; picked ones show as chips. Renders
  * nothing unless the org has two or more enabled connections. Picks that are no
  * longer enabled connections are neither shown nor sent (lib/chat/sources).

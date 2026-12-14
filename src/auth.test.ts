@@ -26,23 +26,23 @@ vi.mock('@/lib/db/ensure-profile', () => ({ ensureProfile: async () => ({ id: 'p
 vi.mock('@/lib/roles/bootstrap', () => ({ bootstrapRoles: async () => 'initialised' }));
 vi.mock('@/lib/roles/members', () => ({ acceptPendingMember: async () => null }));
 const recordSignOut = vi.hoisted(() => vi.fn(async (_token: unknown) => {}));
-// Signed-out sids, as revoked_tokens holds them (DAT-1853).
+// Signed-out sids, as revoked_tokens holds them.
 const signedOut = vi.hoisted(() => new Set<string>());
 vi.mock('@/lib/auth/revoked-tokens', async (actual) => ({
   ...(await actual<typeof import('@/lib/auth/revoked-tokens')>()),
   recordSignOut,
   sessionSignedOut: async (sid: string) => signedOut.has(sid),
 }));
-// Controllable so the first-run test (DAT-1853) can make nothing stored.
+// Controllable so the first-run test can make nothing stored.
 const getOrgAuthSections = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/org-config/current', () => ({ getOrgAuthSections }));
 // A first-run install's owners, and the role-change subscription it reads them
-// behind (DAT-1853); both reached only through dynamic import, so this stays off
+// behind; both reached only through dynamic import, so this stays off
 // the org-config path the other tests take.
 const getFirstRunOwners = vi.hoisted(() => vi.fn(async () => [] as string[]));
 vi.mock('@/lib/auth/setup', () => ({ getFirstRunOwners }));
 vi.mock('@/lib/db/pg-notify', () => ({ subscribeToProfileAccessChanges: vi.fn() }));
-// Sign-out ends an impersonation the cookie carries (DAT-1854).
+// Sign-out ends an impersonation the cookie carries.
 const stopImpersonation = vi.hoisted(() => vi.fn(async (_email: string, _cookie: unknown) => {}));
 vi.mock('@/lib/impersonation-exit', () => ({ stopImpersonation }));
 
@@ -58,7 +58,7 @@ vi.unstubAllEnvs();
 const callbacks = config.callbacks!;
 
 describe('src/auth.ts', () => {
-  it('records success only at the Auth.js success event, with no identity or tokens (DAT-2068)', async () => {
+  it('records success only at the Auth.js success event, with no identity or tokens', async () => {
     const fresh = await nextAuth.mock.calls[0][0]();
     recordAuditEvent.mockClear();
     expect(await fresh.callbacks!.signIn!({ user: { email: 'alice@acme.com' }, account: null })).toBe(true);
@@ -69,7 +69,7 @@ describe('src/auth.ts', () => {
     }]]);
   });
 
-  it('records a sign-in the session step refuses as a failure, not a success (DAT-2068)', async () => {
+  it('records a sign-in the session step refuses as a failure, not a success', async () => {
     const fresh = await nextAuth.mock.calls[0][0]();
     recordAuditEvent.mockClear();
     // Admitted by signIn, then refused by jwt (as for an account disabled in between): Auth.js still fires events.signIn.
@@ -83,12 +83,12 @@ describe('src/auth.ts', () => {
     expect(recordAuditEvent).not.toHaveBeenCalled();
   });
 
-  it('records callback denials and pre-callback credential failures, once per attempt (DAT-2068)', async () => {
+  it('records callback denials and pre-callback credential failures, once per attempt', async () => {
     const fresh = await nextAuth.mock.calls[0][0]();
     recordAuditEvent.mockClear();
     expect(await fresh.callbacks!.signIn!({ user: { email: 'alice@outside.com' }, account: null })).toBe(false);
     expect(recordAuditEvent).toHaveBeenCalledWith(expect.objectContaining({ action: 'sign_in.failure', metadata: { provider: 'unknown' } }));
-    // The dev credentials provider is offered only in explicit development (DAT-2069).
+    // The dev credentials provider is offered only in explicit development.
     vi.stubEnv('NODE_ENV', 'development');
     const credentials = await nextAuth.mock.calls[0][0]().finally(() => vi.unstubAllEnvs());
     recordAuditEvent.mockClear();
@@ -97,7 +97,7 @@ describe('src/auth.ts', () => {
     expect(recordAuditEvent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ action: 'sign_in.failure', metadata: { provider: 'credentials' } }));
   });
 
-  it('records a rejected email-link request without claiming it was a sign-in success (DAT-2068)', async () => {
+  it('records a rejected email-link request without claiming it was a sign-in success', async () => {
     const fresh = await nextAuth.mock.calls[0][0]();
     recordAuditEvent.mockClear();
     const attempt = { user: { email: 'alice@acme.com' }, account: { provider: 'email-link' }, email: { verificationRequest: true } } as never;
@@ -106,7 +106,7 @@ describe('src/auth.ts', () => {
     expect(recordAuditEvent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ action: 'sign_in.failure', metadata: { provider: 'email-link' } }));
   });
 
-  it('records OAuth and invalid email-link failures without logging error details or session-read failures (DAT-2068)', async () => {
+  it('records OAuth and invalid email-link failures without logging error details or session-read failures', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       for (const provider of ['google', 'email-link']) {
@@ -137,7 +137,7 @@ describe('src/auth.ts', () => {
     expect(await jwt('alice@example.com')).toBeNull();
   });
 
-  it('jwt gives each sign-in an sid that refreshes keep, and the session carries it (DAT-1837)', async () => {
+  it('jwt gives each sign-in an sid that refreshes keep, and the session carries it', async () => {
     const error = vi.spyOn(console, 'error');
     const signedIn = await callbacks.jwt!({ token: {}, user: { email: 'alice@acme.com' }, account: null, trigger: 'signIn' });
     expect(signedIn).toMatchObject({ sid: expect.any(String) });
@@ -163,7 +163,7 @@ describe('src/auth.ts', () => {
     error.mockRestore();
   });
 
-  it('signOut says a timed-out sign-out may be lost, and still ends the impersonation (DAT-1869)', async () => {
+  it('signOut says a timed-out sign-out may be lost, and still ends the impersonation', async () => {
     const signOut = config.events!.signOut!;
     recordSignOut.mockRejectedValueOnce(new SignOutTimeoutError());
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -173,7 +173,7 @@ describe('src/auth.ts', () => {
     error.mockRestore();
   });
 
-  it("jwt ends a copy of a signed-out session's cookie, and only that session (DAT-1853)", async () => {
+  it("jwt ends a copy of a signed-out session's cookie, and only that session", async () => {
     const signIn = () => callbacks.jwt!({ token: {}, user: { email: 'alice@acme.com' }, account: null, trigger: 'signIn' });
     const [copied, otherDevice] = [await signIn(), await signIn()];
     signedOut.add(copied!.sid as string);
@@ -181,10 +181,10 @@ describe('src/auth.ts', () => {
     expect(await callbacks.jwt!({ token: otherDevice!, user: undefined as never, account: null })).toMatchObject({ sid: otherDevice!.sid });
   });
 
-  it('jwt keeps no session that signing out could not end (DAT-1870)', async () => {
+  it('jwt keeps no session that signing out could not end', async () => {
     const jwt = (token: Record<string, unknown>) => callbacks.jwt!({ token, user: undefined as never, account: null });
     const email = 'alice@acme.com';
-    // A cookie from before DAT-1837: no sid, so its sign-out recorded nothing.
+    // An older cookie: no sid, so its sign-out recorded nothing.
     expect(await jwt({ email, authVersion: 2 })).toBeNull();
     // A copy of one that took a sid of its own on a refresh: signing out the original names another.
     expect(await jwt({ email, authVersion: 2, sid: 'sid-copy' })).toBeNull();
@@ -200,7 +200,7 @@ describe('src/auth.ts', () => {
     expect(recordSignOut).toHaveBeenCalledWith(expect.objectContaining({ sid: signedIn!.sid }));
   });
 
-  it("ends a signed-out owner's copied cookie on a first-run install, even when the owner re-read fails (DAT-1853)", async () => {
+  it("ends a signed-out owner's copied cookie on a first-run install, even when the owner re-read fails", async () => {
     vi.stubEnv('ORG_CONFIG_PACK', ''); // nothing stored, no pack = first-run
     getOrgAuthSections.mockResolvedValueOnce(undefined);
     getFirstRunOwners.mockResolvedValueOnce(['alice@acme.com']); // envFallback reads the owners

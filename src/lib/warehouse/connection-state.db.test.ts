@@ -7,7 +7,7 @@ vi.mock('@/lib/db/pg-notify', async (importOriginal) => ({
 }));
 
 /**
- * The per-connection state table (DAT-1613) against a real, migrated
+ * The per-connection state table against a real, migrated
  * Postgres: the writers upsert their own columns of one row per org and
  * connection, redact the stored error, never throw, and the reader returns the
  * connections org.yaml configures, ignoring a removed connection's row. Runs
@@ -126,7 +126,7 @@ describe.runIf(process.env.CONNECTION_STATE_DB_TESTS === '1')('connection state 
   it("records a schema refresh as the default connection's id and fingerprint", async () => {
     expect(await defaultSchemaRefreshTarget(a)).toEqual({ connectionId: 'finance', fingerprint: fin });
 
-    // A default of another engine: the drafter snapshots it through its adapter (DAT-1720), so its refresh is recorded too.
+    // A default of another engine: the drafter snapshots it through its adapter, so its refresh is recorded too.
     const p = await org();
     await seedOrgConfigIfEmpty(p, { orgYaml: `connections:\n${appDb.replace('description: Live app tables.', 'description: Live app tables.\n    default: true')}`, actor: ACTOR });
     const target = await defaultSchemaRefreshTarget(p);
@@ -135,7 +135,7 @@ describe.runIf(process.env.CONNECTION_STATE_DB_TESTS === '1')('connection state 
     await recordSchemaRefresh(p, target!.connectionId, target!.fingerprint, { ok: true }, none, at);
     expect((await getConnectionStates(p)).find((s) => s.connectionId === 'app_db')?.lastSchemaRefresh).toEqual({ at, ok: true, error: null, tableCount: null });
 
-    // Settings → Databases' Refresh counts the tables (DAT-1665); a later failed refresh doesn't keep the old count.
+    // Settings → Databases' Refresh counts the tables; a later failed refresh doesn't keep the old count.
     const counted = new Date('2026-11-25T13:00:00Z');
     await recordSchemaRefresh(p, 'app_db', target!.fingerprint, { ok: true, tableCount: 38 }, none, counted);
     expect((await getConnectionStates(p)).find((s) => s.connectionId === 'app_db')?.lastSchemaRefresh).toEqual({ at: counted, ok: true, error: null, tableCount: 38 });
@@ -205,11 +205,11 @@ describe.runIf(process.env.CONNECTION_STATE_DB_TESTS === '1')('connection state 
     expect(await getConnectionStates(d)).toEqual([]);
   });
 
-  describe('only for the settings it was recorded for (DAT-1686)', () => {
+  describe('only for the settings it was recorded for', () => {
     beforeEach(() => vi.stubEnv('ENCRYPTION_SECRET', 'connection-state-db-test--------'));
     afterEach(() => vi.unstubAllEnvs());
 
-    // Secret names are still unique across orgs (DAT-1541): one of its own per test.
+    // Secret names are still unique across orgs: one of its own per test.
     const secretName = () => `CS_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
     const pg = (secret: string, host = 'db.example.com') =>
       appDb.replace('secret:PG', `secret:${secret}`).replace('db.example.com', host).replace('description: Live app tables.', 'description: Live app tables.\n    default: false');
@@ -311,7 +311,7 @@ describe.runIf(process.env.CONNECTION_STATE_DB_TESTS === '1')('connection state 
       expect((await stateOf(o, 'finance')).health).toMatchObject({ consecutiveFailures: 0, failingSince: null });
     });
 
-    describe('health from query outcomes (W.12, DAT-1694)', () => {
+    describe('health from query outcomes (W.12)', () => {
       const at = (minute: number) => new Date(Date.UTC(2026, 11, 1, 9, minute));
       const fail = (orgId: string, fingerprint: string, minute: number, code = 'SQLSTATE 28P01') => recordQueryHealth(orgId, 'finance', fingerprint, { ok: false, code }, at(minute));
       const succeed = (orgId: string, fingerprint: string, minute: number) => recordQueryHealth(orgId, 'finance', fingerprint, { ok: true }, at(minute));

@@ -3,8 +3,8 @@ import { NextRequest } from 'next/server';
 import { SINGLE_ORG_ID } from '@/lib/db/schema';
 
 /**
- * DELETE /api/sessions stops the conversation's active runs before deleting it
- * (DAT-1461), and touches nothing it may not delete. The DB is mocked: each
+ * DELETE /api/sessions stops the conversation's active runs before deleting it,
+ * and touches nothing it may not delete. The DB is mocked: each
  * select resolves to the next queued rows, or []; every call is logged in order.
  */
 

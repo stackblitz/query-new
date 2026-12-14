@@ -6,7 +6,7 @@ import { SINGLE_ORG_ID } from '@/lib/db/schema';
 import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 
 /**
- * Settings → Databases → one connection (DAT-1560): read, edit, make default,
+ * Settings → Databases → one connection: read, edit, make default,
  * disable and delete, over a mocked store and secret store; the YAML edits and
  * the save path's strict validation run for real.
  */
@@ -14,7 +14,7 @@ import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 const acting = vi.hoisted(() => ({ orgId: '' }));
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: vi.fn(async () => acting.orgId) }));
 vi.mock('@/lib/db/ensure-profile', () => ({ ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })) }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -164,7 +164,7 @@ describe('/api/admin/databases/[id]', () => {
     });
   });
 
-  it("GET returns the connection's state, its last refresh included, and loads without it when unreadable (DAT-1665)", async () => {
+  it("GET returns the connection's state, its last refresh included, and loads without it when unreadable", async () => {
     const refresh = { at: new Date('2026-11-30T09:00:00Z'), ok: true, error: null, tableCount: 38 };
     getConnectionStates.mockResolvedValue([{ connectionId: 'finance', lastTest: null, lastSchemaRefresh: null, health: {} }, { connectionId: 'app_db', lastTest: null, lastSchemaRefresh: refresh, health: {} }]);
     expect((await (await GET(req('GET'), params('app_db'))).json()).state.lastSchemaRefresh).toEqual({ ...refresh, at: '2026-11-30T09:00:00.000Z' });
@@ -192,7 +192,7 @@ describe('/api/admin/databases/[id]', () => {
     expect(secrets.setOrgSecret).toHaveBeenCalledWith(SINGLE_ORG_ID, 'DB_APP_DB_PASSWORD', NEW_PASSWORD, 'admin@acme.com', { tx: SAVE_TX });
   });
 
-  it('PUT turns the health check off and back on, and GET returns it (DAT-1751)', async () => {
+  it('PUT turns the health check off and back on, and GET returns it', async () => {
     expect((await PUT(req('PUT', { expectedVersion: 7, label: 'App', description: 'App tables.', healthCheck: false, values: APP_VALUES }), params('app_db'))).status).toBe(200);
     const off = savedYaml();
     expect(parse(off).connections.app_db.healthCheck).toBe(false);
@@ -245,7 +245,7 @@ describe('/api/admin/databases/[id]', () => {
     expect(recordAuditEventBestEffort).toHaveBeenCalledWith(expect.objectContaining({ action: 'connection.update', target: 'analytics', metadata: { default: true, version: 8 } }));
   });
 
-  it('PATCH makes another engine the default: saved SQL runs on every engine (DAT-1687)', async () => {
+  it('PATCH makes another engine the default: saved SQL runs on every engine', async () => {
     expect((await PATCH(req('PATCH', { expectedVersion: 7, default: true }), params('app_db'))).status).toBe(200);
     const { connections } = parse(savedYaml());
     expect(connections.app_db.default).toBe(true);
@@ -274,7 +274,7 @@ describe('/api/admin/databases/[id]', () => {
     expect(recordAuditEventBestEffort).toHaveBeenCalledWith(expect.objectContaining({ action: 'connection.delete', target: 'app_db' }));
   });
 
-  it("DELETE keeps the connection's secrets unless asked (DAT-1665)", async () => {
+  it("DELETE keeps the connection's secrets unless asked", async () => {
     secretValues.set('DB_APP_DB_PASSWORD', 'pw');
     const res = await DELETE(req('DELETE', undefined, '?expectedVersion=7'), params('app_db'));
     expect(await res.json()).toEqual({ version: 8 });
@@ -282,7 +282,7 @@ describe('/api/admin/databases/[id]', () => {
     expect(secretValues.has('DB_APP_DB_PASSWORD')).toBe(true);
   });
 
-  it('DELETE with deleteSecrets=1 deletes the secrets saved for it in the save, and audits them (DAT-1665)', async () => {
+  it('DELETE with deleteSecrets=1 deletes the secrets saved for it in the save, and audits them', async () => {
     secretValues.set('DB_APP_DB_PASSWORD', 'pw');
     secretValues.set('SF_TOKEN', 'token');
     const res = await DELETE(req('DELETE', undefined, '?expectedVersion=7&deleteSecrets=1'), params('app_db'));

@@ -144,7 +144,7 @@ describe('executeInsertPaperBlock connection', () => {
   });
 });
 
-describe('executeInsertPaperBlock with every pick stale (DAT-1813)', () => {
+describe('executeInsertPaperBlock with every pick stale', () => {
   it("refuses sql instead of recording it on the run's connection, the org's default the user left out", async () => {
     const { RunConnections } = await import('@/lib/warehouse/run-connections');
     // As loadRunConnections builds it when no pick is an enabled connection any more; run.ts's connection id is then the org's client's.
@@ -286,7 +286,7 @@ describe('executeCreatePaper', () => {
     expect(recordRunAuditEvent).toHaveBeenCalledWith({ userId: 'u1', actingUserId: undefined }, expect.objectContaining({ orgId: 'o1', action: 'paper.create', target: 'p-new', metadata: expect.objectContaining({ via: 'agent' }) }));
   });
 
-  // DAT-1971: recordRunAuditEvent then names the admin as the actor, the user as actingAs (audit.test.ts).
+  // recordRunAuditEvent then names the admin as the actor, the user as actingAs (audit.test.ts).
   it('records the admin who started the run while impersonating, beside the run user', async () => {
     vi.mocked(recordRunAuditEvent).mockClear();
     vi.mocked(setPaperLabelsByName).mockClear();

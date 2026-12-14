@@ -3,8 +3,8 @@ import { QUERY_DEADLINES_MS } from './deadlines';
 import type { ConnectionType } from './settings/spec';
 import type { CatalogSnapshot, CatalogSnapshotOptions, TableKind, WarehouseClient } from './types';
 
-// The onboarding drafter's catalog snapshot for every engine but Snowflake
-// (DAT-1720), whose own (onboarding/collect.ts) adds semantic views and value
+// The onboarding drafter's catalog snapshot for every engine but Snowflake,
+// whose own (onboarding/collect.ts) adds semantic views and value
 // profiles. Built on the client's listTables and describeTable, so it reads
 // only what the agent's tools can: the connection's configured scope, with the
 // adapter's privilege filters. Each call has the metadata deadline (60s), and

@@ -39,9 +39,9 @@ export interface SettledSession {
  * Only orgs with an LLM set up are selected: another org's sessions would be
  * skipped without being scored, so they'd stay the oldest candidates and could
  * fill every batch ahead of the sessions that can be scored. Only active orgs:
- * a suspended or deleted org spends no LLM tokens (DAT-1439); its sessions are
+ * a suspended or deleted org spends no LLM tokens; its sessions are
  * scored if it is active again within the lookback. Not the sessions of eval
- * runs (DAT-1519): they are an admin's test cases, not saved analyst time.
+ * runs: they are an admin's test cases, not saved analyst time.
  */
 export async function selectSettledSessions(
   opts: { sinceDays?: number; limit?: number } = {},

@@ -122,7 +122,7 @@ describe('LlmSettings', () => {
     expect(puts[0]).toEqual({ expectedVersion: 2, llm: { provider: 'anthropic', models: [], defaultModel: 'claude-opus-5-5' } });
   });
 
-  // DAT-1420: another org has no deployment default key to fall back on.
+  // Another org has no deployment default key to fall back on.
   it('offers another org no deployment default, and says its LLM features are off until it saves a key', async () => {
     loaded = { version: 2, packOwned: false, llm: null, error: null, deploymentDefaults: false };
     await renderLoaded();

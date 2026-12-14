@@ -1,6 +1,6 @@
 import type { Page } from '@/lib/keyset';
 
-// CSV export of the admin audit log and query history (DAT-1401): the rows the
+// CSV export of the admin audit log and query history: the rows the
 // list shows for the same filters, fetched with the list's keyset paging a
 // batch at a time as the response is read, so the file is never held whole.
 

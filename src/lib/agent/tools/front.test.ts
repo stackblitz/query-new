@@ -154,7 +154,7 @@ describe('the Front inboxes', () => {
   });
 });
 
-// DAT-1859: a non-OK response carries its status, so a tool widget reports the tool's outage, not the warehouse's.
+// A non-OK response carries its status, so a tool widget reports the tool's outage, not the warehouse's.
 describe('a Front upstream failure', () => {
   it("throws a ToolApiError with the status, read as the infrastructure's", async () => {
     fetchStub.mockImplementation(async () => new Response('upstream unavailable', { status: 503 }));

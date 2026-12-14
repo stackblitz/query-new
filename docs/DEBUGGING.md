@@ -75,7 +75,7 @@ DescribeDBInstances for its writer instance, or with no writer (a global
 database's secondary cluster) for any available instance, where an auto-paused Serverless v2
 cluster and instance still report `available`) is not skipped: its compute state is read from the provider's API
 instead, and never through a connection. MotherDuck has no `controlPlane` and
-stays skipped for good (DAT-1969): its REST API (`api.motherduck.com`) only
+stays skipped for good: its REST API (`api.motherduck.com`) only
 tells how big a Duckling would be (`GET /v1/users/{username}/instances`), not
 whether the account, its database or the Postgres endpoint answers, and it
 documents read/write tokens only, which can write data and change Duckling
@@ -113,7 +113,7 @@ container with the same image and env as the app does. The script:
 - serializes concurrent deploys with an advisory lock (waits up to 5 min, in
   practice for the other migrator's whole migration). It polls for the lock
   outside any transaction, so a waiting migrator holds no snapshot that a
-  concurrent index build would have to wait for. Builds from before DAT-1373
+  concurrent index build would have to wait for. Older builds
   still wait inside a transaction, so while one of them starts during a build,
   a `deadlock, retrying` warning is expected: the build is retried;
 - applies consecutive ordinary migrations in **one transaction** and rolls them
@@ -205,7 +205,7 @@ its old `when`, and then runs it again.
 - Otherwise make the migration safe to re-run: `CREATE TABLE IF NOT EXISTS`,
   `CREATE INDEX IF NOT EXISTS`, and each `ADD CONSTRAINT` in a
   `DO $$ BEGIN … EXCEPTION WHEN duplicate_object THEN null; END $$;` block
-  (`0071_session_plans.sql`, DAT-1419). A production database that runs only
+  (`0071_session_plans.sql`). A production database that runs only
   main applies the migration once either way.
 
 ### Missing secret or env var

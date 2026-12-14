@@ -174,7 +174,7 @@ describe('getOrCreateConnection with a login that does not answer', () => {
   });
 });
 
-// DAT-1740: a caller stops waiting on the login at its own deadline or signal, not only after POOLED_LOGIN_TIMEOUT_MS.
+// A caller stops waiting on the login at its own deadline or signal, not only after POOLED_LOGIN_TIMEOUT_MS.
 describe("getOrCreateConnection under the caller's deadline", () => {
   it('stops waiting at once when the caller is stopped; the login goes on, and a later caller gets it', async () => {
     const login = pendingLogin();

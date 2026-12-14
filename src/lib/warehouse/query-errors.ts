@@ -39,7 +39,7 @@ const MISSING_OBJECT_CODES = new Set([2003, 2043]);
  * a missing table is 42S02). The SDK's error is the cause of our wrapper
  * (adapters/snowflake: connection.ts, queries.ts), and carries Snowflake's numeric code too: an
  * error without one (another engine's, like mysql2's ER_* code, or one of
- * unknown shape) is not counted (DAT-1718).
+ * unknown shape) is not counted.
  */
 export function isQueryInputError(error: unknown): boolean {
   if (error instanceof QueryRefusedError) return true;

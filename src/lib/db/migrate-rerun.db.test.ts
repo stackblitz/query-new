@@ -3,7 +3,7 @@ import { loadMigrations, resolveConnectionConfig, splitStatements } from '../../
 
 /**
  * Migrations the shared preview database may have applied under an older
- * journal timestamp (DAT-1419), re-run against a real, migrated Postgres: each
+ * journal timestamp, re-run against a real, migrated Postgres: each
  * must succeed and leave its table's constraints and indexes as they were. Each
  * runs in a transaction that is rolled back. The unit suite has no database, so
  * this runs only with MIGRATE_RERUN_DB_TESTS=1 and DATABASE_URL.
@@ -48,7 +48,7 @@ describe.runIf(process.env.MIGRATE_RERUN_DB_TESTS === '1')('re-running renumbere
   });
 
   // The shared preview database ran an earlier 0090 (then 0089) that swapped
-  // org_secrets' primary key to (org_id, name) (DAT-1541).
+  // org_secrets' primary key to (org_id, name).
   describe('0090_org_secrets_per_org_names on the shared preview database', () => {
     const ORG_A = '00000000-0000-0000-0000-000000000001';
     const ORG_B = 'a1541000-0000-4000-8000-00000000000b';
@@ -94,7 +94,7 @@ describe.runIf(process.env.MIGRATE_RERUN_DB_TESTS === '1')('re-running renumbere
       await withPreviewState(async (client) => {
         // That 0090 ran before 0119, whose index refuses a v1 name in two orgs.
         await client.query('DROP INDEX app.org_secrets_v1_name_key');
-        await client.query(`INSERT INTO app.organizations (id, slug, name) VALUES ('${ORG_B}', 'dat-1541-b', 'DAT-1541 B')`);
+        await client.query(`INSERT INTO app.organizations (id, slug, name) VALUES ('${ORG_B}', 'org-b-0090', 'Org B (0090)')`);
         await client.query(insertSecret(ORG_A, 'DAT_1541_SHARED', ''));
         await client.query(insertSecret(ORG_B, 'DAT_1541_SHARED', ''));
         const before = await shape(client, 'org_secrets');
@@ -119,7 +119,7 @@ describe.runIf(process.env.MIGRATE_RERUN_DB_TESTS === '1')('re-running renumbere
     });
   });
 
-  // v1 names unique across orgs (DAT-1542), on a database that may already
+  // v1 names unique across orgs, on a database that may already
   // hold a name in two orgs (the preview state above).
   describe('0119_org_secrets_v1_name_key', () => {
     const ORG_A = '00000000-0000-0000-0000-000000000001';
@@ -152,7 +152,7 @@ describe.runIf(process.env.MIGRATE_RERUN_DB_TESTS === '1')('re-running renumbere
         expect(await shape(client, 'org_secrets')).toEqual(prodShape);
 
         await client.query('ALTER TABLE "app"."org_secrets" DROP CONSTRAINT "org_secrets_pkey"');
-        await client.query(`INSERT INTO app.organizations (id, slug, name) VALUES ('${ORG_B}', 'dat-1542-b', 'DAT-1542 B')`);
+        await client.query(`INSERT INTO app.organizations (id, slug, name) VALUES ('${ORG_B}', 'org-b-0119', 'Org B (0119)')`);
         await client.query(insertSecret(ORG_A, 'DAT_1542_ONE', 1));
         await client.query('SAVEPOINT v1_copy');
         await expect(client.query(insertSecret(ORG_B, 'DAT_1542_ONE', 1))).rejects.toMatchObject({ code: '23505', constraint: 'org_secrets_v1_name_key' });
@@ -169,7 +169,7 @@ describe.runIf(process.env.MIGRATE_RERUN_DB_TESTS === '1')('re-running renumbere
     it('warns and builds nothing when a v1 name is already held by two orgs', async () => {
       await beforeIt(async (client) => {
         await client.query('ALTER TABLE "app"."org_secrets" DROP CONSTRAINT "org_secrets_pkey"');
-        await client.query(`INSERT INTO app.organizations (id, slug, name) VALUES ('${ORG_B}', 'dat-1542-b', 'DAT-1542 B')`);
+        await client.query(`INSERT INTO app.organizations (id, slug, name) VALUES ('${ORG_B}', 'org-b-0119', 'Org B (0119)')`);
         await client.query(insertSecret(ORG_A, 'DAT_1542_SHARED', 1));
         await client.query(insertSecret(ORG_B, 'DAT_1542_SHARED', 1));
         const before = await shape(client, 'org_secrets');
@@ -182,7 +182,7 @@ describe.runIf(process.env.MIGRATE_RERUN_DB_TESTS === '1')('re-running renumbere
     });
   });
 
-  // 0127 adds stop_start_id to a table that already has rows (DAT-1851): the
+  // 0127 adds stop_start_id to a table that already has rows: the
   // rewrite fills it from the existing rows, stop rows only, and leaves 0110's
   // index in place for builds that still read it.
   describe('0127_audit_events_stop_start_id_column on a table with rows', () => {
@@ -226,7 +226,7 @@ describe.runIf(process.env.MIGRATE_RERUN_DB_TESTS === '1')('re-running renumbere
         expect(await filled()).toEqual(expected);
         expect(await shape(client, 'audit_events')).toEqual(migratedShape);
 
-        // Re-run (DAT-1419): nothing changes.
+        // Re-run: nothing changes.
         for (const statement of statements()) await client.query(statement);
         expect(await filled()).toEqual(expected);
         expect(await shape(client, 'audit_events')).toEqual(migratedShape);

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { LoginProvider } from "./providers"
 import { admission, isVerifiedForSignUp, signUpForTests, signUpProviders, SIGN_UPS_PER_EMAIL, SIGN_UPS_PER_IP, takeSignUp } from "./sign-up"
 
-// Open sign-up's rules (DAT-1371): which methods prove an address, which the
+// Open sign-up's rules: which methods prove an address, which the
 // "Create an account" page offers, and the account-creation rate limit.
 
 const PROD = { NODE_ENV: "production", AUTH_DEV_LOGIN: "true" }
@@ -12,7 +12,7 @@ afterEach(() => {
   signUpForTests.reset()
 })
 
-describe("admission (DAT-1460)", () => {
+describe("admission", () => {
   afterEach(() => {
     vi.unstubAllEnvs()
   })

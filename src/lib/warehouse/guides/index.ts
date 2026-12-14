@@ -9,7 +9,7 @@ import { postgresSetupGuide } from './postgres';
 import { redshiftSetupGuide } from './redshift';
 import { snowflakeSetupGuide } from './snowflake';
 
-// Each engine's setup guide (DAT-1662): markdown with the SQL a DBA runs to
+// Each engine's setup guide: markdown with the SQL a DBA runs to
 // create a read-only user. Driver-free, so the add form can show it as the
 // admin types; each adapter's setupGuide is the same function, and Test
 // connection's "How to fix" SQL quotes names with the same helpers. Every name

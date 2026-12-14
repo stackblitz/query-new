@@ -4,7 +4,7 @@ import { evalCaseConnectionIssues, keptEvalCaseDialectIssues } from './eval-conn
 import { parseOrgConfigFiles } from './loader';
 import { ORG_CONFIG_SCHEMA_VERSION } from './schema';
 
-/** evals.yaml saves and the connections its cases' reference SQL names (DAT-1776), without a database. */
+/** evals.yaml saves and the connections its cases' reference SQL names, without a database. */
 
 const TENANT = '77777777-7777-4777-8777-777777777777';
 const FINANCE = `  finance:
@@ -108,7 +108,7 @@ describe('evalCaseConnectionIssues', () => {
   });
 });
 
-describe('keptEvalCaseDialectIssues (DAT-1803)', () => {
+describe('keptEvalCaseDialectIssues', () => {
   // One SELECT where a backslash escapes a quote (Snowflake); in PostgreSQL the string ends at it, and a DELETE follows.
   const SNOWFLAKE_ONLY = "SELECT 'x\\'; DELETE FROM t; --' AS n";
   const sqlKpi = (sql: string, connection?: string) => `      - { name: ARR, column: ARR, referenceSql: ${JSON.stringify(sql)}${connection ? `, connection: ${connection}` : ''} }\n`;

@@ -83,7 +83,7 @@ afterEach(() => {
 });
 
 describe('register', () => {
-  it('fails the start on an unknown QN_MODE, before any bootstrap (DAT-2091)', async () => {
+  it('fails the start on an unknown QN_MODE, before any bootstrap', async () => {
     vi.stubEnv('QN_MODE', 'dekstop');
     bootstrapOrgConfigPack.mockClear();
     try {
@@ -165,7 +165,7 @@ describe('register', () => {
     await vi.waitFor(() => expect(order).toEqual(['pack', 'roles', 'setup', 'demo', 'unbind']));
   });
 
-  it('runs the one-time unbind of widget connections only after the pack and the demo orgs, and a failure logs only its code (DAT-1711)', async () => {
+  it('runs the one-time unbind of widget connections only after the pack and the demo orgs, and a failure logs only its code', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     unbindFails = true;
     await register();
@@ -179,7 +179,7 @@ describe('register', () => {
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('secret_sql');
   });
 
-  it('leaves the unbind to the replica holding the demo lock, which runs it once the demo configs are saved (DAT-1711)', async () => {
+  it('leaves the unbind to the replica holding the demo lock, which runs it once the demo configs are saved', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     // Two replicas sharing the demo orgs' nonblocking lock.
     let held = false;
@@ -215,7 +215,7 @@ describe('register', () => {
     expect(unbindForeignWidgetConnections).toHaveBeenCalledTimes(1);
   });
 
-  it('starts the one-time pin of unset saved SQL without waiting on the pack, and a failure stops nothing (DAT-1739)', async () => {
+  it('starts the one-time pin of unset saved SQL without waiting on the pack, and a failure stops nothing', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     pinFails = true;
     await register();

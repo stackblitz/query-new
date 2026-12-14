@@ -138,8 +138,8 @@ interface StreamChunk {
   block?: StoryBlock; // block: a story block for the reply (render_block)
   replyId?: string; // done: the id the reply was saved under
   connectionId?: string | null; // done: the connection the reply's SQL ran on (its Download CSV posts it, W.8); null: several
-  statementConnections?: StatementConnection[]; // done, with connectionId null: the connection each shown statement ran on (DAT-1679)
-  querySources?: QuerySource[]; // done, with connectionId null: each connection the SQL ran on and its statement count (DAT-1561)
+  statementConnections?: StatementConnection[]; // done, with connectionId null: the connection each shown statement ran on
+  querySources?: QuerySource[]; // done, with connectionId null: each connection the SQL ran on and its statement count
   questions?: PendingQuestions; // questions: the agent stopped to ask (ask_user)
   messageId?: string; // steer: the user message the agent just received
   senderEmail?: string; // steer
@@ -153,10 +153,10 @@ interface StreamChunk {
   error?: string;
 }
 
-/** Why a run of a suspended or deleted org is refused at its claim, or stopped while it runs (DAT-1439). */
+/** Why a run of a suspended or deleted org is refused at its claim, or stopped while it runs. */
 export const ORG_INACTIVE_RUN_ERROR = 'Stopped: this organization is suspended or deleted.';
 
-/** Why a run whose conversation was deleted while it ran is stopped (DAT-1461). */
+/** Why a run whose conversation was deleted while it ran is stopped. */
 export const DELETED_RUN_ERROR = 'Stopped: this conversation was deleted.';
 
 /**
@@ -167,7 +167,7 @@ export const DELETED_RUN_ERROR = 'Stopped: this conversation was deleted.';
  */
 export const SWEPT_RUN_ERROR = 'Stopped: the run was taken for dead and failed.';
 
-/** Why a run admitted before its sender deleted their account is refused at its claim (DAT-1586). */
+/** Why a run admitted before its sender deleted their account is refused at its claim. */
 export const DELETED_ACCOUNT_RUN_ERROR = 'Stopped: the account that sent this was deleted.';
 
 /**
@@ -214,7 +214,7 @@ export async function executeRunZidane(ctx: RunContext): Promise<void> {
   // Set once the stream has its `done`, written here or by another consumer: a
   // cancel that took this process for dead, or the stale-run sweep. Anything
   // written after it would replay past the end, at a seq that may already be
-  // taken (DAT-1496).
+  // taken.
   let streamEnded = false;
   const writeEvent = createRunEventWriter<StreamChunk>(async (seq, chunk) => {
     if (!streamEnded) streamEnded = await runStreamEnded(ctx.runId);
@@ -328,7 +328,7 @@ export async function executeRunZidane(ctx: RunContext): Promise<void> {
   // end, a Stop of a run whose heartbeat went stale, the stale-run sweep), and
   // two of them must not start two different runs. A pending run was admitted
   // into the free slot already. Nor is the run of a sender whose account was
-  // deleted since: it would run as the deleted profile (DAT-1586).
+  // deleted since: it would run as the deleted profile.
   // org-scope: the run's org is read from this row, so it can't filter by it.
   const claimed = await runCrossOrg('a run\'s org is read from its row', () => db
     .update(runs)
@@ -393,7 +393,7 @@ export async function executeRunZidane(ctx: RunContext): Promise<void> {
   // claim, before any slow pre-run work, and beats until the run's terminal
   // events are written. Whatever the run's status: a cancelled run's process
   // may still be unwinding (in a long tool call, say), and the stale-run sweep
-  // ends the stream of a cancelled run only once its beats stop (DAT-1491).
+  // ends the stream of a cancelled run only once its beats stop.
   const heartbeat = setInterval(() => {
     db.update(runs)
       .set({ heartbeatAt: sql`now()` })
@@ -435,14 +435,14 @@ export async function executeRunZidane(ctx: RunContext): Promise<void> {
     // the same base digest, so frozen sessions keep their snapshot, and a config
     // change is a new base, recaptured like a deploy.
     const orgConfig = await getPromptConfig(orgId);
-    // The connections picked in the composer's Sources (DAT-1667) limit chat, paper, dashboard and builder runs
-    // (the mode branches below): widgets and app queries test-run on the picked connection's client (DAT-1797).
+    // The connections picked in the composer's Sources limit chat, paper, dashboard and builder runs
+    // (the mode branches below): widgets and app queries test-run on the picked connection's client.
     // Certification reviews (their pre-audit runs on the run's default Snowflake client), drill-downs and saved
     // workflows keep every connection.
     const picked = !(ctx.isCertificationReview && ctx.dashboardId) && (ctx.isBuilder || (!ctx.isDashboardDrilldown && (ctx.dashboardId || ctx.paperId || !ctx.workflowId)))
       ? ctx.connectionIds
       : undefined;
-    // Stops the run (Stop, MAX_RUNTIME_MS, below); before the connections, so a login they wait on stops with it (DAT-1740).
+    // Stops the run (Stop, MAX_RUNTIME_MS, below); before the connections, so a login they wait on stops with it.
     const abortController = new AbortController();
     // The connections the SQL tools reach, from the same config as the prompt and tool text (W.9).
     // Queries run as the service user (warehouse.runAs), so the run's user stands in for the owner.
@@ -497,7 +497,7 @@ export async function executeRunZidane(ctx: RunContext): Promise<void> {
 
     // The monitor and review branches go first so no other mode flag on the
     // session can route them to a prompt with memory or the full tool set.
-    // A monitor run (DAT-2077) has nobody to answer: every include flag stays
+    // A monitor run has nobody to answer: every include flag stays
     // false, plainChat too (no runtime connector tools), and nothing is frozen.
     if (ctx.monitor) {
       activeSystemPrompt = monitorSystemPrompt(chatConfig, connectors.enabled, deploymentEnv);
@@ -517,7 +517,7 @@ export async function executeRunZidane(ctx: RunContext): Promise<void> {
       // Taken before the pre-audit so an edit during it still counts as a change.
       const contentHash = await computeCertificationContentHash(ctx.dashboardId, orgId);
       const preAudit = await buildCertificationPreAudit(ctx.dashboardId, ctx.snowflakeConn, orgId, { userId: ctx.userId, runId: ctx.runId, connectionId: runConnectionId }, runConnections);
-      // Through the run's dashboard, in the run's org (DAT-1950): the review has no org_id of its own.
+      // Through the run's dashboard, in the run's org: the review has no org_id of its own.
       const saved = await updateReviewOnRunDashboard(review.id, ctx.dashboardId, orgId, {
         preAudit,
         dashboardTitle: await currentDashboardTitle(ctx.dashboardId, orgId),
@@ -629,9 +629,9 @@ export async function executeRunZidane(ctx: RunContext): Promise<void> {
       label: 'Proposing org knowledge edits',
       text: includeConfigProposalTool ? chatConfigProposalSection() : '',
     });
-    // MCP runs make no paper: the client does, from this session (DAT-1868).
+    // MCP runs make no paper: the client does, from this session.
     sections.push({ kind: 'mcp_papers', label: 'Papers', text: claimed[0]?.surface === 'mcp' ? mcpPapersSection() : '' });
-    // Greenfield (DAT-1979): the /memories tool is the only way the user's earlier conversations reach a run
+    // Greenfield: the /memories tool is the only way the user's earlier conversations reach a run
     // (session memory is per session, and a greenfield run's session is new). Sub-agents inherit its absence.
     if (ctx.greenfield) includeMemoryTool = false;
     sections.push({ kind: 'greenfield', label: 'Greenfield', text: ctx.greenfield ? greenfieldSection() : '' });
@@ -648,8 +648,8 @@ export async function executeRunZidane(ctx: RunContext): Promise<void> {
     if (!surfaceEditsPapers(claimed[0]?.surface)) anthropicTools = anthropicTools.filter((t) => t.name !== 'edit_paper');
     if (!surfaceSavesChatAsPaper(claimed[0]?.surface)) anthropicTools = anthropicTools.filter((t) => !CHAT_ONLY_PAPER_TOOLS.includes(t.name));
     // With two or more connections the SQL tools take `connection`; one of another engine is named instead of Snowflake.
-    // check_data_availability's text says it refuses in a limited run that left the org's default out (DAT-1846), unless
-    // it checks the first pick, whose own catalog stands in for the default's (DAT-1984).
+    // check_data_availability's text says it refuses in a limited run that left the org's default out, unless
+    // it checks the first pick, whose own catalog stands in for the default's.
     anthropicTools = withConnectionTools(anthropicTools, runConnections.list, { orgDefaultRefusal: runConnections.orgDefaultRefusal, pickedDefaultCatalog: runConnections.pickedDefaultCatalog });
     // The mode prompts carry the Connections section; a saved workflow's gets it per run, when it has SQL tools.
     if (savedWorkflowPrompt) {
@@ -714,7 +714,7 @@ export async function executeRunZidane(ctx: RunContext): Promise<void> {
         runId: ctx.runId,
       });
     }
-    // A paper draft's history is the conversation it drafts from (DAT-1962): the window would drop its first turns.
+    // A paper draft's history is the conversation it drafts from: the window would drop its first turns.
     const historyTurns = buildHistoryTurns(history, { whole: Boolean(ctx.paperId && ctx.isPaperDraft) });
 
     const isMultiPlayer = !ctx.monitor && ctx.sessionParticipants && ctx.sessionParticipants.length > 1;
@@ -938,7 +938,7 @@ export async function executeRunZidane(ctx: RunContext): Promise<void> {
       for (const steer of claimed) {
         // Only the run's starter may steer it (the steer route enforces this):
         // its tools act as them, and its audit events name its acting user, so
-        // the real sender must match too (DAT-1975). Anything else is settled
+        // the real sender must match too. Anything else is settled
         // at run end as a queued run of its sender's own.
         if (steer.createdByUserId !== ctx.userId || steer.actingUserId !== runActingUserId) {
           steersToRelease.push(steer.id);
@@ -1202,9 +1202,9 @@ export async function executeRunZidane(ctx: RunContext): Promise<void> {
       // model wrote no text around it.
       if (!fullResponse) fullResponse = 'Certification review finished.';
     }
-    // Ran on several: each statement the reply shows names its own, so its Download CSV posts where it ran (DAT-1679).
+    // Ran on several: each statement the reply shows names its own, so its Download CSV posts where it ran.
     const statementConnections = replyConnectionId === null ? queryLog.statementConnections(runConnectionId, extractSQLQueries(fullResponse)) : [];
-    // And the answer's Sources line: every connection it ran SQL on, with how many statements (DAT-1561). Two or more only.
+    // And the answer's Sources line: every connection it ran SQL on, with how many statements. Two or more only.
     const querySources = replyConnectionId === null ? queryLog.sources(runConnectionId) : [];
     const hasSources = querySources.length > 1;
     if (ctx.sessionId && fullResponse) {

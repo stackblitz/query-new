@@ -52,7 +52,7 @@ interface ChatRequest {
   notifyOnComplete?: boolean;
   /** The sender's "Visual story" setting; only `false` is sent (on is the default). */
   storyBlocks?: boolean;
-  /** The connection ids picked in the composer's Sources (DAT-1667); absent or empty: every connection. */
+  /** The connection ids picked in the composer's Sources; absent or empty: every connection. */
   connectionIds?: string[];
 }
 
@@ -243,7 +243,7 @@ export async function POST(request: NextRequest) {
   if (!isQueued) {
     // Session participants for the multi-user system prompt preamble, and the
     // earlier turns from the stored messages, as a queued run reads them: a
-    // request's own history would let the sender write them (DAT-1966).
+    // request's own history would let the sender write them.
     const [members, history] = await Promise.all([
       currentSessionId
         ? db

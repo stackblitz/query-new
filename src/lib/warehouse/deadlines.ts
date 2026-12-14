@@ -1,6 +1,6 @@
 import type { QueryLogPurpose } from '@/lib/warehouse/query-log';
 
-// The client-side deadline of each warehouse query path (DAT-1645). At the
+// The client-side deadline of each warehouse query path. At the
 // deadline, or when the caller's signal aborts (a stopped or timed-out run, a
 // dropped request), the query is cancelled on the warehouse: through the
 // adapter's runQuery (RunQueryOptions.timeoutMs and signal) on every engine,
@@ -14,28 +14,27 @@ import type { QueryLogPurpose } from '@/lib/warehouse/query-log';
 // max_execution_time (MAX_EXECUTION_TIME_S, 300s).
 //
 // Each statement also carries a limit the warehouse enforces itself, so it
-// stops when this process dies before its timer fires (a deploy, an OOM kill;
-// DAT-1675): Snowflake's STATEMENT_TIMEOUT_IN_SECONDS (SERVER_TIMEOUT_MARGIN_MS
+// stops when this process dies before its timer fires (a deploy, an OOM kill):
+// Snowflake's STATEMENT_TIMEOUT_IN_SECONDS (SERVER_TIMEOUT_MARGIN_MS
 // past the deadline), statement_timeout on Postgres and Redshift,
 // max_execution_time on MySQL (max_statement_time on MariaDB), BigQuery's
 // jobTimeoutMs (under the project or organization default_query_job_timeout_ms;
-// none past 5 minutes when that can't be read; DAT-1698), each never above a lower one the customer already has.
+// none past 5 minutes when that can't be read), each never above a lower one the customer already has.
 // ClickHouse's max_execution_time is never above the MAX of the profile's
 // constraint on it, the customer's cap; its default isn't one, since the setup
-// guide's (60s) expects more (DAT-1699). Databricks' Statement Execution API
+// guide's (60s) expects more. Databricks' Statement Execution API
 // can't carry one, so its Test connection warns when the warehouse's or the
-// workspace's STATEMENT_TIMEOUT is longer than the longest deadline here
-// (DAT-1697).
+// workspace's STATEMENT_TIMEOUT is longer than the longest deadline here.
 
 /**
- * How long a caller waits on a pooled Snowflake login (DAT-1717). The SDK's
+ * How long a caller waits on a pooled Snowflake login. The SDK's
  * login retries go on for minutes, and every caller of the connection waits on
  * the one login. Its `timeout` option can't shorten them: that is the HTTP
  * timeout of every request on the connection, statements included. Below every
  * QUERY_DEADLINES_MS entry, so a stuck login fails sooner than any query could.
  * A caller that passes its deadline stops waiting sooner, at that deadline or
  * its signal; the routes start theirs before the login (startQueryDeadline), so
- * the login counts against it (DAT-1740). The SDK login itself can't be
+ * the login counts against it. The SDK login itself can't be
  * aborted: it runs until the SDK settles it.
  */
 export const POOLED_LOGIN_TIMEOUT_MS = 30_000;
@@ -93,7 +92,7 @@ export function queryDeadline(purpose: QueryDeadlinePurpose, signal?: AbortSigna
  * queryDeadline(purpose, signal), counted from now, for a caller that connects
  * before its query: pass `left()` to the connect and to the query, so the
  * Snowflake login or another engine's connect counts against the deadline the
- * route's maxDuration was sized for (DAT-1740). Other engines' connect()
+ * route's maxDuration was sized for. Other engines' connect()
  * timeouts (10s by default; BigQuery connects without a request) are below
  * every QUERY_DEADLINES_MS entry. At least 1ms: a query left with no time
  * times out at once instead of getting a fresh deadline.

@@ -155,7 +155,7 @@ describe('a call by an old tool name', () => {
     expect(effects.find((e) => e.type === 'chart')).toMatchObject({ query: { sql: 'select n from t', params: { limit: 50 } } });
   });
 
-  // DAT-1670: zidane sends a result the hook sets without is_error. A throw
+  // zidane sends a result the hook sets without is_error. A throw
   // from the hook becomes the call's error result, "Error: <message>".
   it('fails a failed call, with the text it has by the current name, instead of setting its result', async () => {
     const { executeTool } = await import('../mcp-server');

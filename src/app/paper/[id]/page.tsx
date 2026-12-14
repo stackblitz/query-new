@@ -164,7 +164,7 @@ export default function PaperPage() {
   const [agentBusy, setAgentBusy] = useState(false);
   const [agentRunId, setAgentRunId] = useState<string | null>(null);
   const [agentError, setAgentError] = useState<string | null>(null);
-  // Made from a chat (DAT-1962): open on the chat, where query is drafting it.
+  // Made from a chat: open on the chat, where query is drafting it.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (!params.has('drafting')) return;

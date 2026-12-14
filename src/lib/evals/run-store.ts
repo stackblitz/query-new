@@ -5,7 +5,7 @@ import { cursorTimestamp, decodeCursor, encodeCursor, type Page } from '@/lib/ke
 import { orgActiveCondition } from '@/lib/orgs/status';
 import type { EvalCaseGrades, EvalCaseQuery, EvalCaseStatus, EvalRunTrigger } from './run-types';
 
-// eval_runs / eval_case_results (DAT-1519): every read and write here is
+// eval_runs / eval_case_results: every read and write here is
 // org-scoped, the stale-run sweep excepted. The runner (runner.ts) drives a
 // run through these; the admin routes read and cancel through them.
 
@@ -123,7 +123,7 @@ export interface EvalCaseBaseline {
  * Per case of `runId`: its result in the latest completed run of `orgId`
  * created before `runId` where it passed or failed. Per case, not one
  * previous run: after a one-case run the next full run still compares every
- * case. The scheduled runs' regression notices (newlyFailingCases, DAT-1522)
+ * case. The scheduled runs' regression notices (newlyFailingCases)
  * use it too, so the page and the notices agree.
  */
 export async function evalCaseBaselines(orgId: string, runId: string): Promise<EvalCaseBaseline[]> {
@@ -429,8 +429,8 @@ export async function newlyFailingCases(tx: EvalRunTx, orgId: string, id: string
 
 /**
  * Completed scheduled runs whose regression notice is still unclaimed, finished
- * after `since`, in active orgs (a suspended or deleted org is told nothing,
- * DAT-1439). Every org's, under runCrossOrg.
+ * after `since`, in active orgs (a suspended or deleted org is told nothing).
+ * Every org's, under runCrossOrg.
  */
 export async function unnotifiedScheduledRuns(since: Date): Promise<{ id: string; orgId: string }[]> {
   // org-scope: the scheduler's sweep finds them in every org; each is notified in its own org.

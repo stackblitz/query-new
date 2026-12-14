@@ -5,7 +5,7 @@ import { PgTable, getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 import * as schema from '@/lib/db/schema';
 
-// Ratchet for scoping by org (DAT-1263). Every query on a table with org_id must
+// Ratchet for scoping by org. Every query on a table with org_id must
 // filter by it (or, for an insert, set it). This lists the ones that don't,
 // counted per file and table, against __snapshots__/org-scope-baseline.json:
 // a new unscoped query fails here; scoping or moving one changes the counts,
@@ -135,7 +135,7 @@ function isSchemaModule(rel: string, specifier: string): boolean {
 }
 
 /**
- * The names a file reaches the schema's tables by (DAT-1937), local name ->
+ * The names a file reaches the schema's tables by, local name ->
  * export: each export by its own name, as before, plus an alias
  * (`import { a as b }`, `const { a: b } = await import(...)`) and a
  * namespace (`import * as s`, `const s = await import(...)`: `s.a`).
@@ -243,7 +243,7 @@ describe('queries on tables with org_id', () => {
   });
 });
 
-// Child tables (DAT-1926): no org_id of their own, reached through a parent
+// Child tables: no org_id of their own, reached through a parent
 // that has one, directly or through another child (dashboard_widgets ->
 // dashboards, artifacts -> sessions, deck_slides -> decks). The check above
 // can't see them, so a query by a child's own id alone reads any org's row.
@@ -331,7 +331,7 @@ describe('prompt loaders reading tables without org_id', () => {
   });
 });
 
-// DAT-1950: writes are checked everywhere, not only in prompt loaders. Unlike
+// Writes are checked everywhere, not only in prompt loaders. Unlike
 // a read, a write's filter is the whole of its scope: an update or delete of a
 // child row by its own id alone changes any org's row if the id is ever wrong,
 // and nothing in the statement shows which parent it was meant for. So it
@@ -347,7 +347,7 @@ function childWritesByIdAlone(): Site[] {
     });
 }
 
-// DAT-2000: a raw UPDATE or DELETE FROM a child table, by its SQL name
+// A raw UPDATE or DELETE FROM a child table, by its SQL name
 // (app.scheduled_query_runs) or its Drizzle export (${scheduledQueryRuns}),
 // names its parent too: a parent key's column (scheduled_query_id) or its
 // property (${scheduledQueryRuns.scheduledQueryId}), or org_id of a joined
@@ -429,7 +429,7 @@ describe('writes to tables without org_id', () => {
   });
 });
 
-// DAT-1937: a table imported under another name, or through a namespace, is
+// A table imported under another name, or through a namespace, is
 // checked like one imported by its own name.
 describe('tables reached by another name', () => {
   const file = 'src/lib/example.ts';

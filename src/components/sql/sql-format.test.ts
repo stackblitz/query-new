@@ -3,13 +3,13 @@ import { format, type FormatOptionsWithLanguage } from 'sql-formatter';
 import type { OrgConnectionInfo } from '@/hooks/useOrgConnections';
 import { sqlFormatOptions, sqlFormatterLanguage } from './sql-format';
 
-/** The SQL panels' sql-formatter language and options for a connection (DAT-1955). */
+/** The SQL panels' sql-formatter language and options for a connection. */
 
 const FINANCE: OrgConnectionInfo = { id: 'finance', label: 'Finance', type: 'snowflake', engine: 'Snowflake', default: true, formatter: 'snowflake' };
 const APP_DB: OrgConnectionInfo = { id: 'app_db', label: 'App database', type: 'postgres', engine: 'PostgreSQL', default: false, formatter: 'postgresql' };
 const ON_POSTGRES_DEFAULT = [{ ...FINANCE, default: false }, { ...APP_DB, default: true }];
 
-// The options both panels formatted every query with before DAT-1955.
+// The options both panels formatted every query with before they used the connection's dialect.
 const BEFORE: FormatOptionsWithLanguage = { language: 'snowflake', tabWidth: 2, paramTypes: { named: [':'] } };
 
 describe('sqlFormatterLanguage', () => {

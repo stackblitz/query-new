@@ -297,7 +297,7 @@ export function withMetricsDocsDescription<T extends { name: string; description
 ): T[] {
   const dbt = dbtSection(cfg);
   const covers = dbt?.metricsDocPath ? dbt.metricsDocCovers : [];
-  // The tables it names are the default connection's (DAT-1648). With two or
+  // The tables it names are the default connection's. With two or
   // more, the doc's tables may be on any of them (no dbt setting says which), so
   // a default of another engine names none; a Snowflake default keeps the static text.
   const warehouse = warehouseLabel(cfg);

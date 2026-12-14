@@ -16,14 +16,14 @@ const START_LOOKUP_SLACK_MS = 60 * 60 * 1000;
 
 /**
  * The hourly sweep (src/lib/scheduler/scheduler.ts) over the stops Exit could
- * only record in revoked_tokens (DAT-1838): writes each one's missing
- * impersonation.stop row (DAT-1856), from its impersonation.start row, which
+ * only record in revoked_tokens: writes each one's missing
+ * impersonation.stop row, from its impersonation.start row, which
  * names the org, the admin and the target, in that org; then deletes the
  * record. metadata.stoppedAt is when Exit ran, the row's created_at being
  * later. A record whose start row is gone (retention, org deletion) gets no
  * row: it is deleted once its token has expired. One failing is logged and
  * left for the next pass, and doesn't stop the others; a record left in place
- * goes behind the others for the next pass (DAT-1899). `only`, for tests
+ * goes behind the others for the next pass. `only`, for tests
  * sharing the table: just these startIds.
  */
 export async function writeMissingImpersonationStops(now: Date = new Date(), only?: string[]): Promise<{ written: number; failed: number }> {
@@ -33,7 +33,7 @@ export async function writeMissingImpersonationStops(now: Date = new Date(), onl
   let written = 0;
   let failed = 0;
   // The records this pass leaves in place: the next one reads them after the
-  // rest, so a full batch that keeps failing can't hold back newer ones (DAT-1899).
+  // rest, so a full batch that keeps failing can't hold back newer ones.
   const left: string[] = [];
   for (const record of records) {
     try {

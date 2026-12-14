@@ -53,11 +53,11 @@ vi.mock('@/lib/audit', () => ({ recordUserAuditEvent }));
 const defaultConnection = vi.hoisted(() => ({ id: 'finance' as string | undefined }));
 vi.mock('@/lib/warehouse/adapters/snowflake/resolve', () => ({ defaultConnectionIdForSave: vi.fn(async () => defaultConnection.id) }));
 
-// The dialect of the connection the item's SQL runs on (DAT-1792).
+// The dialect of the connection the item's SQL runs on.
 const savedSqlDialect = vi.hoisted(() => vi.fn(async (_orgId: string, _id?: string | null): Promise<string> => 'snowflake'));
 vi.mock('@/lib/warehouse/saved-sql', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/warehouse/saved-sql')>()), savedSqlDialect }));
 
-// The org's Slack as the channel gate sees it (DAT-1964): the owner's Slack user, and the channels they are in.
+// The org's Slack as the channel gate sees it: the owner's Slack user, and the channels they are in.
 const findSlackUserIdByEmail = vi.hoisted(() => vi.fn(async (_email: string): Promise<string | null> => 'U1'));
 const listSlackUserChannels = vi.hoisted(() => vi.fn(async (_slackUserId: string) => [{ id: 'C123', name: 'alerts' }]));
 const getSlackClient = vi.hoisted(() => vi.fn(async (_orgId: string): Promise<object | null> => ({ findSlackUserIdByEmail, listSlackUserChannels })));
@@ -286,7 +286,7 @@ describe('POST /api/scheduled-queries', () => {
     expect(inserted[0].reportSqlQuery).toBeNull();
   });
 
-  it("records the default connection's id, so its SQL keeps running there when the default moves (DAT-1630)", async () => {
+  it("records the default connection's id, so its SQL keeps running there when the default moves", async () => {
     await POST(post(BASE));
     expect(inserted[0].connectionId).toBe('finance');
   });
@@ -419,7 +419,7 @@ describe('POST /api/scheduled-queries', () => {
   });
 });
 
-describe('POST /api/scheduled-queries: SQL the scheduler would refuse (DAT-1792)', () => {
+describe('POST /api/scheduled-queries: SQL the scheduler would refuse', () => {
   // Postgres's ->> reads a jsonb field as text; on Snowflake ->> chains statements, which its guard refuses.
   const POSTGRES_SQL = "SELECT payload->>'id' AS id FROM t";
   const REPORT = { thresholdEnabled: true, reportSqlQuery: 'SELECT * FROM t' };
@@ -465,7 +465,7 @@ describe('POST /api/scheduled-queries: SQL the scheduler would refuse (DAT-1792)
   });
 });
 
-describe('POST /api/scheduled-queries: Slack channels the owner is in (DAT-1964)', () => {
+describe('POST /api/scheduled-queries: Slack channels the owner is in', () => {
   const nothingSaved = () => {
     expect(inserted).toHaveLength(0);
     expect(checkInserts).toHaveLength(0);

@@ -3,8 +3,8 @@ import type { AppQueries } from '@/lib/workflow-app/types';
 import type { SnowflakeClient } from '@/lib/warehouse/adapters/snowflake';
 
 /**
- * save_app_query records the connection it test-ran the query on (DAT-1626,
- * W.8): the run's (ConnectorContext.connectionId), else the org's default, the
+ * save_app_query records the connection it test-ran the query on
+ * (W.8): the run's (ConnectorContext.connectionId), else the org's default, the
  * connection the run's client is. Another entry keeps its own. The DB is
  * mocked: the caller owns the workflow and the row holds `stored`.
  */
@@ -45,7 +45,7 @@ vi.mock('@/lib/warehouse/adapters/snowflake/resolve', () => ({ resolveConnection
 const { executeSaveAppQuery } = await import('./workflow-app');
 const { workflowBuilderConnector } = await import('../connectors/workflow-builder');
 
-// The run's Snowflake client: the adapter's runQuery (DAT-1641).
+// The run's Snowflake client: the adapter's runQuery.
 const snowflakeQuery = vi.fn(async () => ({ columns: ['N'], rows: [{ N: 1 }], truncated: false, usage: { durationMs: 1 } }));
 const conn = { runQuery: snowflakeQuery } as unknown as SnowflakeClient;
 const ARGS = { workflow_id: 'w1', name: 'q', sql: 'SELECT 1 AS n' };
@@ -67,7 +67,7 @@ describe('save_app_query records its connection', () => {
     expect(updates[0].appQueries.q).toMatchObject({ sql: ARGS.sql, columns: ['N'], connectionId: 'sales_eu' });
     expect(updates[0].appQueries.other).toEqual(stored.other);
     expect(resolveConnectionId).not.toHaveBeenCalled();
-    // The test run is in history on that connection (DAT-1628).
+    // The test run is in history on that connection.
     expect(logs).toEqual([expect.objectContaining({ purpose: 'agent-run', workflowId: 'w1', connectionId: 'sales_eu' })]);
   });
 
@@ -94,7 +94,7 @@ describe('save_app_query records its connection', () => {
   });
 });
 
-describe('save_app_query on another engine (DAT-1668)', () => {
+describe('save_app_query on another engine', () => {
   const runQuery = vi.fn(async () => ({ columns: ['n'], rows: [{ n: 3 }], truncated: false, usage: { durationMs: 1 } }));
   const connections = {
     list: [{ id: 'app_db', label: 'App', type: 'postgres' as const, dialect: 'postgres' as const, default: true, scope: [] }],
@@ -121,7 +121,7 @@ describe('save_app_query on another engine (DAT-1668)', () => {
     expect(logs).toEqual([expect.objectContaining({ purpose: 'agent-run', connectionId: 'app_db' })]);
   });
 
-  it("checks the SQL in its connection's dialect: valid Postgres saves there, and is still refused on Snowflake (DAT-1689)", async () => {
+  it("checks the SQL in its connection's dialect: valid Postgres saves there, and is still refused on Snowflake", async () => {
     const sql = "SELECT payload->>'id' AS id FROM t";
     const ctx = { connectors: { enabled: [] } as never, userId: 'u1', orgId: 'org1', runId: 'run-1' };
     const saved = await workflowBuilderConnector.execute('save_app_query', { ...ARGS, sql }, { ...ctx, connectionId: 'app_db', connections: connections as never });
@@ -136,7 +136,7 @@ describe('save_app_query on another engine (DAT-1668)', () => {
   });
 });
 
-describe('save_app_query with two or more connections (DAT-1688)', () => {
+describe('save_app_query with two or more connections', () => {
   const runQuery = vi.fn(async () => ({ columns: ['n'], rows: [{ n: 4 }], truncated: false, usage: { durationMs: 1 } }));
   const salesRows = vi.fn(async () => ({ columns: ['S'], rows: [{ S: 5 }], truncated: false, usage: { durationMs: 1 } }));
   const list = [
@@ -190,7 +190,7 @@ describe('save_app_query with two or more connections (DAT-1688)', () => {
     expect(updates[0].appQueries.q.connectionId).toBe('finance');
   });
 
-  it("test-runs on the picked Snowflake connection's own client in a run limited to picks without the default, whose client is the default's (DAT-1797)", async () => {
+  it("test-runs on the picked Snowflake connection's own client in a run limited to picks without the default, whose client is the default's", async () => {
     const defaultClient = { runQuery: snowflakeQuery, connectionId: 'finance' } as unknown as SnowflakeClient;
     const picked = { list: [list[1]], client: connections.client };
     const result = await workflowBuilderConnector.execute('save_app_query', ARGS, {

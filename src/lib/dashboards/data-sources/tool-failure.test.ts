@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isToolInputError, ToolApiError, toolInfrastructureCode } from './tool-failure';
 
-describe('toolInfrastructureCode (DAT-1828)', () => {
+describe('toolInfrastructureCode', () => {
   it.each([
     ['direct Node error', Object.assign(new Error('connect ECONNREFUSED 10.4.1.7:443'), { code: 'ECONNREFUSED' }), 'code ECONNREFUSED'],
     ['fetch cause chain', new TypeError('fetch failed', { cause: new Error('connection failed', { cause: { code: 'ENOTFOUND' } }) }), 'code ENOTFOUND'],
@@ -21,9 +21,9 @@ describe('toolInfrastructureCode (DAT-1828)', () => {
 
   it.each([
     ['tool input error', new ToolApiError('Linear API 400: Invalid filter project', 400)],
-    // DAT-1859: the status decides, not the text.
+    // The status decides, not the text.
     ['plain Error quoting an outage', new Error('Linear API 503: Service Unavailable')],
-    // DAT-1887: nor for a GraphQL login failure, which linear.ts throws as a 401.
+    // Nor for a GraphQL login failure, which linear.ts throws as a 401.
     ['plain Error quoting a GraphQL login', new Error('Linear GraphQL error: Authentication required')],
     ["tool's own words", new Error('list_linear_issues is not configured for this org')],
     ['unknown code', Object.assign(new Error('nope'), { code: 'ENOENT' })],

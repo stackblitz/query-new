@@ -114,7 +114,7 @@ export interface CertificationFixPlan {
 }
 
 export interface TableRef {
-  /** As written in the query, quotes stripped, folded as the widget's engine folds it (DAT-1795). */
+  /** As written in the query, quotes stripped, folded as the widget's engine folds it. */
   name: string;
   /** Fully qualified against the connection defaults (ANALYTICS.MARTS). */
   resolved: string;

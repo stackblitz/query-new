@@ -216,7 +216,7 @@ describe('createOrgConfigProposal', () => {
     expect(proposals[0].proposedContent).toMatch(/metrics:\n {2}- name: ARR\n {4}description: Excludes trials/);
   });
 
-  it("proposes a routing rule's connection, checked against org.yaml's connections (DAT-1995)", async () => {
+  it("proposes a routing rule's connection, checked against org.yaml's connections", async () => {
     const TWO_CONNECTIONS = `connections:
       finance:
         type: snowflake

@@ -63,7 +63,7 @@ function drilldownForm(): HTMLFormElement | null {
 
 afterEach(cleanup);
 
-// DAT-1848: a GET (a prefetch, a cross-site link) writes nothing, so the chat starts on a POST.
+// A GET (a prefetch, a cross-site link) writes nothing, so the chat starts on a POST.
 describe('DashboardWidgetCard drill-down request', () => {
   it('POSTs to the widget chat route, in a new tab', () => {
     renderWidget(KPI);
@@ -145,7 +145,7 @@ describe('DashboardWidgetCard drill-down, signed in and signed out alike', () =>
   });
 });
 
-// DAT-1765: a refresh that failed in part (a grain, the aggregate) says so on the widget.
+// A refresh that failed in part (a grain, the aggregate) says so on the widget.
 describe("DashboardWidgetCard and the last refresh's partial_error", () => {
   it('flags a widget whose last refresh failed in part', () => {
     renderWidget({ ...chart('day'), partial_error: 'aggregate: boom' });
@@ -158,7 +158,7 @@ describe("DashboardWidgetCard and the last refresh's partial_error", () => {
   });
 });
 
-// DAT-1784: a widget a shared refresh failed whole shows its previous data, flagged.
+// A widget a shared refresh failed whole shows its previous data, flagged.
 describe("DashboardWidgetCard and the last shared refresh's error", () => {
   beforeEach(() => vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }));
   afterEach(() => vi.unstubAllGlobals());
@@ -180,7 +180,7 @@ describe("DashboardWidgetCard and the last shared refresh's error", () => {
   });
 });
 
-// DAT-1834: each flag's text is only in its tooltip, so the flag must take keyboard focus.
+// Each flag's text is only in its tooltip, so the flag must take keyboard focus.
 describe('DashboardWidgetCard refresh flags, by keyboard', () => {
   beforeEach(() => vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }));
   afterEach(() => vi.unstubAllGlobals());
@@ -201,7 +201,7 @@ describe('DashboardWidgetCard refresh flags, by keyboard', () => {
   });
 });
 
-// DAT-1880: Radix Tooltip closes on press and opens only on hover or focus, so on a phone a flag's text never showed.
+// Radix Tooltip closes on press and opens only on hover or focus, so on a phone a flag's text never showed.
 describe('DashboardWidgetCard header flags, on touch', () => {
   beforeEach(() => vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }));
   afterEach(() => vi.unstubAllGlobals());
@@ -238,7 +238,7 @@ describe('DashboardWidgetCard header flags, on touch', () => {
   });
 });
 
-describe('DashboardWidgetCard drill-down on a data source, as refresh reads it (DAT-1692)', () => {
+describe('DashboardWidgetCard drill-down on a data source, as refresh reads it', () => {
   const sqlOnly: DashboardWidget = {
     ...KPI,
     query: null,
@@ -270,7 +270,7 @@ describe('DashboardWidgetCard drill-down on a data source, as refresh reads it (
   });
 });
 
-describe('DashboardWidgetCard unbound badge (DAT-1760)', () => {
+describe('DashboardWidgetCard unbound badge', () => {
   // Radix measures its popper; jsdom has no ResizeObserver.
   beforeEach(() => vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }));
   afterEach(() => vi.unstubAllGlobals());
@@ -295,7 +295,7 @@ describe('DashboardWidgetCard unbound badge (DAT-1760)', () => {
     expect(screen.getByText('Unbound').closest('.no-capture')).not.toBeNull();
   });
 
-  it("doesn't name DAT-1749's unknown Snowflake default as a connection, nor advise a restore", async () => {
+  it("doesn't name the unknown Snowflake default as a connection, nor advise a restore", async () => {
     renderAs({ ...unbound, connection_id: 'unbound:snowflake:(default)' }, false);
     fireEvent.focus(screen.getByText('Unbound'));
     const hint = await screen.findByRole('tooltip');
@@ -324,8 +324,8 @@ describe('DashboardWidgetCard unbound badge (DAT-1760)', () => {
   });
 });
 
-// DAT-1785: an editor fixes an unbound widget in place, on one of the org's enabled connections the server lists.
-describe('DashboardWidgetCard rebind (DAT-1785)', () => {
+// An editor fixes an unbound widget in place, on one of the org's enabled connections the server lists.
+describe('DashboardWidgetCard rebind', () => {
   beforeEach(() => vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }));
   afterEach(() => vi.unstubAllGlobals());
 
@@ -393,7 +393,7 @@ describe('DashboardWidgetCard rebind (DAT-1785)', () => {
   });
 });
 
-// DAT-1905: PATCH refuses a fractional position (DAT-1900), so a resize that sent the stored one back silently failed.
+// PATCH refuses a fractional position, so a resize that sent the stored one back silently failed.
 describe('DashboardWidgetCard resize, on a widget stored off the grid', () => {
   it('sends the stored position rounded to grid cells, with the next width or height step', () => {
     const onResize = vi.fn();

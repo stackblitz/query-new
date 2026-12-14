@@ -5,9 +5,9 @@ import { useDashboardVersions } from './useDashboardVersions';
 
 /**
  * restore hands back the warnings the restore route returns (each widget left
- * unbound from its connection, DAT-1658), so the version history can show them
+ * unbound from its connection), so the version history can show them
  * instead of a plain success; a failed restore hands back the server's error text
- * (the 409 that names a widget another dashboard holds, the 503 "try again", DAT-1832).
+ * (the 409 that names a widget another dashboard holds, the 503 "try again").
  */
 
 const UNBOUND = { widget: 'Foreign', kind: 'connection-unbound', detail: 'left unbound' };

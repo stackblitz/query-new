@@ -83,7 +83,7 @@ describe('lintWidget — Snowflake widgets, a full pack', () => {
     expect(rules(sf('SELECT * FROM example_marts.finance.ledger_net_new_monthly'))).toContain('retired-table');
   });
 
-  it('flags a retired table that names a connection only on a widget whose SQL runs there, and one that names none everywhere (DAT-1953)', () => {
+  it('flags a retired table that names a connection only on a widget whose SQL runs there, and one that names none everywhere', () => {
     const q = sf('SELECT * FROM ledger_net_new_monthly');
     const on = (connection: string | undefined) => ({ ...PACK, retiredTables: PACK.retiredTables.map((t) => ({ ...t, connection })) });
     const retired = (semantic: SemanticYaml, connectionId?: string) => lintWidget(q, [], semantic, 'snowflake', connectionId).map((f) => f.rule).includes('retired-table');
@@ -412,7 +412,7 @@ retiredTables:
     // Timed at 4 → 40 quotes first: the old regex doubled its time every two
     // quotes (minutes at 250), so it fails there in seconds rather than hanging
     // later. Not 4 → 32: there the fixed cost of 4 quotes, run 8 times, hid it
-    // (4.0x against 4, DAT-1750); at 40 it measures 42x. That cost also hides a
+    // (4.0x against 4); at 40 it measures 42x. That cost also hides a
     // quadratic scan, so then at 2,000 → 64,000 (11x for an indexOf scan from
     // each quote). Even counts, like the 5,000-quote check: an odd run never
     // closes its literal, a different scanLiteral branch.
@@ -464,7 +464,7 @@ retiredTables:
 describe('lintWidget — production callers', () => {
   // Pure module, so the callers are pinned by source: dropping the argument would
   // silently fall back to the generic rules.
-  it("validation and certification pass the semantic layer the prompts render from, and the widget's dialect (DAT-1647) and connection (DAT-1953)", () => {
+  it("validation and certification pass the semantic layer the prompts render from, and the widget's dialect and connection", () => {
     const dashboard = read('src/lib/agent/tools/dashboard.ts');
     expect(dashboard).toMatch(/const semantic = await getPromptSemantic\(orgId\);/);
     expect(dashboard).toMatch(/lintWidget\(\{ type: widget\.type, title: widget\.title, config: widget\.config, dataSource: ds \}, filterDefs, semantic, dialect, sqlConnectionId\)/);

@@ -3,7 +3,7 @@ import type { artifacts, messages, sessions } from '@/lib/db/schema';
 import { toPublicShareDTO } from './public-share-dto';
 
 /**
- * GET /api/share's body (DAT-1963): a whitelist of what /share/[id] renders.
+ * GET /api/share's body: a whitelist of what /share/[id] renders.
  * Full rows go in, so each field the page does not render is pinned out.
  */
 

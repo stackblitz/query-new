@@ -41,8 +41,8 @@ vi.mock('@/lib/roles/members', () => ({
   },
 }));
 
-// Accounts open sign-up creates (DAT-1371), by normalised email, and those that
-// have signed in (the jwt callback's recordSignIn, DAT-1477).
+// Accounts open sign-up creates, by normalised email, and those that
+// have signed in (the jwt callback's recordSignIn).
 let accounts = new Set<string>();
 let signedIn = new Set<string>();
 vi.mock('@/lib/db/ensure-profile', () => ({
@@ -56,7 +56,7 @@ vi.mock('@/lib/db/ensure-profile', () => ({
   },
 }));
 
-// Members of another org and open adds to one (DAT-1460: who gets in while sign-up is closed).
+// Members of another org and open adds to one (who gets in while sign-up is closed).
 let members = new Set<string>();
 let invited = new Set<string>();
 vi.mock('@/lib/roles/org-members', () => ({ hasOrgOrOpenInvite: async (email: string) => members.has(email) || invited.has(email) }));
@@ -69,7 +69,7 @@ vi.mock('@/lib/db', async () => {
   const client = {
     async query(q: { text: string }, values: string[]) {
       const text = q.text;
-      // The jwt callback's sign-out check (DAT-1853): no session here has signed
+      // The jwt callback's sign-out check: no session here has signed
       // out. Matched by table, not exact SQL, so a drizzle upgrade can't drop it
       // into the throw below and silently fail the check open.
       if (/^select\b/.test(text) && /\brevoked_tokens\b/.test(text)) return { rows: [], rowCount: 0 };
@@ -314,7 +314,7 @@ describe('email-link sign-in', () => {
   });
 });
 
-describe('email-link sign-up (multi-tenant, SIGN_UP=open, DAT-1371)', () => {
+describe('email-link sign-up (multi-tenant, SIGN_UP=open)', () => {
   it('single-tenant, sends nothing to an address off the allowed domains and creates no account', async () => {
     expect(await requestLink('new@gmail.com')).toBe(VERIFY_REQUEST);
     await emailLinkForTests.deliveriesSettled();
@@ -349,12 +349,12 @@ describe('email-link sign-up (multi-tenant, SIGN_UP=open, DAT-1371)', () => {
     await requestLink('bob@acme.com');
     expect(await openLink(await lastLink())).toEqual({ location: `${ORIGIN}/`, sessionCookie: true });
     // allowSignIn, not allowSignUp: the account comes from the jwt callback stamping the
-    // profile id at sign-in (DAT-1435), not from sign-up, so no sign-up quota is taken.
+    // profile id at sign-in, not from sign-up, so no sign-up quota is taken.
     expect(accounts).toEqual(new Set(['bob@acme.com']));
   });
 });
 
-describe('email-link, multi-tenant with sign-up closed (DAT-1460)', () => {
+describe('email-link, multi-tenant with sign-up closed', () => {
   beforeEach(() => {
     vi.stubEnv('MULTI_TENANT', 'true');
   });
@@ -414,7 +414,7 @@ describe('email-link, multi-tenant with sign-up closed (DAT-1460)', () => {
   });
 });
 
-describe('src/auth.ts signIn callback, OAuth (DAT-1371)', () => {
+describe('src/auth.ts signIn callback, OAuth', () => {
   const signInWith = async (provider: string, email: string, profile: Record<string, unknown>) => {
     const config = await configFor(new Request(`${ORIGIN}/api/auth/callback/${provider}`, { headers: { 'X-Real-IP': '203.0.113.9' } }));
     return config.callbacks!.signIn!({ user: { email }, account: { provider, type: 'oidc', providerAccountId: 'x' }, profile } as never);
@@ -434,7 +434,7 @@ describe('src/auth.ts signIn callback, OAuth (DAT-1371)', () => {
     expect(accounts).toEqual(new Set(['new@gmail.com']));
   });
 
-  it('multi-tenant with sign-up closed, refuses a new address with every OAuth method, creating nothing (DAT-1460)', async () => {
+  it('multi-tenant with sign-up closed, refuses a new address with every OAuth method, creating nothing', async () => {
     vi.stubEnv('MULTI_TENANT', 'true');
     for (const [provider, profile] of [
       ['google', { email_verified: true }],
@@ -461,7 +461,7 @@ describe('src/auth.ts signIn callback, OAuth (DAT-1371)', () => {
     expect(await dev('old@gmail.com')).toBe(true);
   });
 
-  it('multi-tenant with sign-up closed, refuses an account in no org and with no open invite with every OAuth method (DAT-1460)', async () => {
+  it('multi-tenant with sign-up closed, refuses an account in no org and with no open invite with every OAuth method', async () => {
     vi.stubEnv('MULTI_TENANT', 'true');
     accounts.add('outsider@gmail.com');
     for (const [provider, profile] of [
@@ -480,7 +480,7 @@ describe('src/auth.ts signIn callback, OAuth (DAT-1371)', () => {
   });
 });
 
-describe('src/auth.ts, open sign-up from a disposable domain (DAT-1473)', () => {
+describe('src/auth.ts, open sign-up from a disposable domain', () => {
   const signInWith = async (provider: string, email: string, profile?: Record<string, unknown>) => {
     const type = provider === 'credentials' ? 'credentials' : 'oidc';
     const config = await configFor(new Request(`${ORIGIN}/api/auth/callback/${provider}`, { headers: { 'X-Real-IP': '203.0.113.9' } }));
@@ -536,7 +536,7 @@ describe('src/auth.ts, open sign-up from a disposable domain (DAT-1473)', () => 
     expect(await openLink(await lastLink())).toEqual({ location: `${ORIGIN}/`, sessionCookie: true });
   });
 
-  it('refuses a profile on the domain that never signed in, e.g. one a chat invite created, and sends it no link (DAT-1477)', async () => {
+  it('refuses a profile on the domain that never signed in, e.g. one a chat invite created, and sends it no link', async () => {
     accounts.add('typed@mailinator.com');
     for (const [provider, profile] of OAUTH) expect(await signInWith(provider, 'typed@mailinator.com', profile)).toBe('/signup?error=DisposableEmail');
     expect(await requestLink('typed@mailinator.com')).toBe(VERIFY_REQUEST);
@@ -548,11 +548,11 @@ describe('src/auth.ts, open sign-up from a disposable domain (DAT-1473)', () => 
   it('admits what the sign-in policy admits, by domain or by email', async () => {
     settings = { ...emailLinkSettings(), allowedEmailDomains: ['mailinator.com'], allowedEmails: ['listed@yopmail.com'] };
     expect(await signInWith('google', 'bob@mailinator.com', { email_verified: true })).toBe(true);
-    // allowSignIn, not allowSignUp: only the jwt callback's profile stamping (DAT-1435).
+    // allowSignIn, not allowSignUp: only the jwt callback's profile stamping.
     expect(accounts).toEqual(new Set(['bob@mailinator.com']));
     await requestLink('listed@yopmail.com');
     expect(await openLink(await lastLink())).toEqual({ location: `${ORIGIN}/`, sessionCookie: true });
-    // Only the jwt callback's profile stamping (DAT-1435), as for any sign-in.
+    // Only the jwt callback's profile stamping, as for any sign-in.
     expect(accounts).toEqual(new Set(['bob@mailinator.com', 'listed@yopmail.com']));
   });
 

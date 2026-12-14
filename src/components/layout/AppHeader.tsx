@@ -130,7 +130,7 @@ export function AppHeader({
         {actions}
         {!hideNav && !navInSidebar && (
           <>
-            {/* An account in no org has neither (DAT-1898): /api/notifications and
+            {/* An account in no org has neither: /api/notifications and
                 its stream 403 for it, and it has no org to switch from. */}
             {!inNoOrg && (
               <>

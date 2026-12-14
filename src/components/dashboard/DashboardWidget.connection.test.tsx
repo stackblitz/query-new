@@ -6,8 +6,8 @@ import { toPublicDashboardWidget, withoutConnectionIds } from '@/lib/dashboards/
 import type { DashboardWidget } from '@/types';
 
 /**
- * A widget's card and SQL view name the connection the SQL runs on (DAT-1561, DAT-1957) and the SQL view formats
- * the SQL in its dialect (DAT-1955), over a fake GET /api/connections.
+ * A widget's card and SQL view name the connection the SQL runs on and the SQL view formats
+ * the SQL in its dialect, over a fake GET /api/connections.
  */
 
 vi.mock('@dnd-kit/sortable', () => ({
@@ -132,7 +132,7 @@ describe('DashboardWidgetCard connection badge', () => {
 // Postgres's ->> is one operator; Snowflake's formatter splits it into "-> >", which changes the SQL.
 const JSON_SQL = "select d->>'k' as k from t where b = :region";
 const AS_POSTGRES = "select\n  d ->> 'k' as k\nfrom\n  t\nwhere\n  b = :region";
-// What the SQL view showed every query as before DAT-1955.
+// What the SQL view showed every query as before it used the connection's dialect.
 const AS_BEFORE = format(JSON_SQL, { language: 'snowflake', tabWidth: 2, paramTypes: { named: [':'] } });
 
 describe('DashboardWidgetCard SQL view formatting', () => {

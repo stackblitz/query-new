@@ -9,7 +9,7 @@ import { resolveDeckAccess, canManage } from '@/lib/deck/access';
 import { normalizeEmail } from '@/lib/auth/validation';
 import { findOrgMemberByEmail, NOT_A_MEMBER, withLiveInvitee } from '@/lib/orgs/invitee';
 
-// Multi-tenant, anyone can create an org and a deck (DAT-1371), so neither
+// Multi-tenant, anyone can create an org and a deck, so neither
 // answer may tell whether an address has an account elsewhere: the target is
 // only looked for among the deck org's members, or the deck's own shares.
 

@@ -77,7 +77,7 @@ describe('assistant message markdown', () => {
   });
 });
 
-describe('images from other hosts (DAT-1948)', () => {
+describe('images from other hosts', () => {
   const elements = (node: HastNode, tag: string): HastNode[] =>
     [...(node.tagName === tag ? [node] : []), ...(node.children ?? []).flatMap((child) => elements(child, tag))];
 

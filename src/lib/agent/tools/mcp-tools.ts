@@ -39,7 +39,7 @@ export const MAX_RESULT_CHARS = 100_000;
  * a tool list or result anywhere near this is cut far smaller anyway
  * (MAX_TOOL_DEFINITIONS_BYTES, MAX_RESULT_CHARS). The Front, Mintlify, Linear
  * and GitHub tools and the Slack client read their vendors' answers through
- * cappedFetch at this cap too (DAT-1967).
+ * cappedFetch at this cap too.
  */
 export const MAX_RESPONSE_BYTES = 16 * 1024 * 1024;
 const NULL_BODY_STATUSES = new Set([101, 103, 204, 205, 304]);

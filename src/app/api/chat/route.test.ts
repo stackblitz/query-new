@@ -158,7 +158,7 @@ describe('POST /api/chat past an org limit', () => {
     expect(executeRun).not.toHaveBeenCalled();
   });
 
-  // DAT-1425: the warehouse caps are part of the same check.
+  // The warehouse caps are part of the same check.
   it('answers 429 with a warehouse cap message, connecting nothing', async () => {
     vi.mocked(checkRunTargetAccess).mockResolvedValueOnce(null);
     const refusal = {
@@ -177,7 +177,7 @@ describe('POST /api/chat past an org limit', () => {
   });
 });
 
-// DAT-1420: an org other than the deployment's with no LLM set up gets nothing
+// An org other than the deployment's with no LLM set up gets nothing
 // from env; the chat shows the message that names the settings page.
 describe('POST /api/chat in an org with no LLM set up', () => {
   const OTHER_ORG = '00000000-0000-0000-0000-0000000000b2';
@@ -216,7 +216,7 @@ describe('POST /api/chat in an org with no LLM set up', () => {
   });
 });
 
-// The composer's Sources picks (DAT-1667): the route checks their shape; the run keeps the enabled ones.
+// The composer's Sources picks: the route checks their shape; the run keeps the enabled ones.
 describe('POST /api/chat with picked connections', () => {
   it.each([['a string', 'app_db'], ['a non-id', ['App DB']], ['a number', [1]]])('answers 400 for %s, before checking access or writing anything', async (_name, connectionIds) => {
     const res = await POST(chat({ message: 'hi', connectionIds }));

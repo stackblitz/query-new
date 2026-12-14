@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClaimedSteer } from '../run-steering';
 
 /**
- * DAT-1975: a running run takes a steer only from its own user with its own
- * acting user (runs.acting_user_id, DAT-1971), since the run's audit events
+ * A running run takes a steer only from its own user with its own
+ * acting user (runs.acting_user_id), since the run's audit events
  * name that acting user. An impersonating admin's steer is not injected into
  * a run the member started, nor the member's into a run the admin started as
  * them: each is handed back as pending, and end-of-run settling queues it as

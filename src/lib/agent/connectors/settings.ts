@@ -25,7 +25,7 @@ export function connectorSettings<K extends IntegrationKey>(setup: ConnectorSetu
 /**
  * fetch for a URL the integration's settings name: with a stored config, the
  * host must pass the org's host policy before every request and redirects are
- * refused (DAT-1591). The vendor's own hosts skip the address check (no admin
+ * refused. The vendor's own hosts skip the address check (no admin
  * picks what they resolve to), never the redirect refusal. Plain fetch with no
  * stored config: the deployment's env names the URL.
  */

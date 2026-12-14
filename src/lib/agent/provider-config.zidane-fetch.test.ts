@@ -4,12 +4,12 @@ import { SINGLE_ORG_ID } from '@/lib/db/schema';
 import { answerDns } from '@/lib/net/__fixtures__/host-guard';
 import { redirectingFetch } from '@/lib/net/__fixtures__/redirecting-fetch';
 
-// The agent's provider is zidane's real anthropic() here (DAT-1603): it builds
+// The agent's provider is zidane's real anthropic() here: it builds
 // its SDK client inside every call and sends with the global fetch, which is
 // the only stand-in. A redirect from llm.baseUrl must not be followed, and
 // every request, retries included, must pass the host policy.
 
-// Requests go to the global fetch stubbed below, after the guard's lookup (DAT-1738).
+// Requests go to the global fetch stubbed below, after the guard's lookup.
 vi.mock('@/lib/net/pinned-fetch', () => import('@/lib/net/__fixtures__/pinned-fetch'));
 vi.mock('@/lib/org-config/secrets', () => {
   class OrgSecretError extends Error {}
@@ -67,7 +67,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("the agent's LLM client: redirects and the host policy (DAT-1603)", () => {
+describe("the agent's LLM client: redirects and the host policy", () => {
   it('does not follow a redirect from llm.baseUrl to a refused host', async () => {
     answerDns({ 'proxy.example.com': '203.0.113.10' });
     const fetch = redirectingFetch((url) =>
@@ -147,7 +147,7 @@ describe("the agent's LLM client: redirects and the host policy (DAT-1603)", () 
   });
 });
 
-// DAT-1671: OpenRouter reports an error after a stream started as a chunk with
+// OpenRouter reports an error after a stream started as a chunk with
 // `error` and `finish_reason: "error"`, still under the 200. zidane's
 // openaiCompat() reads neither, so the turn ended on the partial text, with no
 // retry and no fallback.

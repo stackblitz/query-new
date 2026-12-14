@@ -22,11 +22,11 @@ const forDriver = (host: string) => {
  * A server's `host`: a host name, an IPv4 address or an IPv6 one, bare or in
  * brackets (brackets and a trailing dot come off, see forDriver). No scheme,
  * user:password@, port or path: a pasted connection string would keep its
- * password in org.yaml, outside the secrets store (DAT-1634).
+ * password in org.yaml, outside the secrets store.
  */
 export const ServerHostSchema = serverHostSchema('A host name or IP address only, without a scheme, user:password@, port or path: use Port, Database and a secret for the password');
 
-/** ServerHostSchema with `error` as its message, for a server other than a database's (email.smtp.host, DAT-1638). */
+/** ServerHostSchema with `error` as its message, for a server other than a database's (email.smtp.host). */
 export function serverHostSchema(error: string) {
   return z
     .string()

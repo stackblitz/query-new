@@ -13,14 +13,14 @@ export const CHECK_RESULT_TRUNCATED_NOTE = `Check result truncated to ${CAP} row
 
 const MORE_THAN_CAP = `more than ${CAP}`;
 
-/** A result's row count as a run reports it: one cut at the cap has more rows than the ones it kept (DAT-1934). */
+/** A result's row count as a run reports it: one cut at the cap has more rows than the ones it kept. */
 export function rowCountText(rowCount: number, truncated: boolean): string {
   return truncated ? MORE_THAN_CAP : String(rowCount);
 }
 
 /**
  * A threshold's actual value as a run reports it: a row_count over a result cut at the cap is the kept rows' count,
- * and the whole result has more (DAT-1934). Every other metric a cut run reports is the whole result's
+ * and the whole result has more. Every other metric a cut run reports is the whole result's
  * (thresholdNeedsWholeResult).
  */
 export function actualValueText(metric: string | null, actualValue: number | null, truncated: boolean): string {

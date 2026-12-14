@@ -39,7 +39,7 @@ export function snowflakeSection(connection: OrgConnection): WarehouseSection | 
 }
 
 /**
- * The Snowflake section the SQL path connects with (DAT-1610): `warehouse`, or
+ * The Snowflake section the SQL path connects with: `warehouse`, or
  * the default of `connections` when that holds them. Undefined with neither, or
  * when the default is another engine: the SQL tools run on Snowflake only.
  */

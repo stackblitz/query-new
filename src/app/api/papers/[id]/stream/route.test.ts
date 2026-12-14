@@ -19,7 +19,7 @@ const h = vi.hoisted(() => ({
   NoOrgError: class NoOrgError extends Error {},
 }));
 vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: vi.fn(async () => h.user) }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -34,12 +34,12 @@ vi.mock('@/lib/orgs/context', () => ({
   },
 }));
 // streamAccessHolds is real: through these, a disabled account, a removed
-// sign-in domain or an impersonation that stops holding ends the stream
-// (DAT-1836). Single-tenant; each email's profile id is in h.profiles.
+// sign-in domain or an impersonation that stops holding ends the stream.
+// Single-tenant; each email's profile id is in h.profiles.
 const access = vi.hoisted(() => ({
   profiles: new Map<string, string>(),
   getAccount: vi.fn(),
-  // Roles in the org, which an impersonation's target must not outrank (DAT-1927).
+  // Roles in the org, which an impersonation's target must not outrank.
   getOrgAccess: vi.fn(async (email: string, _orgId: string, _opts?: unknown) => ({ role: 'member', disabled: false, profileId: email })),
   isAdmin: vi.fn(async (_email: string, _orgId: string) => true),
   isOrgMemberEmail: vi.fn(async (_email: string, _orgId: string) => true),
@@ -225,7 +225,7 @@ describe('GET /api/papers/[id]/stream', () => {
     await expect(next()).rejects.toThrow('stream ended');
   });
 
-  describe('a reader left in no org (DAT-1852)', () => {
+  describe('a reader left in no org', () => {
     /** The paper as loadPaperAccess would answer: the org's view in its org, else the public view if public, else nothing. */
     function paperFor(isPublic: boolean) {
       vi.mocked(loadPaperAccess).mockImplementation(async (_id, _user, orgId) => (orgId === 'org' ? loaded(false, true) : isPublic ? loaded(true) : null) as never);
@@ -280,7 +280,7 @@ describe('GET /api/papers/[id]/stream', () => {
     });
   });
 
-  describe('a recheck the database never answers (DAT-1852)', () => {
+  describe('a recheck the database never answers', () => {
     afterEach(() => {
       vi.mocked(loadPaperAccess).mockImplementation(async () => h.loaded as never);
     });
@@ -363,7 +363,7 @@ describe('GET /api/papers/[id]/stream', () => {
     expect(await next()).toMatchObject({ type: 'update', seq: 1 });
   });
 
-  describe('a recheck that keeps failing (DAT-1874)', () => {
+  describe('a recheck that keeps failing', () => {
     afterEach(() => {
       vi.mocked(loadPaperAccess).mockImplementation(async () => h.loaded as never);
     });
@@ -414,7 +414,7 @@ describe('GET /api/papers/[id]/stream', () => {
     });
   });
 
-  describe("a recheck the server cancels at the recheck's deadline (DAT-1875)", () => {
+  describe("a recheck the server cancels at the recheck's deadline", () => {
     afterEach(() => {
       vi.mocked(loadPaperAccess).mockImplementation(async () => h.loaded as never);
     });
@@ -465,7 +465,7 @@ describe('GET /api/papers/[id]/stream', () => {
     expect(vi.mocked(resolveOrgId).mock.calls.length - calls).toBe(1);
   });
 
-  it("has the server cancel a recheck's statements at its 10 s timeout, so a hung one gives its connection back (DAT-1875)", async () => {
+  it("has the server cancel a recheck's statements at its 10 s timeout, so a hung one gives its connection back", async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     h.user = USER;
     h.loaded = loaded(false, true);
@@ -624,7 +624,7 @@ describe('GET /api/papers/[id]/stream', () => {
   });
 });
 
-describe('GET /api/papers/[id]/stream: access that ends without resolveOrgId noticing (DAT-1836)', () => {
+describe('GET /api/papers/[id]/stream: access that ends without resolveOrgId noticing', () => {
   const impersonating = (exp = Date.now() / 1000 + 3600) => ({
     id: 'target',
     email: 'target@example.com',

@@ -10,7 +10,7 @@ import { REFUSED_SQL_PLACEHOLDER, type QueryLogContext } from '@/lib/warehouse/q
 import { pooledSnowflakeClient, type SnowflakeClient } from '@/lib/warehouse/adapters/snowflake';
 
 // query_snowflake (and the artifact re-runs and eval reference SQL that share
-// executeQuerySnowflake) on the adapter's runQuery (DAT-1619), against a
+// executeQuerySnowflake) on the adapter's runQuery, against a
 // stand-in for snowflake-sdk's Connection whose values come from the pinned
 // SDK's own Column: the wire text Snowflake sends, converted as the SDK does
 // for name-keyed rows (executeQuery, under listTables and describeTable) or
@@ -175,7 +175,7 @@ describe('clampQueryLimit', () => {
   });
 });
 
-describe('executeQuerySnowflake: the rows on the adapter (DAT-1619)', () => {
+describe('executeQuerySnowflake: the rows on the adapter', () => {
   const COLUMNS: WireColumn[] = [
     { name: 'ID', type: 'fixed' },
     { name: 'ID', type: 'fixed' },
@@ -302,7 +302,7 @@ describe('executeQuerySnowflake: controls on the adapter path', () => {
     expect(inserted).toEqual([expect.objectContaining({ errorCode: 'refused-by-limit' })]);
   });
 
-  it('cancels the statement on Snowflake at the deadline, well inside the run limit, and logs it as a timeout (DAT-1645)', async () => {
+  it('cancels the statement on Snowflake at the deadline, well inside the run limit, and logs it as a timeout', async () => {
     expect(QUERY_DEADLINES_MS['agent-run']).toBeLessThan(MAX_RUNTIME_MS);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const fake = sdkConnection(() => ({ columns: DAY_COLUMNS, rows: [], hang: true }));
@@ -348,11 +348,11 @@ function pinned(actual: unknown, expected: unknown) {
   expect(JSON.stringify(actual)).toBe(JSON.stringify(expected));
 }
 
-// DAT-1639: list_tables and describe_table on the adapter's listTables and describeTable. The stand-in answers SHOW,
+// list_tables and describe_table on the adapter's listTables and describeTable. The stand-in answers SHOW,
 // DESCRIBE and COUNT(*) through the SDK's Column (name-keyed rows, as executeQuery gets them). The results are pinned
 // as the tools returned them through the app's own queries before (object kinds, semantic roles, row counts, the
 // schema and table names as the agent wrote them), with the errors and the statements sent.
-describe('list_tables and describe_table: the results on the adapter (DAT-1639)', () => {
+describe('list_tables and describe_table: the results on the adapter', () => {
   const METADATA_DEADLINE = queryDeadline('metadata');
   const text = (name: string): WireColumn => ({ name, type: 'text' });
 
@@ -465,7 +465,7 @@ describe('list_tables and describe_table: the results on the adapter (DAT-1639)'
     expect(JSON.stringify(listTablesForModel(listing))).toBe(JSON.stringify({ database: 'PROD', tables, count: LISTED.length }));
   });
 
-  it("says when Snowflake's SHOW cut the database's listing, and the model reads it too; a schema is read in full (DAT-1938)", async () => {
+  it("says when Snowflake's SHOW cut the database's listing, and the model reads it too; a schema is read in full", async () => {
     const objects = (count: number) => Array.from({ length: count }, (_, i): (string | null)[] => ['PROD', 'MARTS', `T${String(i).padStart(5, '0')}`, 'TABLE', '1', null]);
     const reply = (all: (string | null)[][]) => (sql: string) => {
       if (!sql.startsWith('SHOW OBJECTS')) return { columns: [text('database_name'), text('schema_name'), text('name'), text('comment')], rows: [] };
@@ -585,12 +585,12 @@ describe('list_tables and describe_table: the results on the adapter (DAT-1639)'
   });
 });
 
-// DAT-1643: check_data_availability's SHOWs on the Snowflake client's runQuery: the read-only guard, arrays with
+// check_data_availability's SHOWs on the Snowflake client's runQuery: the read-only guard, arrays with
 // fetchAsString, at most SHOW_MAX_ROWS rows read. The stand-in answers SHOW OBJECTS, SHOW SEMANTIC VIEWS and SHOW
 // COLUMNS for one catalog. The verdicts are pinned as they were when each SHOW was sent without a LIMIT and read as
 // name-keyed rows, errors included, and so are the statements: runQuery appends no LIMIT above SHOW's 10,000-row
-// ceiling (DAT-1921), and SHOW COLUMNS has none.
-describe("check_data_availability's SHOWs: the verdict on runQuery (DAT-1643)", () => {
+// ceiling, and SHOW COLUMNS has none.
+describe("check_data_availability's SHOWs: the verdict on runQuery", () => {
   const text = (name: string): WireColumn => ({ name, type: 'text' });
   const SCOPE: CatalogScope = { source: 'org-config', database: 'PROD', schemas: ['MARTS', 'FINANCE'], defaultDatabase: 'PROD', defaultSchema: 'MARTS', excludeSchemas: [], excludeSchemaPrefixes: [], dbtOnlyLayers: [] };
 
@@ -764,7 +764,7 @@ describe("check_data_availability's SHOWs: the verdict on runQuery (DAT-1643)", 
     expect(sent).toEqual(['SHOW OBJECTS IN SCHEMA PROD.MARTS']);
   });
 
-  // DAT-1915: Snowflake returns at most 10,000 rows for a SHOW and drops the rest without an error. Through runQuery,
+  // Snowflake returns at most 10,000 rows for a SHOW and drops the rest without an error. Through runQuery,
   // a schema whose SHOW COLUMNS fills the cap degrades the verdict and names the SHOW; one row fewer is complete.
   it.each([
     [SHOW_MAX_ROWS, true],

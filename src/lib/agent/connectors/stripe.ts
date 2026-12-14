@@ -11,7 +11,7 @@ import { configOrEnvHealth, unsetEnv } from './health';
 import { connectorSettings } from './settings';
 import { unknownTool, type Connector } from './types';
 
-/** Read-only Stripe: coupon settings and discount end dates (DAT-2087). */
+/** Read-only Stripe: coupon settings and discount end dates. */
 export const stripeConnector: Connector = {
   type: 'stripe',
   tools: stripeTools,

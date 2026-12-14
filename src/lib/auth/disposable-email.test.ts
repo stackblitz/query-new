@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-// Open sign-up's disposable-domain refusal (DAT-1473): the bundled list, the
+// Open sign-up's disposable-domain refusal: the bundled list, the
 // registrable domain and its subdomains, and the operator's env overrides.
 
 const members = new Set<string>()

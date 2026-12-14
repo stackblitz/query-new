@@ -4,7 +4,7 @@ import { getTableName, type Table } from 'drizzle-orm';
 import type { DeckRole } from '@/lib/deck/access';
 
 /**
- * POST /api/decks/[id]/duplicate (DAT-1931): a viewer's copy must not hold what
+ * POST /api/decks/[id]/duplicate: a viewer's copy must not hold what
  * GET /api/decks/[id] withholds from them, or duplicating would hand it back:
  * each slide's query, connection label and speaker notes are cleared, keys
  * the slide schema doesn't know are dropped from its config, the approved

@@ -5,27 +5,27 @@ import { RUN_SQL_TOOL } from '../tool-names';
 import { MAX_FRESHNESS_TABLES } from './scoping';
 import { QUERY_MAX_LIMIT } from './snowflake';
 
-// The SQL tools' model-facing text for the run's connections (DAT-1559, W.9).
+// The SQL tools' model-facing text for the run's connections (W.9).
 // One Snowflake connection (or none stored: the env fallback): the static
 // definitions, byte for byte. One connection of another engine: its name instead
 // of Snowflake's, and no semantic views. Two or more: `connection`, an enum of
 // their ids, optional on list_tables (it then searches them all) and required
 // on describe_table and run_sql, so SQL never goes to an engine by default.
 //
-// The tools that save SQL (a widget's, an app query's) take it too (DAT-1688):
+// The tools that save SQL (a widget's, an app query's) take it too:
 // the SQL is saved where it ran, and refreshes and runs there. One connection
 // of another engine than Snowflake: their text names that engine and teaches
-// its SQL (DAT-1648). Two or more: it names no engine, whatever the default's,
-// since the connection the call names decides it (DAT-1811).
+// its SQL. Two or more: it names no engine, whatever the default's,
+// since the connection the call names decides it.
 //
 // check_data_availability reads the default connection: with one of another
-// engine, its text names that engine and the freshness it adds (DAT-1690). In a
+// engine, its text names that engine and the freshness it adds. In a
 // conversation limited to picks that leave the org's default out it refuses, and
-// its text says so instead of inviting it, whatever the picks' engines (DAT-1846),
+// its text says so instead of inviting it, whatever the picks' engines,
 // unless the first pick has its own catalog: it then checks that pick in the
-// default's place, and its text says so, with no prod marts or dbt (DAT-1984).
+// default's place, and its text says so, with no prod marts or dbt.
 // With two or more connections it takes `connection`, optional: another of the
-// run's to check instead, across what that one answers from (DAT-1791).
+// run's to check instead, across what that one answers from.
 
 interface ToolShape {
   name: string;
@@ -85,8 +85,8 @@ function onOtherEngineDefault<T extends ToolShape>(tool: T, engine: RunConnectio
 }
 
 /**
- * The widget and app tools' text with two or more connections, whatever the default's engine (DAT-1811). Their SQL is
- * saved, refreshed and validated on the connection each call names (DAT-1688), which this text, written once per run,
+ * The widget and app tools' text with two or more connections, whatever the default's engine. Their SQL is
+ * saved, refreshed and validated on the connection each call names, which this text, written once per run,
  * can't know: naming the default's engine there kept a widget's or app query's SQL to it. So it names none, and points
  * at the dialect hints the prompt's Connections section gives each connection.
  */
@@ -110,7 +110,7 @@ function onSeveralConnections<T extends ToolShape>(tool: T): T {
     case 'update_dashboard_widget':
       return rewrite(tool, description, describeProperties(properties, { data_source: 'Updated non-SQL data source for refresh (see add_dashboard_widget).' }), required);
     case 'validate_dashboard_widgets':
-      // Each widget runs on its own connection (DAT-1668, DAT-1688); one on a connection that isn't among this
+      // Each widget runs on its own connection; one on a connection that isn't among this
       // run's (disabled, removed, unbound) is skipped.
       return rewrite(
         tool,
@@ -218,7 +218,7 @@ function withConnectionText<T extends ToolShape>(tools: T[], connections: readon
           : rewrite(tool, `Execute a read-only SQL query against ${engine}. Only SELECT statements are allowed. ${RUN_SQL_RESULT}`, properties, required);
       case 'check_data_availability': {
         // Without `connection` it reads the org's default: a limited run that left that one out has the first pick here, and the tool
-        // refuses (DAT-1796), unless that pick has its own catalog: it is checked as the default then (DAT-1984).
+        // refuses, unless that pick has its own catalog: it is checked as the default then.
         if (!(fallback?.default || pickedDefaultCatalog) || !tool.description) return tool;
         const freshness = `with a date or timestamp column (the first ${MAX_FRESHNESS_TABLES} such) also carries freshness: {column, latest}, that column's latest value; say how recent the data is before answering about a recent period. freshness.error means it was not read, not that the data is stale.`;
         if (!multi) {
@@ -230,7 +230,7 @@ function withConnectionText<T extends ToolShape>(tools: T[], connections: readon
 It checks the default connection (${engine}). Each matched table ${freshness}`,
           };
         }
-        // The connection a call names decides the engine, as for the widget tools (DAT-1811).
+        // The connection a call names decides the engine, as for the widget tools.
         // A first pick standing in is checked as another connection is (connectors/scoping.ts): its own catalog, no prod marts or dbt.
         const without = pickedDefaultCatalog
           ? `Without \`connection\` it checks the first pick, \`${fallback.id}\` (${engine}), in the schemas its own catalog answers from. With \`connection\` it checks that connection instead, in the schemas it answers from ("Answers from" under "Connections"). Neither looks up dbt upstream.`

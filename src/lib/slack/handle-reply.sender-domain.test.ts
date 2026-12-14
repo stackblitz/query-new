@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SINGLE_ORG_ID } from '@/lib/db/schema';
 
 // A Slack reply gets a run only from one of the thread's org's people, and
-// never creates a profile (DAT-1942): an alert channel can hold Slack Connect
+// never creates a profile: an alert channel can hold Slack Connect
 // and guest users from other domains. The deployment's org admits its sign-in
 // policy; any other org its members, whatever their domain.
 

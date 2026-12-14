@@ -9,8 +9,8 @@ import { QueryRefusedError } from './query-errors';
 import type { Dialect, Grammar } from './dialects';
 import { asciiUpper, isBlank, leadingWord, scanSqlWithVariants, withDialectSpaces, type IdentifierChars, type ScanResult } from './sql-lexer';
 
-// The read-only check for every engine, the app's Snowflake path included
-// (DAT-1621). Defence in depth only: each adapter's
+// The read-only check for every engine, the app's Snowflake path included.
+// Defence in depth only: each adapter's
 // server-side layers (grants, read-only transactions, BigQuery's dry run,
 // ClickHouse's readonly=1) are the boundary. Four layers, all of which must pass:
 // 1. the dialect's lexer, under every reading it allows (sql-lexer.ts), finds

@@ -1,5 +1,5 @@
 /**
- * Who is looking at which session right now (DAT-981), as one replica knows it.
+ * Who is looking at which session right now, as one replica knows it.
  * Each open tab heartbeats; an entry not refreshed within the TTL is gone, so a
  * tab that crashed or lost its connection drops out without saying goodbye.
  * Pure and clock-injected: src/lib/sessions/presence.ts feeds it heartbeats

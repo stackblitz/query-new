@@ -56,7 +56,7 @@ vi.mock('@/lib/slack/credentials', () => ({
   getSlackClient: async () => ({
     postMessage: vi.fn(async () => ({ ts: '1' })),
     getSlackUserIdByEmail: async () => 'U1',
-    // The schedule's owner, in its channel C1 (DAT-1972).
+    // The schedule's owner, in its channel C1.
     findSlackUserIdByEmail: async () => 'U1',
     listSlackUserChannels: async () => [{ id: 'C1', name: 'c1' }],
     uploadFile: vi.fn(),
@@ -315,7 +315,7 @@ describe('route classifier', () => {
   });
 });
 
-// DAT-1420: an org other than the deployment's with no LLM set up gets nothing
+// An org other than the deployment's with no LLM set up gets nothing
 // from env, the key included. Every helper fails closed without a request, and
 // without throwing where it is best-effort.
 describe('an org with no LLM set up', () => {

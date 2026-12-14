@@ -20,7 +20,7 @@ import { postgresSetupGuide } from './postgres';
 import { redshiftSetupGuide } from './redshift';
 import { snowflakeSetupGuide } from './snowflake';
 
-// The setup guides the add form shows (DAT-1662). A DBA pastes their SQL as
+// The setup guides the add form shows. A DBA pastes their SQL as
 // is, so every name the admin typed must reach it quoted for its engine.
 
 const ADAPTERS = [bigqueryAdapter, clickhouseAdapter, databricksAdapter, motherDuckAdapter, mysqlAdapter, postgresAdapter, redshiftAdapter, snowflakeAdapter];

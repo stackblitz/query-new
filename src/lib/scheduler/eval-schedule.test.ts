@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * Which orgs the hourly eval-schedule pass starts a scheduled run for (DAT-1522):
+ * Which orgs the hourly eval-schedule pass starts a scheduled run for:
  * due or not, already run today, a run in progress, refused by a limit or for
  * want of an admin, and one org failing among others. The real-DB side (a
  * suspended org skipped, the run itself) is eval-schedule.db.test.ts.

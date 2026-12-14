@@ -11,7 +11,7 @@ import { slugifyOrgName } from '@/lib/orgs/slug';
 import { ROLE_LABELS, reloadIntoOrg, switchToOrg, type MyOrg, type MyOrgs } from './types';
 
 /**
- * "Your organizations" (DAT-1369/1370): the orgs the user is in, switching
+ * "Your organizations": the orgs the user is in, switching
  * between them, and creating one. The server enforces every rule
  * (src/lib/orgs/create.ts); the form only shows the default URL.
  */
@@ -89,7 +89,7 @@ export function OrganizationsManager() {
 
   return (
     <div className="space-y-6">
-      {/* An account in no org (DAT-1371) has nothing to list. */}
+      {/* An account in no org has nothing to list. */}
       {(data?.orgs.length ?? 0) > 0 && (
       <div className="divide-y rounded-md border">
         {data!.orgs.map((org) => (

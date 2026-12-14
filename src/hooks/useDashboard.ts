@@ -223,7 +223,7 @@ export function useDashboard({ dashboardId }: UseDashboardOptions) {
             setRefreshErrors({});
           } else {
             // The rows as this refresh left them: a later poll that finds one
-            // with a newer data_updated_at (DAT-1891), or newer with different
+            // with a newer data_updated_at, or newer with different
             // data, means someone else's refresh rewrote it (not a move that only
             // bumped updated_at), so its flag goes.
             const baseline = Object.fromEntries(

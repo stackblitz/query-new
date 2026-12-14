@@ -7,7 +7,7 @@ import { NoOrgError, resolveOrgId } from './context';
 import { isDeploymentMemberEmail } from './membership';
 import { isMultiTenant } from './platform';
 
-// The org switcher (DAT-1368, 11.5a): the orgs a user can act in, and setting
+// The org switcher (11.5a): the orgs a user can act in, and setting
 // the one they act in (profiles.active_org_id, read by resolveOrgId).
 
 export interface MyOrg {
@@ -25,7 +25,7 @@ export interface MyOrg {
  * isDeploymentMemberEmail) plus every active org the user is a member of, by
  * name, and the org resolveOrgId returned for them: the one `active` marks,
  * returned even when the list doesn't hold it, and null for an account in no
- * org (DAT-1371). The deployment's org is named after the company its org
+ * org. The deployment's org is named after the company its org
  * config names: its row is seeded as "Default organization" by 0058.
  */
 export async function listMyOrgs(user: {

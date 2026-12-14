@@ -117,7 +117,7 @@ function TabsTrigger({
         // with the strip's bottom edge: any lower and the strip, a scroll
         // container for its overflow-x, overflows by a pixel vertically, which
         // a wheel over it can scroll (with a scroll bar) where the browser
-        // lets the hidden axis scroll (DAT-2145).
+        // lets the hidden axis scroll.
         "after:bg-foreground after:absolute after:opacity-0 after:transition-opacity group-data-[orientation=horizontal]/tabs:after:inset-x-0 group-data-[orientation=horizontal]/tabs:after:bottom-[-4px] group-data-[orientation=horizontal]/tabs:after:h-0.5 group-data-[orientation=horizontal]/tabs:group-data-[variant=line]/tabs-list:data-[state=active]:after:opacity-100",
         // Vertical line tabs fill the active tab, as the Admin nav does: a bar on
         // its far edge sits apart from the label once the list is full width.

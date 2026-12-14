@@ -40,7 +40,7 @@ export function HEAD() {
  * Owners only, their own org only, one export at a time per org. Audited
  * (org.export) before anything is read; if that write fails, nothing is sent.
  * Its end (counts, or the error) is audited too, best effort. `?files=1`
- * includes uploaded files' bytes, within ORG_EXPORT_FILE_LIMITS (DAT-1801).
+ * includes uploaded files' bytes, within ORG_EXPORT_FILE_LIMITS.
  */
 export async function GET(request: NextRequest) {
   const admin = await requireAdmin();

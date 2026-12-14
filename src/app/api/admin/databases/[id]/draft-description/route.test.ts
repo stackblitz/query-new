@@ -3,7 +3,7 @@ import { SINGLE_ORG_ID } from '@/lib/db/schema';
 import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 
 /**
- * "Draft from schema" (DAT-1663): the drafter is mocked, so this checks who
+ * "Draft from schema": the drafter is mocked, so this checks who
  * may start one, which saved connection it gets, what comes back, the
  * one-at-a-time limit, and that nothing is saved.
  */

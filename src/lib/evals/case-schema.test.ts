@@ -112,7 +112,7 @@ cases:
     expect(sql('select 1; drop table t')).toEqual(refused);
   });
 
-  it('checks referenceSql in the dialect of the connection it runs on, where the caller knows it (DAT-1721)', () => {
+  it('checks referenceSql in the dialect of the connection it runs on, where the caller knows it', () => {
     // One SELECT where a backslash escapes a quote (Snowflake); in PostgreSQL the string ends at it, and a DELETE follows.
     const escaped = "SELECT 'x\\'; DELETE FROM t; --' AS n";
     const kpi = (connection?: string) =>
@@ -124,7 +124,7 @@ cases:
       issues: [{ path: 'cases[0].expect.kpis[0].referenceSql', line: 8, message: 'Must be a single read-only query (SELECT or WITH) in PostgreSQL SQL, the dialect of connection "app_db"' }],
     });
     expect(parse(kpi('finance'), known).ok).toBe(true);
-    // A connection org.yaml doesn't have: no particular dialect, as read back, since the save refuses the connection itself (DAT-1776).
+    // A connection org.yaml doesn't have: no particular dialect, as read back, since the save refuses the connection itself.
     expect(parse(kpi('gone'), known).ok).toBe(true);
     expect(parse(oneCase('    expect:\n      kpis:\n        - { name: N, column: N, referenceSql: "SELECT 1 AS n # DELETE", connection: gone }\n'), known).ok).toBe(true);
     expect(parse(oneCase('    expect:\n      kpis:\n        - { name: N, column: N, referenceSql: "delete from t", connection: gone }\n'), known)).toMatchObject({
@@ -139,7 +139,7 @@ cases:
     ]);
   });
 
-  it("checks a KPI without connection as Snowflake SQL at save, as read back, whatever the default's engine (DAT-1721)", () => {
+  it("checks a KPI without connection as Snowflake SQL at save, as read back, whatever the default's engine", () => {
     const unnamed = (sql: string) => oneCase(`    expect:\n      kpis:\n        - name: N\n          column: N\n          referenceSql: ${JSON.stringify(sql)}\n`);
     // One SELECT to BigQuery, where # starts a comment; not one query to Snowflake.
     const hashed = unnamed('SELECT 1 AS n # DELETE');
@@ -160,7 +160,7 @@ cases:
     expect(parseEvalsYaml(escaped).ok).toBe(true);
   });
 
-  it('never refuses a stored file read back that its save accepted: one that fails to parse stops every run (DAT-1721)', () => {
+  it('never refuses a stored file read back that its save accepted: one that fails to parse stops every run', () => {
     const samples = ['SELECT 1 AS n # DELETE', "SELECT 'x\\'; DELETE FROM t; --' AS n", 'SELECT `a` AS n FROM t', 'SELECT "a" AS n FROM t', 'SELECT $x$ AS n', 'SELECT 1 AS n; SELECT 2', 'delete from t'];
     let saved = 0;
     for (const sql of samples) {
@@ -242,7 +242,7 @@ cases:
     ]);
   });
 
-  // DAT-1522: a nightly schedule and the Slack channel its regressions go to.
+  // A nightly schedule and the Slack channel its regressions go to.
   it('reads settings.schedule and settings.notifySlackChannel', () => {
     expect(ok('settings:\n  schedule: { nightly: true }\n').settings).toEqual({ schedule: { nightly: true, hourUtc: 4 } });
     expect(ok('settings:\n  schedule: { nightly: false, hourUtc: 0 }\n  notifySlackChannel: "#data-evals"\n').settings).toEqual({

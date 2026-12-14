@@ -77,7 +77,7 @@ export interface ZidaneToolsDispatchCtx {
   connectionId?: string;
   /** Every connection the SQL tools reach (W.9); with two or more, results and the codemode output schema carry `connection`. */
   connections?: RunConnections;
-  /** semantic.yaml's retired tables, which list_tables and describe_table mark (DAT-1994). */
+  /** semantic.yaml's retired tables, which list_tables and describe_table mark. */
   retiredTables?: SemanticYaml['retiredTables'];
   /** The run's surface (run-surface.ts), for tools that check it per call (Bolt's). */
   surface?: string;
@@ -105,7 +105,7 @@ export interface ZidaneToolsDispatchCtx {
 /**
  * A failed call of one of our tools, thrown with the text the model reads
  * (`Error: …`), so zidane sends it with is_error and a codemode script's call
- * rejects with that text instead of resolving to it (DAT-1670). The name is
+ * rejects with that text instead of resolving to it. The name is
  * zidane's ToolFailure, which 8.2.5 recognises by name (isToolFailure) but
  * doesn't export: the text goes out as is, without the `Tool error:` prefix
  * other exceptions get, and doesn't count toward zidane's tool-error nudge.
@@ -507,7 +507,7 @@ export function resolveAliasedToolCall(toolMap: Record<string, ToolDef>, signal?
     } catch (err) {
       if (!(err instanceof ToolCallFailed)) throw err;
       // zidane 8.2.5 sends a result set here without is_error, and this hook
-      // has no error field (DAT-1670). A hook that throws becomes the call's
+      // has no error field. A hook that throws becomes the call's
       // error result instead, as `Error: <message>`: so the message drops our
       // own prefix, and the text is the same as by the current name.
       throw new Error(err.message.replace(/^Error: /, ''));

@@ -80,7 +80,7 @@ export default function ChatSessionPage() {
   const { notifySessionsChanged, renamedSession } = useSidebar();
   // A rename from the history panel wins over the title loaded with the page.
   const shownTitle = renamedSession?.id === sessionId ? renamedSession.title : sessionTitle;
-  // Who else has this session open (DAT-981); the session stream nudges refresh.
+  // Who else has this session open; the session stream nudges refresh.
   const { viewers: otherViewers, refresh: refreshPresence } = useSessionPresence(sessionId);
 
   // The history sidebar keeps its own copy of each session's labels for the
@@ -144,7 +144,7 @@ export default function ChatSessionPage() {
     onPlanStale: reloadPlan,
     onPresenceStale: refreshPresence,
   });
-  // Clears this session's "new result" bar in the history list (DAT-1417).
+  // Clears this session's "new result" bar in the history list.
   useSessionViewed(sessionId, isLoading || isQueued);
 
   const openArtifact = useCallback((artifactId: string) => {
@@ -387,7 +387,7 @@ export default function ChatSessionPage() {
           </span>
         </Button>
       )}
-      {/* A drill-down's chat too (DAT-1917), once asked something: its seed alone is no analysis. A dashboard's own chat isn't one to save. */}
+      {/* A drill-down's chat too, once asked something: its seed alone is no analysis. A dashboard's own chat isn't one to save. */}
       {isOwner && sessionLoaded && !backingDashboard && messages.some((m) => m.role === "user") && !isLoading && (
         <Button
           variant="outline"
@@ -458,7 +458,7 @@ export default function ChatSessionPage() {
             </div>
           )}
 
-          {/* The working plan, pinned above the conversation (DAT-1408) */}
+          {/* The working plan, pinned above the conversation */}
           {plan && (
             <PlanPanel
               plan={plan}
@@ -589,7 +589,7 @@ export default function ChatSessionPage() {
         open={showShareDialog}
         onOpenChange={setShowShareDialog}
       />
-      {/* The conversation as a private paper (DAT-1894), drafted by query from the questions picked (DAT-1962). */}
+      {/* The conversation as a private paper, drafted by query from the questions picked. */}
       {showPaperDialog && <CreatePaperDialog sessionId={sessionId} onClose={() => setShowPaperDialog(false)} />}
     </AppShell>
   );

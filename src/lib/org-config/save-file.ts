@@ -140,7 +140,7 @@ export async function saveOrgConfigFile(orgId: string, input: SaveOrgConfigFileI
 }
 
 /**
- * A changed evals.yaml's cases on a connection org.yaml doesn't have or has disabled (DAT-1776).
+ * A changed evals.yaml's cases on a connection org.yaml doesn't have or has disabled.
  * Read from `latest`, whose org.yaml the save stores: a save landing meanwhile fails it and the attempt starts over.
  */
 function evalsYamlIssues(orgId: string, files: Required<OrgConfigFiles>, config: OrgConfig, latest: OrgConfigVersionRow): OrgConfigIssue[] {
@@ -169,7 +169,7 @@ export async function orgConfigFileIssues(orgId: string, file: OrgConfigFileName
   if (files.orgYaml === latest.orgYaml) return { version: latest.version, issues: [] };
   const pinTo = unsetSqlPinTarget(orgId, latest, files);
   // The save checks the evals.yaml it stores: with eval KPIs that name no connection pinned to the
-  // outgoing default when it moves a Snowflake one (DAT-1778), so this does too (DAT-1783).
+  // outgoing default when it moves a Snowflake one, so this does too.
   const evalsYaml = keptEvalsYaml(orgId, latest, files);
   let issues: OrgConfigIssue[] = [];
   // The pin only changes the counts when the edit drops or retypes the outgoing default; otherwise its

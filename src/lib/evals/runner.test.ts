@@ -67,10 +67,10 @@ vi.mock('@/lib/org-config/store', () => ({
   getLatestOrgConfigVersion: async () => ({ version: state.version, evalsYaml: state.evalsYaml }),
 }));
 const resolveWarehouse = vi.hoisted(() => vi.fn(async (): Promise<object> => ({ conn: true })));
-// As the real one: it accepts every engine (DAT-1668).
+// As the real one: it accepts every engine.
 const resolveConnectionId = vi.hoisted(() => vi.fn(async (_org: string, id?: string) => id ?? 'warehouse'));
 vi.mock('@/lib/warehouse/adapters/snowflake/resolve', () => ({ resolveWarehouse, resolveConnectionId }));
-// Another engine's connection, as saved SQL opens it (DAT-1721).
+// Another engine's connection, as saved SQL opens it.
 const otherClient = vi.hoisted(() => ({ close: vi.fn(async () => {}) }));
 const postgresConnection = vi.hoisted(() => async (_org: string, id: string) => ({
   connectionId: id,
@@ -357,7 +357,7 @@ describe('an eval run', () => {
     expect(store.results.get(result.run.id)![0]).toMatchObject({ status: 'passed', referenceConnectionIds: ['warehouse'] });
   });
 
-  describe('a KPI whose reference query fails (DAT-1726)', () => {
+  describe('a KPI whose reference query fails', () => {
     const twoKpis = `cases:\n  - id: k\n    question: q\n    expect:\n      kpis:\n        - { name: ARR, column: ARR, referenceSql: "SELECT 100 AS ARR" }\n        - { name: Seats, column: SEATS, referenceSql: "SELECT seats FROM missing_table" }\n`;
     const answering = (arr: number) => async (ctx: { runId: string }) => {
       state.traces.set(ctx.runId, { toolCalls: [{ name: 'run_sql', input: { sql: 'SELECT arr, seats' }, result: { columns: ['ARR', 'SEATS'], rows: [{ ARR: arr, SEATS: 42 }] } }] });
@@ -517,7 +517,7 @@ describe('an eval run', () => {
       expect(executeQuerySnowflake).not.toHaveBeenCalled();
     });
 
-    describe('on another engine (DAT-1721)', () => {
+    describe('on another engine', () => {
       // resolveWarehouse returns null unlogged for another engine when given `chosen`, and fills in its type.
       beforeEach(() => {
         resolveWarehouse.mockImplementation((async (_ctx: unknown, id: string | undefined, chosen?: { id?: string; type?: string }) => {
@@ -595,7 +595,7 @@ describe('an eval run', () => {
     });
   });
 
-  describe('a KPI without connection on a default of another engine (DAT-1774)', () => {
+  describe('a KPI without connection on a default of another engine', () => {
     // resolveWarehouse returns null unlogged for another engine's default when given `chosen`, and fills it in.
     beforeEach(() => {
       resolveWarehouse.mockImplementation((async (_ctx: unknown, id: string | undefined, chosen?: { id?: string; type?: string }) => {
@@ -650,7 +650,7 @@ describe('an eval run', () => {
     });
   });
 
-  it('cancels reference SQL on the warehouse at its deadline, and the case errors rather than waits (DAT-1645)', async () => {
+  it('cancels reference SQL on the warehouse at its deadline, and the case errors rather than waits', async () => {
     const slow = slowQueries();
     executeQuerySnowflake.mockImplementation(((_client: unknown, _args: unknown, _log: unknown, deadline: QueryDeadline | undefined) => slow.run(deadline)) as never);
     state.evalsYaml = `cases:\n  - id: k\n    question: q\n    expect:\n      kpis:\n        - { name: ARR, column: ARR, referenceSql: "SELECT 100 AS ARR" }\n`;
@@ -666,7 +666,7 @@ describe('an eval run', () => {
       await vi.advanceTimersByTimeAsync(QUERY_DEADLINES_MS.eval);
       expect(slow.state).toMatchObject({ inFlight: 0, cancelled: ['timeout'] });
       for (let i = 0; i < 20 && !['completed', 'failed'].includes(store.runs.get(result.run.id)?.status ?? ''); i++) await vi.advanceTimersByTimeAsync(10);
-      // Its only KPI errored: the case errors (DAT-1726), with a reason that doesn't blame the SQL for a timeout.
+      // Its only KPI errored: the case errors, with a reason that doesn't blame the SQL for a timeout.
       expect(store.results.get(result.run.id)![0]).toMatchObject({ status: 'errored', error: expect.stringContaining("couldn't be graded: every KPI's reference query failed (bad SQL, a timeout, or the warehouse was unavailable)") });
       expect(store.results.get(result.run.id)![0].error).not.toContain('Fix the reference SQL');
       expect(JSON.stringify(store.results.get(result.run.id)![0])).toContain('Query timed out after 600s');
@@ -676,7 +676,7 @@ describe('an eval run', () => {
     }
   });
 
-  it("cancels reference SQL on the warehouse when the eval run is cancelled, and leaves the pooled connection open (DAT-1677)", async () => {
+  it("cancels reference SQL on the warehouse when the eval run is cancelled, and leaves the pooled connection open", async () => {
     // The real adapter path (executeQuerySnowflake, runQuery) down to a Snowflake statement that never finishes; no history write.
     const real = await vi.importActual<typeof import('@/lib/agent/tools/snowflake')>('@/lib/agent/tools/snowflake');
     executeQuerySnowflake.mockImplementation(((client: never, args: never, _log: unknown, deadline: QueryDeadline) =>
@@ -708,7 +708,7 @@ describe('an eval run', () => {
     }
   });
 
-  it('aborts the judge call in flight when the eval run is cancelled: no tokens recorded, the case stays cancelled (DAT-1695)', async () => {
+  it('aborts the judge call in flight when the eval run is cancelled: no tokens recorded, the case stays cancelled', async () => {
     state.llm = { models: [], judgeModel: 'claude-judge' };
     let judgeSignal: AbortSignal | undefined;
     gradeWithJudge.mockImplementationOnce(((_t: unknown, _c: unknown, _tr: unknown, _g: unknown, signal: AbortSignal) => {

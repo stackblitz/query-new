@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
 /**
- * Scheduled eval runs, regression notices and harness results (DAT-1522)
+ * Scheduled eval runs, regression notices and harness results
  * against a real, migrated Postgres: a due schedule starts one scheduled run a
  * day, a suspended org's never starts, a refusal is recorded once, a completed
  * scheduled run notifies the admins of its newly failing cases once, and the

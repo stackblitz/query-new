@@ -80,10 +80,10 @@ export default async function RootLayout({
   // Signed-out viewers reach public dashboards and 404s, where the history
   // panel has nothing to load.
   const signedIn = hasSessionCookie(cookieStore);
-  // As in generateMetadata. An account in no org (DAT-1371) gets only its
+  // As in generateMetadata. An account in no org gets only its
   // welcome page, whatever the URL: every other page reads an org's data. But
-  // a paper's or a dashboard's, which it reads as signed out (NoOrgFrame,
-  // DAT-1873, DAT-1898), so with no history panel: that lists an org's conversations.
+  // a paper's or a dashboard's, which it reads as signed out (NoOrgFrame),
+  // so with no history panel: that lists an org's conversations.
   const { branding, noOrg } = await getRequestBranding();
   const brandingCss = brandingStyleSheet(branding);
   // What QN_MODE allows (src/lib/mode/capabilities.ts), for client components to read.

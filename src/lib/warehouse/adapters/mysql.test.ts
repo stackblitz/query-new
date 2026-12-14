@@ -266,7 +266,7 @@ describe('runQuery', () => {
     ]);
   });
 
-  // DAT-1675: SET SESSION outlasts the call, so the session's own limit is read once, before the first one.
+  // SET SESSION outlasts the call, so the session's own limit is read once, before the first one.
   it.each([
     ['mysql', 'a lower one wins', '3000', "SET SESSION max_execution_time = 3000, time_zone = '+00:00'"],
     ['mysql', 'a higher one is lowered to the call', '60000', "SET SESSION max_execution_time = 5000, time_zone = '+00:00'"],
@@ -426,7 +426,7 @@ describe('runQuery', () => {
     expect((error as Error).message).toBe("Query execution failed: Unknown column 'nope' in 'field list'");
     expect(((error as Error).cause as { errno: number }).errno).toBe(1054);
     expect(mysqlAdapter.errorCode(error)).toBe('SQLSTATE 42S22');
-    // What query history records for it (DAT-1944): the client's own code.
+    // What query history records for it: the client's own code.
     expect(client.errorCode(error)).toBe('SQLSTATE 42S22');
     expect(mysqlAdapter.isInputError(error)).toBe(true);
     expect(sqlOf(main).at(-1)).toBe('ROLLBACK');
@@ -475,7 +475,7 @@ describe('runQuery', () => {
     await expect(client.runQuery('SELECT 1', RUN)).rejects.toMatchObject({ reason: 'timeout', message: 'Query timed out after 2s' });
   });
 
-  // DAT-1675 with DAT-1676: a catalog lookup's 'metadata' deadline is set on the server too, never above the session's own.
+  // A catalog lookup's 'metadata' deadline is set on the server too, never above the session's own.
   it.each([
     ['mysql', 'a lower one wins', '3000', "SET SESSION max_execution_time = 3000, time_zone = '+00:00'"],
     ['mysql', 'a higher one is lowered to the deadline', '600000', `SET SESSION max_execution_time = ${QUERY_DEADLINES_MS.metadata}, time_zone = '+00:00'`],
@@ -642,7 +642,7 @@ describe('errorCode and isInputError', () => {
     [1049, '42000', 'ER_BAD_DB_ERROR', 'SQLSTATE 42000', false],
     [1317, '70100', 'ER_QUERY_INTERRUPTED', 'SQLSTATE 70100', false],
     [1205, 'HY000', 'ER_LOCK_WAIT_TIMEOUT', 'errno 1205', false],
-    // DAT-1718: the account's grants and limits, SQLSTATE 42000 but not the SQL's.
+    // The account's grants and limits, SQLSTATE 42000 but not the SQL's.
     [1044, '42000', 'ER_DBACCESS_DENIED_ERROR', 'SQLSTATE 42000', false],
     [1203, '42000', 'ER_TOO_MANY_USER_CONNECTIONS', 'SQLSTATE 42000', false],
     [1226, '42000', 'ER_USER_LIMIT_REACHED', 'SQLSTATE 42000', false],
@@ -667,7 +667,7 @@ describe('errorCode and isInputError', () => {
     expect(mysqlErrorCode('x')).toBe('no code');
   });
 
-  // DAT-1718: a class 42 SQL state without the server's errno is another engine's error (Snowflake's, Databricks') or of unknown shape.
+  // A class 42 SQL state without the server's errno is another engine's error (Snowflake's, Databricks') or of unknown shape.
   it('does not count a SQL state without an errno as the SQL\'s fault', () => {
     expect(isMysqlInputError(wrapped(Object.assign(new Error('x'), { sqlState: '42000', code: '000904' })))).toBe(false);
     expect(isMysqlInputError({ sqlState: '42000' })).toBe(false);
@@ -786,7 +786,7 @@ describe('listTables and describeTable', () => {
   it('says not found for a missing table and for one outside the databases, without sending the latter', async () => {
     const { client, main } = await fakeClient(() => ({ rows: [] }));
     await expect(client.describeTable({ schema: 'mysql', name: 'user' })).rejects.toThrow('Table mysql.user not found (or not visible to this user)');
-    // Our words naming only what it was given: the agent tool passes it on as it is (DAT-1826).
+    // Our words naming only what it was given: the agent tool passes it on as it is.
     await expect(client.describeTable({ schema: 'mysql', name: 'user' })).rejects.toBeInstanceOf(ObjectNameError);
     expect(main.sent).toEqual([]);
     const injection = "orders' OR '1'='1";

@@ -7,7 +7,7 @@ const recordAuditEvent = vi.hoisted(() => vi.fn(async (_event: unknown) => {}))
 vi.mock("@/lib/audit", () => ({ recordAuditEvent }))
 const { recordAuthenticationEvent, auditCredentialFailures } = await import("./audit")
 
-describe("authentication audit (DAT-2068)", () => {
+describe("authentication audit", () => {
   it("writes in the sign-in org scope and bounds provider data", async () => {
     let scope: unknown
     recordAuditEvent.mockImplementationOnce(async () => { scope = currentOrg() })

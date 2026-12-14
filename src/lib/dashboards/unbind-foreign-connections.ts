@@ -13,7 +13,7 @@ import type { WidgetDataSource } from '@/types';
 import { scopeWidgetConnection, type PortableConnection } from './portable';
 import { UNBOUND_CONNECTION_PREFIX } from './unbound-connection';
 
-// Server-only (DAT-1711): before DAT-1658, import stored a manifest's
+// Server-only: import used to store a manifest's
 // data_source.connectionId as-is, and duplicate and version restore re-stored
 // whatever a widget named. So a widget can still name another org's
 // connection (it runs there silently once its own org adds that id). Every
@@ -27,11 +27,11 @@ import { UNBOUND_CONNECTION_PREFIX } from './unbound-connection';
 // id. Each widget it changes is recorded with the connection reference it held
 // (app.widget_connection_unbinds, same transaction), and
 // restoreUnboundWidgetConnections puts those back: the step can be undone
-// (and the orgs it skipped are then never revisited, DAT-1752).
+// (and the orgs it skipped are then never revisited).
 //
-// A widget's connection is certified content (DAT-1681), so both revoke the
+// A widget's connection is certified content, so both revoke the
 // certification of each dashboard whose widgets they changed, in the same
-// transaction, and its audit event lists those dashboards (DAT-1914).
+// transaction, and its audit event lists those dashboards.
 
 /** The data_steps row of this step. */
 export const UNBIND_FOREIGN_CONNECTIONS_STEP = 'dat-1711-unbind-widgets-off-org-enabled-connections';
@@ -53,7 +53,7 @@ export type UnbindForeignConnectionsResult =
     widgets: number;
     /** Orgs whose widgets were left as stored: their connections can't be read. A later start revisits them. */
     skippedOrgs: string[];
-    /** Only on a start after the first run (DAT-1752): the skipped orgs whose connections read now, each revisited this once. */
+    /** Only on a start after the first run: the skipped orgs whose connections read now, each revisited this once. */
     revisitedOrgs?: string[];
   };
 
@@ -63,7 +63,7 @@ interface StepRecord {
   widgets?: number;
   /** Orgs the first run skipped. */
   skippedOrgs?: number;
-  /** Orgs still skipped: their connections couldn't be read yet (DAT-1752). Missing from a row written before. */
+  /** Orgs still skipped: their connections couldn't be read yet. Missing from a row written before. */
   skippedOrgIds?: string[];
   /** Skipped orgs revisited since, and the widgets that unbound. */
   revisitedOrgs?: number;
@@ -183,14 +183,14 @@ export function parseUnbindArgs(argv: string[]): { restore: boolean; dryRun: boo
 }
 
 /**
- * Whether orgId's widgets still wait on the unbind (DAT-1757): the step skipped
+ * Whether orgId's widgets still wait on the unbind: the step skipped
  * the org, its stored connections unreadable, and no start has revisited it
- * since. Its data_steps row lists such orgs in `skippedOrgIds` (DAT-1752); a
+ * since. Its data_steps row lists such orgs in `skippedOrgIds`; a
  * revisit or a restore takes them off. False when the step hasn't run or its
  * row lists none. Throws when the read fails.
  */
 export async function unbindAwaitsOrg(orgId: string): Promise<boolean> {
-  const [ran] = await runCrossOrg('data_steps is deployment-level (DAT-1757)', () =>
+  const [ran] = await runCrossOrg('data_steps is deployment-level', () =>
     db.select({ result: dataSteps.result }).from(dataSteps).where(eq(dataSteps.name, UNBIND_FOREIGN_CONNECTIONS_STEP)),
   );
   const listed = ran?.result.skippedOrgIds;
@@ -209,16 +209,16 @@ export async function unbindAwaitsOrg(orgId: string): Promise<boolean> {
  * (restoreUnboundWidgetConnections undoes it).
  *
  * The orgs it skipped for unreadable connections are listed in its data_steps
- * row (DAT-1752). Once it has run, a start revisits only those: each one whose
+ * row. Once it has run, a start revisits only those: each one whose
  * connections read now is unbound the same way, once, and taken off the list;
  * one still unreadable stays on it for a later start (`already-done` while
  * none reads). A save of a listed org's config revisits it too, without
- * waiting for a start (revisitSkippedOrgOnSave, DAT-1815). A row written
- * before DAT-1752 has only their count: the orgs
+ * waiting for a start (revisitSkippedOrgOnSave). A row written
+ * before skipped ids were recorded has only their count: the orgs
  * are then found again as the ones whose latest version when the step ran
  * can't be read, and none it unbound. restoreUnboundWidgetConnections empties
  * the list: once the step is rolled back, no start revisits an org. So does a
- * restore before DAT-1752, seen in its records: a count-only row with a
+ * restore by an older build, seen in its records: a count-only row with a
  * restored record looks for none, and gets the empty list, and a listed one
  * (the restore came after this build listed them) drops its list.
  *
@@ -227,7 +227,7 @@ export async function unbindAwaitsOrg(orgId: string): Promise<boolean> {
  * other replicas, and the data_steps row commits with the writes or not at all.
  * Widgets aren't locked while it reads (refresh writes them all the time): each
  * write is conditional on the connection it read, so a row a writer changed
- * meanwhile, which since DAT-1658 can only name an enabled one, is left.
+ * meanwhile, which now can only name an enabled one, is left.
  * A rerun after that is a no-op. `dryRun` reports the same counts and writes
  * nothing, the data_steps row included; it also runs on a database without
  * data_steps yet (before 0106), to preview one before the deploy that runs it.
@@ -235,9 +235,9 @@ export async function unbindAwaitsOrg(orgId: string): Promise<boolean> {
  */
 export async function unbindForeignWidgetConnections(options: { dryRun?: boolean } = {}): Promise<UnbindForeignConnectionsResult> {
   let foundAgain: { recorded: number; found: number; restored: boolean } | null = null;
-  // The listed orgs dropped: a build before DAT-1752 restored the step after this one listed them.
+  // The listed orgs dropped: an older build restored the step after this one listed them.
   let rolledBack: string[] = [];
-  const result = await runCrossOrg('the one-time unbind of widgets off their org\'s connections spans every org (DAT-1711)', () =>
+  const result = await runCrossOrg('the one-time unbind of widgets off their org\'s connections spans every org', () =>
     db.transaction(async (tx): Promise<UnbindForeignConnectionsResult> => {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${SAVE_LOCK_KEY}))`);
       // A dry run may preview a database before 0106: no data_steps there, so not run.
@@ -253,10 +253,10 @@ export async function unbindForeignWidgetConnections(options: { dryRun?: boolean
       if (ran) {
         if (Array.isArray(record.skippedOrgIds)) {
           revisit = record.skippedOrgIds.filter((id): id is string => typeof id === 'string');
-          // This build's restore empties the list in its transaction; a restored record beside a list left: a build before DAT-1752 restored.
+          // This build's restore empties the list in its transaction; a restored record beside a list left: an older build restored.
           if (revisit.length > 0 && await restoredSince(tx)) [rolledBack, revisit] = [revisit, []];
         } else if (typeof record.skippedOrgs === 'number' && record.skippedOrgs > 0) {
-          // Restored by a build before DAT-1752, which left the count: the step was rolled back, so none are looked for.
+          // Restored by an older build, which left the count: the step was rolled back, so none are looked for.
           const restored = await restoredSince(tx);
           revisit = restored ? [] : await skippedWhenRan(tx);
           foundAgain = { recorded: record.skippedOrgs, found: revisit.length, restored };
@@ -332,11 +332,11 @@ export async function unbindForeignWidgetConnections(options: { dryRun?: boolean
     if (foundAgain) {
       const { recorded, found, restored } = foundAgain as { recorded: number; found: number; restored: boolean };
       console.log(restored
-        ? `[dashboards] The one-time unbind (DAT-1711) recorded ${recorded} skipped org(s) but not which, and was restored since: none looked for`
-        : `[dashboards] The one-time unbind (DAT-1711) recorded ${recorded} skipped org(s) but not which: ${found} found again, by the connections they had stored when it ran`);
+        ? `[dashboards] The one-time unbind recorded ${recorded} skipped org(s) but not which, and was restored since: none looked for`
+        : `[dashboards] The one-time unbind recorded ${recorded} skipped org(s) but not which: ${found} found again, by the connections they had stored when it ran`);
     }
     for (const orgId of rolledBack) {
-      console.log(`[dashboards] Org ${orgId}: skipped by the unbind, ${dry ? 'would no longer be' : 'no longer'} revisited: a build before DAT-1752 restored the step (DAT-1752)`);
+      console.log(`[dashboards] Org ${orgId}: skipped by the unbind, ${dry ? 'would no longer be' : 'no longer'} revisited: an older build restored the step`);
     }
     for (const { orgId, foreign } of result.orgs) {
       console.log(`[dashboards] Org ${orgId}: ${verb} ${foreign} widget(s) on an id it has no connection for`);
@@ -346,11 +346,11 @@ export async function unbindForeignWidgetConnections(options: { dryRun?: boolean
     }
     if (result.revisitedOrgs) {
       console.log(
-        `[dashboards] Revisit of the orgs the one-time unbind skipped (DAT-1752)${dry ? ', dry run' : ''}: ${result.revisitedOrgs.length} org(s) read now, ${result.widgets} widget(s) in ${result.orgs.length} org(s), ${result.skippedOrgs.length} org(s) still skipped`,
+        `[dashboards] Revisit of the orgs the one-time unbind skipped${dry ? ', dry run' : ''}: ${result.revisitedOrgs.length} org(s) read now, ${result.widgets} widget(s) in ${result.orgs.length} org(s), ${result.skippedOrgs.length} org(s) still skipped`,
       );
     } else {
       console.log(
-        `[dashboards] One-time unbind of widgets off their org's connections (DAT-1711)${dry ? ', dry run' : ''}: ${result.widgets} widget(s) in ${result.orgs.length} org(s), ${result.skippedOrgs.length} org(s) skipped`,
+        `[dashboards] One-time unbind of widgets off their org's connections${dry ? ', dry run' : ''}: ${result.widgets} widget(s) in ${result.orgs.length} org(s), ${result.skippedOrgs.length} org(s) skipped`,
       );
     }
     if (result.status === 'unbound' && result.widgets > 0) {
@@ -437,7 +437,7 @@ async function unbindOrgWidgets(
 /**
  * Revokes, in `tx`, the certification of each of the org's dashboards whose
  * `widgets` the step just wrote, when it no longer holds what was certified
- * (revokeCertificationIfChanged, DAT-1914). The ids of those revoked.
+ * (revokeCertificationIfChanged). The ids of those revoked.
  */
 async function revokeChangedCertifications(tx: Tx, orgId: string, widgets: { dashboardId: string }[]): Promise<string[]> {
   // Imported on use: the admin databases route imports this module for unbindAwaitsOrg alone.
@@ -450,8 +450,8 @@ async function revokeChangedCertifications(tx: Tx, orgId: string, widgets: { das
 }
 
 /**
- * The start-time revisit (DAT-1752) of one org, run by a save of its config in
- * the save's transaction, under the save lock it holds (DAT-1815): before, a
+ * The start-time revisit of one org, run by a save of its config in
+ * the save's transaction, under the save lock it holds: before, a
  * listed org was revisited only at the next start, which an admin of a hosted
  * deployment can't trigger, so Settings → Databases kept telling them their
  * widgets weren't checked after they had fixed the connections. `stored` is
@@ -459,7 +459,7 @@ async function revokeChangedCertifications(tx: Tx, orgId: string, widgets: { das
  * connections read, its widgets are unbound as a start would, once, and the
  * org comes off the list with the row's revisit counts. Returns the widgets
  * unbound, null when the org wasn't revisited: not listed, still unreadable,
- * or a restore by a build before DAT-1752 rolled the step back since, whose
+ * or a restore by an older build rolled the step back since, whose
  * list the next start drops. Throws on failure, failing the save.
  */
 export async function revisitSkippedOrgOnSave(
@@ -467,7 +467,7 @@ export async function revisitSkippedOrgOnSave(
   orgId: string,
   stored: { orgYaml: string; schemaVersion: number },
 ): Promise<number | null> {
-  return runCrossOrg('data_steps is deployment-level, and a restore is seen in any org\'s records (DAT-1815)', async () => {
+  return runCrossOrg('data_steps is deployment-level, and a restore is seen in any org\'s records', async () => {
     const [ran] = await tx.select({ result: dataSteps.result }).from(dataSteps).where(eq(dataSteps.name, UNBIND_FOREIGN_CONNECTIONS_STEP));
     const record = (ran?.result ?? {}) as StepRecord;
     if (!Array.isArray(record.skippedOrgIds) || !record.skippedOrgIds.includes(orgId)) return null;
@@ -509,7 +509,7 @@ async function restoredSince(tx: Tx): Promise<boolean> {
 }
 
 /**
- * The orgs a run of the step before DAT-1752 skipped, which its data_steps row
+ * The orgs a run of the step by an older build skipped, which its data_steps row
  * only counts: those with a widget it would read whose latest version when it
  * ran (the row's completed_at) can't be read, and none of whose widgets it
  * unbound.
@@ -571,9 +571,9 @@ interface RecordRow extends Record<string, unknown> {
  * deleted since, or whose connection someone changed since, is left and counted
  * per org. Leaves the data_steps row, so a later start doesn't unbind them again.
  * A restore rolls the step back, so it also empties the row's list of orgs the
- * step skipped (`skippedOrgIds: []`, DAT-1752), in the same transaction: no
+ * step skipped (`skippedOrgIds: []`), in the same transaction: no
  * later start unbinds those orgs once their connections read. A row written
- * before DAT-1752 (a count, no ids) gets the empty list too, so they aren't
+ * before skipped ids were recorded (a count, no ids) gets the empty list too, so they aren't
  * looked for again. Records an audit event per org it changed.
  *
  * One transaction under the org config save lock, each write conditional on
@@ -581,9 +581,9 @@ interface RecordRow extends Record<string, unknown> {
  * nothing. Throws on failure: nothing is restored.
  */
 export async function restoreUnboundWidgetConnections(options: { dryRun?: boolean } = {}): Promise<RestoreUnboundResult> {
-  // The orgs dropped from the revisit list: their ids, or only their count from a row written before DAT-1752.
+  // The orgs dropped from the revisit list: their ids, or only their count from a row written before skipped ids were recorded.
   let dropped: string[] | number = [];
-  const result = await runCrossOrg('the undo of the one-time unbind of widgets off their org\'s connections spans every org (DAT-1711)', () =>
+  const result = await runCrossOrg('the undo of the one-time unbind of widgets off their org\'s connections spans every org', () =>
     db.transaction(async (tx): Promise<RestoreUnboundResult> => {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${SAVE_LOCK_KEY}))`);
       // org-scope: every org's records, each with its widget as it is now, if still in that org.
@@ -685,12 +685,12 @@ export async function restoreUnboundWidgetConnections(options: { dryRun?: boolea
   // Assigned in the transaction's callback, which TypeScript doesn't follow.
   const off = dropped as string[] | number;
   if (typeof off === 'number') {
-    if (off > 0) console.log(`[dashboards] The ${off} org(s) the unbind skipped ${dry ? 'would no longer be' : 'are no longer'} looked for again and revisited (DAT-1752)`);
+    if (off > 0) console.log(`[dashboards] The ${off} org(s) the unbind skipped ${dry ? 'would no longer be' : 'are no longer'} looked for again and revisited`);
   } else {
-    for (const orgId of off) console.log(`[dashboards] Org ${orgId}: skipped by the unbind, ${dry ? 'would no longer be' : 'no longer'} revisited (DAT-1752)`);
+    for (const orgId of off) console.log(`[dashboards] Org ${orgId}: skipped by the unbind, ${dry ? 'would no longer be' : 'no longer'} revisited`);
   }
   console.log(
-    `[dashboards] Undo of the one-time unbind of widgets off their org's connections (DAT-1711)${result.status === 'dry-run' ? ', dry run' : ''}: ${result.widgets} widget(s) in ${result.orgs.length} org(s)`,
+    `[dashboards] Undo of the one-time unbind of widgets off their org's connections${result.status === 'dry-run' ? ', dry run' : ''}: ${result.widgets} widget(s) in ${result.orgs.length} org(s)`,
   );
   return result;
 }

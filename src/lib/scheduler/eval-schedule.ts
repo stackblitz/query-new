@@ -10,7 +10,7 @@ import { startEvalRun } from '@/lib/evals/runner';
 import { getLatestOrgConfigVersion } from '@/lib/org-config/store';
 import { listUsers } from '@/lib/roles/manage';
 
-// Scheduled eval runs (DAT-1522): an org whose evals.yaml sets
+// Scheduled eval runs: an org whose evals.yaml sets
 // settings.schedule.nightly gets one 'scheduled' eval run a UTC day, from
 // settings.schedule.hourUtc on. The scheduler's hourly pass calls
 // runEvalSchedules; each org is handled in its own org scope.
@@ -78,7 +78,7 @@ export async function maybeStartScheduledEvalRun(orgId: string, now: Date): Prom
 /**
  * The hourly pass: notifies the regressions a restart left unsent, then starts
  * the scheduled eval run of every active org that has one due (a suspended or
- * deleted org is skipped, DAT-1439). One org failing doesn't hold up the
+ * deleted org is skipped). One org failing doesn't hold up the
  * others; the pass rejects afterwards, so the scheduler retries it.
  */
 export async function runEvalSchedules(now: Date = new Date()): Promise<Record<ScheduleOutcome, number>> {

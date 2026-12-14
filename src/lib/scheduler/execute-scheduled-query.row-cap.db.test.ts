@@ -5,7 +5,7 @@ import { sdkConnection, type WireAnswer } from '@/lib/warehouse/__fixtures__/sno
 
 /**
  * A scheduled query whose check or report returns more than SAVED_SQL_MAX_ROWS
- * rows on Snowflake (DAT-1642), end to end against a real, migrated Postgres:
+ * rows on Snowflake, end to end against a real, migrated Postgres:
  * one whose threshold reads every row fails, and the scheduler stores the failed
  * run and the owner's notification, emails it and pushes it to the bell's
  * stream; one with no such threshold completes on the first rows and says so.
@@ -42,7 +42,7 @@ vi.mock('@/lib/orgs/context', async (importOriginal) => ({
   resolveOrgId: async () => signedIn.orgId,
 }));
 
-describe.runIf(process.env.SCHEDULED_QUERY_CHECKS_DB_TESTS === '1')('a scheduled query over the row cap, end to end against Postgres (DAT-1642)', async () => {
+describe.runIf(process.env.SCHEDULED_QUERY_CHECKS_DB_TESTS === '1')('a scheduled query over the row cap, end to end against Postgres', async () => {
   const { db } = await import('@/lib/db');
   const { default: pg } = await import('pg');
   const { and, eq } = await import('drizzle-orm');
@@ -226,7 +226,7 @@ describe.runIf(process.env.SCHEDULED_QUERY_CHECKS_DB_TESTS === '1')('a scheduled
     expect(bell).toEqual([expect.objectContaining({ id: notif.id, body })]);
   });
 
-  // DAT-1934: `row_count gt 0` over the cap alerts on the rows it kept (100000), and the whole result had more: the
+  // `row_count gt 0` over the cap alerts on the rows it kept (100000), and the whole result had more: the
   // alert, its email and the run history say more than 100,000, not the kept count as exact.
   it('says a row_count over a result cut at the cap is more than 100,000 in the alert, its email and the run history', async () => {
     const fake = sdkConnection(() => many);

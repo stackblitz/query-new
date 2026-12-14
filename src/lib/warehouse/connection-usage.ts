@@ -4,12 +4,12 @@ import { runWithOrg } from '@/lib/db/org-context';
 import { warehouseQueryDailyUsage, warehouseQueryLog } from '@/lib/db/schema';
 import { RAN } from './warehouse-limits';
 
-// Queries per connection since a point in time (W.12 usage, DAT-1665), for
+// Queries per connection since a point in time (W.12 usage), for
 // Settings → Databases' list ("412 queries in 7 days"), a connection's Usage
-// tab, and the Usage and platform pages (DAT-1960). Query history
+// tab, and the Usage and platform pages. Query history
 // (warehouse_query_log) and what the retention purge moved out of it
 // (warehouse_query_daily_usage, per UTC day) are summed: each query is in
-// exactly one of the two. Refusals count in neither (RAN, DAT-1987): nothing ran,
+// exactly one of the two. Refusals count in neither (RAN): nothing ran,
 // and the purge leaves them out of the totals, so counting them in history
 // would make a count drop as they age out. Rows logged before connections were
 // recorded (a null or '' connection) count for no connection. Bytes are summed

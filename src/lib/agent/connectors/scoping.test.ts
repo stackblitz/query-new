@@ -10,7 +10,7 @@ import { withConnectionTools } from '../tools/connections';
 import { scopingTools } from '../tools/scoping';
 import type { ConnectorContext, ConnectorType } from './types';
 
-// Every Snowflake client's SHOWs run through its runQuery (DAT-1643), never snowflake/connection's executeQuery.
+// Every Snowflake client's SHOWs run through its runQuery, never snowflake/connection's executeQuery.
 vi.mock('@/lib/warehouse/adapters/snowflake/connection', () => ({
   executeQuery: vi.fn(),
   createConnection: vi.fn(),
@@ -19,7 +19,7 @@ vi.mock('@/lib/warehouse/adapters/snowflake/connection', () => ({
 // The connection loaders loadRunConnections calls: a fake client for another engine's connection, any Snowflake one connects.
 vi.mock('@/lib/warehouse/saved-sql', async (importOriginal) => ({ ...(await importOriginal<object>()), connectOtherEngine: vi.fn() }));
 vi.mock('@/lib/warehouse/adapters/snowflake/resolve', async (importOriginal) => ({ ...(await importOriginal<object>()), resolveWarehouse: vi.fn(async () => ({})) }));
-// The query history's writes and the org's warehouse limits (DAT-1790): the real withQueryLog in between.
+// The query history's writes and the org's warehouse limits: the real withQueryLog in between.
 const inserted = vi.hoisted(() => [] as Record<string, unknown>[]);
 vi.mock('@/lib/db', () => ({
   getPool: () => ({ waitingCount: 0, totalCount: 1, idleCount: 1, options: { max: 10 } }),
@@ -34,7 +34,7 @@ vi.mock('@/lib/warehouse/table-access', async (importOriginal) => ({ ...(await i
 vi.mock('@/lib/warehouse/warehouse-limits', () => ({ admitWarehouseQuery: vi.fn(async () => {}), noteWarehouseQueryDuration: () => {} }));
 const scope = vi.hoisted(() => ({ source: 'org-config' as 'org-config' | 'env', own: {} as Record<string, { database: string; schemas: string[] }> }));
 vi.mock('@/lib/org-config/catalog', () => ({
-  // Another connection's: its own answerCatalog (DAT-1952), none unless a test sets one.
+  // Another connection's: its own answerCatalog, none unless a test sets one.
   getCatalogScope: async (_orgId: string, connectionId?: string) =>
     connectionId === undefined
       ? { source: scope.source, database: 'REPORTING', schemas: ['marts'] }
@@ -118,7 +118,7 @@ describe('check_data_availability, as the scoping connector runs it', () => {
   });
 });
 
-describe('check_data_availability on a default connection of another engine (DAT-1690)', () => {
+describe('check_data_availability on a default connection of another engine', () => {
   const postgres = { id: 'app_db', label: 'App database', type: 'postgres' as const, dialect: 'postgres' as const, default: true, scope: ['marts'] };
   function postgresRun(client: Partial<WarehouseClient> = {}) {
     const fake: WarehouseClient = {
@@ -166,7 +166,7 @@ describe('check_data_availability on a default connection of another engine (DAT
     expect(result).toEqual({ type: 'error', error: 'Connection "app_db" (App database) is unavailable: it could not connect. An org admin can fix it in Settings → Databases.' });
   });
 
-  // DAT-1789: a failed listing is worded on the default's own engine's rule. Snowflake's rule would read every
+  // A failed listing is worded on the default's own engine's rule. Snowflake's rule would read every
   // Postgres error as not the SQL's, so the permission error below would turn generic.
   it("words a failed listing on the Postgres default's rule: its own SQL error readable but redacted, a login or network failure generic", async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -186,7 +186,7 @@ describe('check_data_availability on a default connection of another engine (DAT
     logged.mockRestore();
   });
 
-  // DAT-1790: the MAX() reads the customer's table, so it is in the org's query history; the lookups are metadata.
+  // The MAX() reads the customer's table, so it is in the org's query history; the lookups are metadata.
   it("records each freshness query in the org's query history, as the run's on the default connection, and no lookup", async () => {
     const { context } = postgresRun();
     await scopingConnector.execute('check_data_availability', { question: 'q', candidate_tables: ['orders'] }, { ...context, userId: 'user-1', runId: 'run-1' });
@@ -196,7 +196,7 @@ describe('check_data_availability on a default connection of another engine (DAT
     ]);
   });
 
-  // DAT-1944: under the engine's own code, as its adapter reads it. Snowflake's rule recorded this one as 'code 42P01'.
+  // Under the engine's own code, as its adapter reads it. Snowflake's rule recorded this one as 'code 42P01'.
   it("records a failed freshness query under the Postgres default's own error code", async () => {
     // As the adapter's wrapQueryError throws it: our message, the driver's error as the cause.
     const failure = new Error('Query execution failed: relation "marts.orders" does not exist', { cause: Object.assign(new Error('relation "marts.orders" does not exist'), { code: '42P01' }) });
@@ -207,7 +207,7 @@ describe('check_data_availability on a default connection of another engine (DAT
     ]);
   });
 
-  // DAT-2132: the MAX() reads the table, so the org's tableAccess rules apply to it as to run_sql.
+  // The MAX() reads the table, so the org's tableAccess rules apply to it as to run_sql.
   it("checks them against the user's table access: refused, the query doesn't run and its freshness says why", async () => {
     const { TableAccessRefusedError } = await import('@/lib/warehouse/table-access');
     assertTableAccess.mockRejectedValueOnce(new TableAccessRefusedError('the member role may not read app.marts.orders on connection "app_db" (tableAccess denies *.marts.orders)'));
@@ -241,7 +241,7 @@ describe('check_data_availability on a default connection of another engine (DAT
     expect(connectOther).not.toHaveBeenCalled();
   });
 
-  it("refuses another connection that names nothing it answers from, connecting to nothing (DAT-1791)", async () => {
+  it("refuses another connection that names nothing it answers from, connecting to nothing", async () => {
     const snowflake = { ...postgres, id: 'finance', type: 'snowflake' as const, dialect: 'snowflake' as const };
     const connectOther = vi.fn();
     const connections = new RunConnections([snowflake, { ...postgres, default: false, scope: [] }], { defaultSnowflake: null, connectSnowflake: async () => null, connectOther });
@@ -250,7 +250,7 @@ describe('check_data_availability on a default connection of another engine (DAT
     expect(connectOther).not.toHaveBeenCalled();
   });
 
-  it('checks another connection on its own answerCatalog when it has one, whatever its settings name (DAT-1952)', async () => {
+  it('checks another connection on its own answerCatalog when it has one, whatever its settings name', async () => {
     scope.own.app_db = { database: 'app', schemas: ['marts'] };
     const snowflake = { ...postgres, id: 'finance', type: 'snowflake' as const, dialect: 'snowflake' as const };
     const connectOther = vi.fn(async () => postgresRun().fake);
@@ -269,7 +269,7 @@ describe('check_data_availability on a default connection of another engine (DAT
   });
 });
 
-// A conversation limited to the connections picked in the composer (DAT-1667): the lookups run on the org's
+// A conversation limited to the connections picked in the composer: the lookups run on the org's
 // default connection, of whatever engine, on its own path (SHOW on Snowflake, the adapter on another), and
 // only when that one was picked. Never one engine's lookups against the answer surface of another's.
 describe('check_data_availability in a conversation limited to picked connections', () => {
@@ -307,7 +307,7 @@ describe('check_data_availability in a conversation limited to picked connection
 `;
   const snowflakeDefault = `connections:\n${finance(true)}${appDb(false)}${publicData}`;
   const postgresDefault = `connections:\n${finance(false)}${appDb(true)}${publicData}`;
-  // In the words a call naming the org's default gets (DAT-1796), so the user learns to add it in Sources.
+  // In the words a call naming the org's default gets, so the user learns to add it in Sources.
   const refusal = (picked: string[], orgDefault: string) => ({
     type: 'error',
     error: `check_data_availability looks tables up on the org's default connection only. ${
@@ -377,7 +377,7 @@ describe('check_data_availability in a conversation limited to picked connection
     expect(connectOtherEngine).not.toHaveBeenCalled();
   });
 
-  // DAT-1984: a first pick with its own catalog stands in for the unpicked default, checked on that catalog on its own engine's path.
+  // A first pick with its own catalog stands in for the unpicked default, checked on that catalog on its own engine's path.
   it("checks the first pick on its own catalog when the org's default isn't picked, never on the default's", async () => {
     const answerCatalog = (database: string, schema: string) => `    answerCatalog:\n      answerSurface: { database: ${database}, schemas: [${schema}] }\n`;
     scope.own.app_db = { database: 'app', schemas: ['marts'] };
@@ -400,7 +400,7 @@ describe('check_data_availability in a conversation limited to picked connection
     expect(connectOtherEngine).not.toHaveBeenCalled();
   });
 
-  // DAT-1984: the tool the model sees offers the second pick, whose catalog the prompt lists under it, and a call naming it checks it.
+  // The tool the model sees offers the second pick, whose catalog the prompt lists under it, and a call naming it checks it.
   it('offers the other pick as connection when the first stands in for the default, and checks the one a call names', async () => {
     const answerCatalog = (database: string, schema: string) => `    answerCatalog:\n      answerSurface: { database: ${database}, schemas: [${schema}] }\n`;
     scope.own.app_db = { database: 'app', schemas: ['marts'] };
@@ -419,9 +419,9 @@ describe('check_data_availability in a conversation limited to picked connection
     }
   });
 
-  // DAT-1791: `connection` names another of the run's connections, checked across what it answers from (its own
+  // `connection` names another of the run's connections, checked across what it answers from (its own
   // configured schemas, datasets or databases), on its own engine's path; one that isn't the run's is refused.
-  describe('naming another connection (DAT-1791)', () => {
+  describe('naming another connection', () => {
     const named = (connection: string, context: ConnectorContext, input: Record<string, unknown> = { candidate_tables: ['orders'] }) =>
       scopingConnector.execute('check_data_availability', { question: 'orders this week', ...input, connection }, context);
     const unpicked = (picked: string[], id: string) => ({
@@ -450,13 +450,13 @@ describe('check_data_availability in a conversation limited to picked connection
       const { context } = run(postgresDefault, undefined, 'none');
       expect(await named('finance', { ...context, signal: stop.signal }, { concepts: ['annual recurring revenue'] })).toMatchObject({ type: 'data', data: { verdict: 'available', matched: [{ table: 'CUBE_ACCOUNTS_DAILY', matched_via: 'ARR' }] } });
       expect(showQuery.mock.calls.map((c) => c[0])).toEqual(['SHOW OBJECTS IN SCHEMA REPORTING.MARTS', 'SHOW SEMANTIC VIEWS IN SCHEMA REPORTING.MARTS', 'SHOW COLUMNS IN SCHEMA REPORTING.MARTS']);
-      // Each SHOW: up to Snowflake's own 10,000 rows, the metadata deadline, and the run's signal (DAT-1676).
+      // Each SHOW: up to Snowflake's own 10,000 rows, the metadata deadline, and the run's signal.
       for (const [, options] of showQuery.mock.calls) expect(options).toEqual({ maxRows: 10_000, timeoutMs: 60_000, signal: stop.signal });
       expect(executeQuery).not.toHaveBeenCalled();
       expect(connectOtherEngine).not.toHaveBeenCalled();
     });
 
-    it("checks another Snowflake connection's own answerCatalog, not its settings' database.schema (DAT-1952)", async () => {
+    it("checks another Snowflake connection's own answerCatalog, not its settings' database.schema", async () => {
       showQuery.mockClear();
       scope.own.finance = { database: 'ANALYTICS', schemas: ['CORE', 'FINANCE'] };
       const { context } = run(postgresDefault, undefined, 'none');
@@ -471,7 +471,7 @@ describe('check_data_availability in a conversation limited to picked connection
       ]);
     });
 
-    // DAT-1986: the log says where to fix a name SHOW can't take, the connection's settings when it has no answerCatalog.
+    // The log says where to fix a name SHOW can't take, the connection's settings when it has no answerCatalog.
     it("sends no SHOW for another Snowflake connection's name that isn't a Snowflake name, and logs where it is set", async () => {
       const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const logged = vi.spyOn(console, 'error').mockImplementation(() => {});

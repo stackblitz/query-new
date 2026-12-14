@@ -79,7 +79,7 @@ way.
 ### Results in the app's database (`EVAL_RESULTS_TO_DB`)
 
 With `EVAL_RESULTS_TO_DB=1` the run also records its summary and every case's
-result in the app's `eval_runs` / `eval_case_results` tables (DAT-1522), as a
+result in the app's `eval_runs` / `eval_case_results` tables, as a
 completed eval run of the deployment's org with `trigger: harness` and the
 pack's name in `pack` (e.g. `acme`). The Evals page lists it, read-only,
 next to the org's own `evals.yaml` runs. A transport failure or a failed agent

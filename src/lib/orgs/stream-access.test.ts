@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * streamAccessHolds (DAT-1492): what a fresh request would get, asked again
+ * streamAccessHolds: what a fresh request would get, asked again
  * while a stream lives. resolveOrgId, the access cache, membership and the
  * sign-in settings are mocked; each case takes away one thing a fresh request
  * checks. Single-tenant (MULTI_TENANT unset) unless a case says otherwise.
@@ -54,7 +54,7 @@ const support = {
 
 // profile ids by email, as the access cache would answer
 let accounts: Record<string, { profileId: string; disabled: boolean } | null>;
-// roles in ORG by email; anyone else with an account is a member (DAT-1927)
+// roles in ORG by email; anyone else with an account is a member
 let roles: Record<string, 'owner' | 'admin' | 'member'>;
 
 beforeEach(() => {
@@ -125,7 +125,7 @@ describe('streamAccessHolds', () => {
     await expect(streamAccessHolds(member, ORG, NOW)).rejects.toThrow('db down');
   });
 
-  describe('signing out (DAT-1837)', () => {
+  describe('signing out', () => {
     it('ends once the session it signed in with signs out in another tab', async () => {
       const signedIn = { ...member, authSessionId: 'sid-1' };
       expect(await streamAccessHolds(signedIn, ORG, NOW)).toBe(true);
@@ -143,7 +143,7 @@ describe('streamAccessHolds', () => {
     });
 
     // getAuthenticatedUser only builds one from a session with a sid
-    // (signedInSession); one without could never be signed out (DAT-1902).
+    // (signedInSession); one without could never be signed out.
     it.each([
       ['a member', member],
       ['an impersonating admin', impersonating],
@@ -173,7 +173,7 @@ describe('streamAccessHolds', () => {
       expect(await streamAccessHolds(member, ORG, NOW)).toBe(true);
     });
 
-    it("checks the signed-in admin's email when impersonating, and the target's too (DAT-1840)", async () => {
+    it("checks the signed-in admin's email when impersonating, and the target's too", async () => {
       signInPolicy({ allowedEmails: ['admin@acme.com', 'bob@acme.com'] });
       expect(await streamAccessHolds(impersonating, ORG, NOW)).toBe(true);
       signInPolicy({ allowedEmails: ['bob@acme.com'] });
@@ -183,7 +183,7 @@ describe('streamAccessHolds', () => {
       expect(await streamAccessHolds(impersonating, ORG, NOW)).toBe(false);
     });
 
-    it("ends an impersonation once the target's domain is dropped, the admin's kept (DAT-1840)", async () => {
+    it("ends an impersonation once the target's domain is dropped, the admin's kept", async () => {
       signInPolicy({ allowedEmailDomains: ['example.com'], allowedEmails: ['admin@acme.com'] });
       expect(await streamAccessHolds(impersonating, ORG, NOW)).toBe(false);
       expect(impersonationStopped).not.toHaveBeenCalled();
@@ -227,7 +227,7 @@ describe('streamAccessHolds', () => {
       expect(impersonationStopped).toHaveBeenCalledWith(impersonating.impersonationToken);
       // The admin's account, not the target's: the session is theirs.
       expect(getAccount).toHaveBeenCalledWith('Admin@acme.com');
-      // Both roles in the stream's org (DAT-1927).
+      // Both roles in the stream's org.
       expect(getOrgAccess).toHaveBeenCalledWith('Admin@acme.com', ORG);
       expect(getOrgAccess).toHaveBeenCalledWith('Bob@acme.com', ORG);
       // Last, so the request's org scope ends on the stream's org.
@@ -238,15 +238,15 @@ describe('streamAccessHolds', () => {
       ['the token expired', () => (impersonating.impersonationToken.exp = NOW / 1000)],
       ['the admin is no longer an admin of the org', () => vi.mocked(isAdmin).mockResolvedValue(false)],
       ['its target left the org', () => vi.mocked(isOrgMemberEmail).mockResolvedValue(false)],
-      // Single-tenant the target is always a member; removal disables them (DAT-1809).
+      // Single-tenant the target is always a member; removal disables them.
       ['its target was disabled (removed, single-tenant)', () => (accounts['bob@acme.com'] = { profileId: 'p-bob', disabled: true })],
-      // As getAuthenticatedUser refuses one with no account (DAT-1822).
+      // As getAuthenticatedUser refuses one with no account.
       ['its target no longer has an account (deleted)', () => (accounts['bob@acme.com'] = null)],
       ['the admin switched to another org', () => vi.mocked(resolveOrgId).mockImplementation(async (u) => (u.id === 'p-admin' ? 'org-other' : ORG))],
       ["the admin's account was disabled", () => (accounts['admin@acme.com'] = { profileId: 'p-admin', disabled: true })],
-      // Exit, or a switch to another target, in another tab (DAT-1799).
+      // Exit, or a switch to another target, in another tab.
       ['it was stopped (its stop row names its start)', () => vi.mocked(impersonationStopped).mockResolvedValue(true)],
-      // Never a role above the admin's own (DAT-1927).
+      // Never a role above the admin's own.
       ['its target was promoted above the admin', () => (roles['bob@acme.com'] = 'owner')],
     ])('ends once %s', async (_case, revoke) => {
       const exp = impersonating.impersonationToken.exp;
@@ -258,7 +258,7 @@ describe('streamAccessHolds', () => {
       }
     });
 
-    it('holds for an owner impersonating an owner, and ends once that owner is demoted to admin (DAT-1927)', async () => {
+    it('holds for an owner impersonating an owner, and ends once that owner is demoted to admin', async () => {
       roles['admin@acme.com'] = 'owner';
       roles['bob@acme.com'] = 'owner';
       expect(await streamAccessHolds(impersonating, ORG, NOW)).toBe(true);
@@ -278,7 +278,7 @@ describe('streamAccessHolds', () => {
     });
   });
 
-  describe('a support session (DAT-1433)', () => {
+  describe('a support session', () => {
     it('is left to resolveOrgId, which re-verifies the session', async () => {
       expect(await streamAccessHolds(support, ORG, NOW)).toBe(true);
       expect(resolveOrgId).toHaveBeenCalledTimes(1);

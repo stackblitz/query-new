@@ -35,7 +35,7 @@ interface AuthFormProps {
    */
   firstRun?: { awaitingOwner: boolean };
   /**
-   * Set while anyone may create an account (isSignUpOpen, DAT-1371): no domain
+   * Set while anyone may create an account (isSignUpOpen): no domain
    * check here, and a link to the other mode. 'sign-up' is /signup's form.
    */
   signUp?: { mode: 'sign-in' | 'sign-up' };

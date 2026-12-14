@@ -70,7 +70,7 @@ describe('runAndGradeRepeated with a KPI check', () => {
   // A KPI-only case: a run whose reference query failed has no grades and the KPI under kpisSkipped.
   const ungraded = () => ({ ...run(0, []), passed: false, kpisSkipped: [{ name: 'Orders', reason: 'reference query failed' }] });
 
-  it('errors the aggregate only when every run had every KPI error (DAT-1726)', async () => {
+  it('errors the aggregate only when every run had every KPI error', async () => {
     const allErrored = (): CaseResult => ({ ...run(0, []), passed: false, kpisSkipped: [{ name: 'Orders', reason: 'Query timed out', errored: true }], allKpisErrored: true });
     vi.mocked(gradeCase).mockResolvedValue(allErrored());
     const every = (await runAndGradeRepeated(evalCase, 2, ctx)).aggregate;

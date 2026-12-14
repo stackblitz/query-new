@@ -1,4 +1,4 @@
-// A connection's status line in Settings → Databases (W.10, DAT-1560), from
+// A connection's status line in Settings → Databases (W.10), from
 // its connection_state row as GET /api/admin/databases sends it (dates as ISO
 // strings): text plus a kind the list draws an icon for, never colour alone.
 
@@ -6,7 +6,7 @@ import { connectionFailureReason } from '@/lib/warehouse/failure-reason';
 
 export interface ConnectionStateJson {
   lastTest: { at: string; ok: boolean; latencyMs: number | null; error: string | null } | null;
-  /** tableCount: how many tables the last refresh listed (DAT-1665); null when it didn't count them. */
+  /** tableCount: how many tables the last refresh listed; null when it didn't count them. */
   lastSchemaRefresh?: { at: string; ok: boolean; error: string | null; tableCount?: number | null } | null;
   health: { failingSince: string | null; lastQueryError: string | null };
 }
@@ -27,7 +27,7 @@ const time = (iso: string) => {
 };
 
 /**
- * A failing connection's line in the list's banner (W.12, DAT-1562), as the
+ * A failing connection's line in the list's banner (W.12), as the
  * admins' notification words it: "Marketing (BigQuery) failing since 09:12:
  * credentials rejected (SQLSTATE 28P01)", in the viewer's time.
  */

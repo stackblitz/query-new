@@ -1,6 +1,6 @@
 import { CONNECTION_SPECS, CONNECTION_TYPES, type ConnectionType } from './settings/index.ts';
 
-// Settings → Databases' engine search (W.10, DAT-1665): a hosted product or a
+// Settings → Databases' engine search (W.10): a hosted product or a
 // fork is found under the engine it speaks, so an admin with a Supabase or
 // PlanetScale database finds the engine to pick. Driver-free: the browser loads it.
 

@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { DECK_TITLE_MAX } from '@/lib/deck/validation';
 
 /**
- * PATCH /api/sessions (rename, DAT-1858): the body must be a JSON object and a
+ * PATCH /api/sessions (rename): the body must be a JSON object and a
  * given title a non-empty string of at most DECK_TITLE_MAX characters, as for
  * deck titles. Unparseable JSON threw as a 500, and any title (blank,
  * non-string, unbounded) was written as sent.

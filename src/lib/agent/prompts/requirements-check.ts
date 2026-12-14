@@ -31,7 +31,7 @@ export function requirementsCheckSection(cfg: PromptConfig, connectors: EnabledC
    - Small follow-up edits to something already built and confirmed ("make it a line chart", "rename the title", "add a filter for plan") need no confirmation — just do them.
    - If the request is too vague to propose a plan at all ("build me something"), use kind \`clarify\` first.`;
 
-  // The default's tables, unless a limited chat left it out (DAT-1812).
+  // The default's tables, unless a limited chat left it out.
   const siblings = orgDefaultInView(cfg) ? (cfg?.semantic.siblingTables ?? []) : [];
   return `## Requirements check — before you do any work
 

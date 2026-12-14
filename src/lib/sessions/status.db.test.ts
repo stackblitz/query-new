@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server';
 
 /**
  * getSessionStatuses' SQL and POST /api/sessions/[id]/viewed against a real,
- * migrated Postgres (DAT-1417): each status, the precedence between them,
+ * migrated Postgres: each status, the precedence between them,
  * "viewed" per user on a shared session, and org scoping. The unit suite has
  * no database, so this runs only with SESSION_STATUS_DB_TESTS=1 and DATABASE_URL.
  */
@@ -119,7 +119,7 @@ describe.runIf(process.env.SESSION_STATUS_DB_TESTS === '1')('session status agai
   });
 
   it('turns a crashed run red once cleanup fails it', async () => {
-    // Its own org, for the sweep to be limited to: the deployment org's runs are every suite's (DAT-1528).
+    // Its own org, for the sweep to be limited to: the deployment org's runs are every suite's.
     const [o] = await db.insert(organizations).values({ slug: `st-${crypto.randomUUID().slice(0, 8)}`, name: 'crashed' }).returning({ id: organizations.id });
     created.orgs.push(o.id);
     const u = await user();

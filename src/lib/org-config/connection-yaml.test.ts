@@ -116,7 +116,7 @@ describe('connection-yaml', () => {
     expect(parse(noDescription).connections.app_db.description).toBeUndefined();
   });
 
-  it('writes healthCheck: false only, and an edit that turns it back on removes the key (DAT-1751)', () => {
+  it('writes healthCheck: false only, and an edit that turns it back on removes the key', () => {
     const added = addConnectionToOrgYaml(TWO, 'other_db', { ...APP_DB, healthCheck: false }, false);
     expect(parse(added).connections.other_db.healthCheck).toBe(false);
     expect(validates(added).org.connections?.other_db.healthCheck).toBe(false);
@@ -129,7 +129,7 @@ describe('connection-yaml', () => {
     expect('healthCheck' in parse(updateConnectionInOrgYaml(off, 'app_db', APP_DB, POSTGRES_KEYS)).connections.app_db).toBe(false);
   });
 
-  it('keeps a controlPlane set in org.yaml through a Settings → Databases edit, which does not own it (DAT-1758)', () => {
+  it('keeps a controlPlane set in org.yaml through a Settings → Databases edit, which does not own it', () => {
     const withControlPlane = TWO.replace(
       '    host: db.example.com # the replica\n',
       '    host: db.example.com # the replica\n    controlPlane: { provider: neon, apiKeyRef: secret:NEON_API_KEY, projectId: shiny-wind-028834, endpointId: ep-little-smoke-851426 }\n',
@@ -145,7 +145,7 @@ describe('connection-yaml', () => {
     expect(() => updateConnectionInOrgYaml(TWO, 'finance', APP_DB, POSTGRES_KEYS)).toThrow(/snowflake connection, not postgres/);
   });
 
-  it("sets a description right after the label, comments kept, or replaces one in place (DAT-1665)", () => {
+  it("sets a description right after the label, comments kept, or replaces one in place", () => {
     const bare = TWO.replace('    description: Revenue marts.\n', '');
     const out = setConnectionDescriptionInOrgYaml(bare, 'finance', 'Revenue marts, again.');
     expect(out).toContain('    label: Finance # shown in Settings\n    description: Revenue marts, again.\n    default: true');
@@ -161,7 +161,7 @@ describe('connection-yaml', () => {
     expect(validates(out).org.connections?.app_db.default).toBe(true);
   });
 
-  describe('make default swaps the catalogs (DAT-1952)', () => {
+  describe('make default swaps the catalogs', () => {
     const CATALOG = `
 # the default's catalog
 catalog:

@@ -240,7 +240,7 @@ describe('nextToken', () => {
     expect(nextToken({ email: 'alice@example.com', authVersion: 1 }, undefined, SB)).toBeNull();
   });
 
-  it('rejects a version 2 token, sid or not: it may be a copy no sign-out names (DAT-1870)', () => {
+  it('rejects a version 2 token, sid or not: it may be a copy no sign-out names', () => {
     expect(nextToken({ email: 'alice@example.com', authVersion: 2 }, undefined, SB)).toBeNull();
     expect(nextToken({ email: 'alice@example.com', authVersion: 2, sid: 'sid-1' }, undefined, SB)).toBeNull();
   });

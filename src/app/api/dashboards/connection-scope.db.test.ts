@@ -24,7 +24,7 @@ vi.mock('@/lib/warehouse/connections', async (importOriginal) => {
 
 /**
  * Every path that writes a widget's connection from a client, a manifest, the
- * model or a stored copy (DAT-1658), through the real routes and tools against
+ * model or a stored copy, through the real routes and tools against
  * a real, migrated Postgres and config store: org B's connection id, or a
  * connection org A has disabled, is never stored bound on org A's widget. An
  * import, duplicate or restore leaves it unbound with a warning per widget;
@@ -81,8 +81,8 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('widget connecti
       .map((w) => [w.title, [w.connectionId, w.dataSource]]));
   /**
    * Fail every dashboard_widgets insert, as a dropped connection would, until restored. A
-   * widget id another dashboard holds no longer gets that far: the restore refuses it first
-   * (DAT-1832). insert() lives on PgDatabase.prototype, shared by the transaction handle.
+   * widget id another dashboard holds no longer gets that far: the restore refuses it first.
+   * insert() lives on PgDatabase.prototype, shared by the transaction handle.
    */
   function failWidgetInserts() {
     let proto: { insert: (table: unknown) => unknown } = Object.getPrototypeOf(db);
@@ -112,7 +112,7 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('widget connecti
 
   afterAll(async () => {
     if (orgs.length) {
-      // add_dashboard_widget's test run is in the org's history (DAT-1788).
+      // add_dashboard_widget's test run is in the org's history.
       await db.delete(warehouseQueryLog).where(inArray(warehouseQueryLog.orgId, orgs));
       await db.delete(dashboards).where(inArray(dashboards.orgId, orgs));
       await db.delete(sessions).where(inArray(sessions.orgId, orgs));
@@ -149,7 +149,7 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('widget connecti
     const json = (await res.json()) as { id: string; warnings: { widget: string; kind: string; detail: string }[] };
     expect(await stored(json.id)).toEqual(SCOPED);
     expect(unbound(json.warnings)).toEqual(['Foreign', 'Disabled']);
-    // DAT-1761: duplicating again makes another copy, so the hint says to drop this one.
+    // Duplicating again makes another copy, so the hint says to drop this one.
     for (const w of json.warnings) expect(w.detail).toContain('delete this copy and duplicate the dashboard again');
   });
 
@@ -226,7 +226,7 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('widget connecti
     expect(await versionCount()).toBe(versionsBefore);
   });
 
-  // DAT-1808: the restore's delete, insert and dashboard update run in one transaction.
+  // The restore's delete, insert and dashboard update run in one transaction.
   it('a restore whose widget insert fails leaves the live widgets and the active version as they were', async () => {
     const id = await foreignDashboard();
     const target = (await createDashboardVersion({ dashboardId: id, orgId: orgA, authorKind: 'baseline', authorUserId: userId, changeSummary: 'baseline' }))!;
@@ -253,7 +253,7 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('widget connecti
     expect(row.activeVersionId).toBe(active);
   });
 
-  // DAT-1842: a retry finds the hand edit already saved, and the capture at the version cap never prunes the target.
+  // A retry finds the hand edit already saved, and the capture at the version cap never prunes the target.
   it('two failed restores in a row at the version cap leave one safety version and the target intact', async () => {
     const id = await foreignDashboard();
     await createDashboardVersion({ dashboardId: id, orgId: orgA, authorKind: 'baseline', authorUserId: userId, changeSummary: 'baseline' });
@@ -266,7 +266,7 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('widget connecti
     // A hand edit since the active version, which each restore captures first.
     await db.update(dashboardWidgets).set({ title: 'Foreign (edited)' }).where(and(eq(dashboardWidgets.dashboardId, id), eq(dashboardWidgets.title, 'Foreign')));
 
-    // As in the DAT-1808 test, the restore's widget insert fails, after the capture.
+    // As in the one-transaction restore test above, the restore's widget insert fails, after the capture.
     const spy = failWidgetInserts();
     try {
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -286,7 +286,7 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('widget connecti
     expect(versions.map((v) => v.id)).toContain(target);
   });
 
-  // DAT-1832: a widget id another dashboard holds made the restore fail on dashboard_widgets_pkey on every try.
+  // A widget id another dashboard holds made the restore fail on dashboard_widgets_pkey on every try.
   it('restoring a version whose widget id another dashboard holds answers 409 naming the widget, writing nothing', async () => {
     const id = await foreignDashboard();
     await createDashboardVersion({ dashboardId: id, orgId: orgA, authorKind: 'baseline', authorUserId: userId, changeSummary: 'baseline' });
@@ -323,7 +323,7 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('widget connecti
     expect(held.dashboardId).toBe(other.id);
   });
 
-  // DAT-1701: a save that moves the default pins live rows with no connection, not snapshots.
+  // A save that moves the default pins live rows with no connection, not snapshots.
   describe('restoring a SQL widget whose snapshot stores no connection', () => {
     type Restored = { warnings: { widget: string; kind: string; detail: string }[]; active_version_id: string; safety_version_id: string | null };
     /**
@@ -354,7 +354,7 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('widget connecti
           scope.orgId = orgA;
         }
       };
-      // No live SQL on a connection a later save drops or retypes, or the save would be refused (DAT-1687).
+      // No live SQL on a connection a later save drops or retypes, or the save would be refused.
       const dropLive = () => db.delete(dashboardWidgets).where(eq(dashboardWidgets.dashboardId, dash.id));
       return { orgId, dashboardId: dash.id, versionId, moveDefault, restore, dropLive };
     }
@@ -372,7 +372,7 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('widget connecti
       expect((await restore()).safety_version_id).toBeNull();
     });
 
-    // DAT-1681: the pin binds the live row where it ran, which is no move for its certification.
+    // The pin binds the live row where it ran, which is no move for its certification.
     it('keeps a certification of it once a save that moves the default pins the live row where it ran', async () => {
       const { orgId, dashboardId, versionId, moveDefault } = await unsetVersion(finance(true));
       const certifiedContentHash = await computeCertificationContentHash(dashboardId, orgId);
@@ -423,7 +423,7 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('widget connecti
       expect(warnings[0].detail).toContain('which is now postgres');
     });
 
-    // Until DAT-1668 unset SQL was Snowflake SQL: main refused it on another engine's default, and the
+    // Unset SQL used to be Snowflake SQL: main refused it on another engine's default, and the
     // one-time pin sets it to the newest Snowflake default, not to the default of then.
     it('taken on a Postgres default before the one-time pin: on the Snowflake default before it', async () => {
       const { dashboardId, moveDefault, restore, dropLive } = await unsetVersion(finance(true), finance(false));
@@ -505,7 +505,7 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('widget connecti
   it("the agent's add and update widget tools never store a connection the model names", async () => {
     const [session] = await db.insert(sessions).values({ userId, orgId: orgA, title: 'scope' }).returning();
     const [dash] = await db.insert(dashboards).values({ userId, orgId: orgA, sessionId: session.id, title: 'Scope' }).returning();
-    // The run's client, which add_dashboard_widget test-runs the widget's SQL on (DAT-1788).
+    // The run's client, which add_dashboard_widget test-runs the widget's SQL on.
     const snowflakeConnection = { runQuery: async () => ({ columns: ['N'], rows: [{ N: 1 }], truncated: false, usage: { durationMs: 1 } }) };
     const ctx = { dashboardId: dash.id, orgId: orgA, userId, snowflakeConnection } as unknown as Parameters<typeof dashboardConnector.execute>[2];
     const named = { kind: 'snowflake', query: 'SELECT 1', connectionId: 'b_only' };

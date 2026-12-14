@@ -4,7 +4,7 @@ import { repoPatchForm } from './override-schema';
 import { overrideState, patchToCode, type OverrideState } from './override-state';
 import type { EvalOverrideListItem, EvalOverrideRow } from './override-store';
 
-// The deployment's repo eval cases on the Evals page (DAT-1537): the pack the
+// The deployment's repo eval cases on the Evals page: the pack the
 // deployment declares (ORG_CONFIG_PACK) is its own org's, so only that org
 // sees them, from the pack's committed catalog, with the org's overrides.
 

@@ -1,6 +1,6 @@
 /**
  * Where /login may send a user after sign-in, from its `?returnTo=`: only
- * the MCP server's OAuth consent page (src/app/oauth/authorize, DAT-2160),
+ * the MCP server's OAuth consent page (src/app/oauth/authorize),
  * whose client's flow is lost if sign-in lands on '/'. Anything else is null,
  * so the parameter can't become an open redirect, not even within the app.
  */

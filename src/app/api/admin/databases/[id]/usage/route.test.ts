@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SINGLE_ORG_ID } from '@/lib/db/schema';
 import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 
-/** A connection's Usage tab (DAT-1665): its queries over 7 and 30 days, in the admin's own org. */
+/** A connection's Usage tab: its queries over 7 and 30 days, in the admin's own org. */
 
 const acting = vi.hoisted(() => ({ orgId: '' }));
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: vi.fn(async () => acting.orgId) }));

@@ -6,7 +6,7 @@ function config(file: string) {
   return parse(readFileSync(file, 'utf8'));
 }
 
-describe('security automation (DAT-2067)', () => {
+describe('security automation', () => {
   it('checks production advisories on PRs and main with read-only, pinned inputs', () => {
     const workflow = config('.github/workflows/security.yml');
     expect(workflow.on).toEqual({ pull_request: null, push: { branches: ['main'] } });

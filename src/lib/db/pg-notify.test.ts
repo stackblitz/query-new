@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
  * The guard that keeps unit tests off the LISTEN connection: under vitest a
  * subscribe throws before any client is created, unless the eval harness opted
  * in. pg is mocked, so the opted-in case opens nothing either. Then the
- * connection's lifecycle (DAT-1441): retried with backoff while anyone is
+ * connection's lifecycle: retried with backoff while anyone is
  * subscribed, one client at a time, every channel LISTENed again on reconnect.
  */
 
@@ -175,7 +175,7 @@ describe('pg-notify reconnecting', () => {
     expect(runEvents).not.toHaveBeenCalled();
   });
 
-  it('tells session and notification streams to catch up once a lost connection is back (DAT-1446)', async () => {
+  it('tells session and notification streams to catch up once a lost connection is back', async () => {
     const sessionEvents = vi.fn();
     const sessionResync = vi.fn();
     const notifications = vi.fn();
@@ -218,7 +218,7 @@ describe('pg-notify reconnecting', () => {
   it.each([
     ['notification', 'user_notifications', () => pgNotify.subscribeToUserNotifications('u1', () => {}, () => {})],
     ['session', 'session_events', () => pgNotify.subscribeToSessionEvents('s1', () => {}, () => {})],
-  ])('on a cold connection, a %s subscription is ready only once its channel is LISTENed (DAT-1455)', async (_name, channel, subscribe) => {
+  ])('on a cold connection, a %s subscription is ready only once its channel is LISTENed', async (_name, channel, subscribe) => {
     const { ready } = subscribe();
     const release = holdListen(clients[0], channel);
     // Someone else's connect in flight doesn't make a later subscriber ready either.
@@ -392,7 +392,7 @@ describe('pg-notify reconnecting', () => {
   const heartbeats = (client: FakeClient) =>
     client.query.mock.calls.filter(([q]) => typeof q === 'object' && q.text === 'SELECT 1' && q.query_timeout === 10_000).length;
 
-  it('sends a heartbeat on the idle LISTEN connection every 30 s, keeping one that answers (DAT-1490)', async () => {
+  it('sends a heartbeat on the idle LISTEN connection every 30 s, keeping one that answers', async () => {
     pgNotify.subscribeToOrgConfigChanges(() => {});
     await settle();
     expect(heartbeats(clients[0])).toBe(0);
@@ -406,7 +406,7 @@ describe('pg-notify reconnecting', () => {
     expect(clients[0].end).not.toHaveBeenCalled();
   });
 
-  it('ends a LISTEN connection whose heartbeat never answers, LISTENs again within 41 s, and resyncs (DAT-1490)', async () => {
+  it('ends a LISTEN connection whose heartbeat never answers, LISTENs again within 41 s, and resyncs', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(1);
     const orgConfig = vi.fn();
     const profileAccess = vi.fn();
@@ -448,7 +448,7 @@ describe('pg-notify reconnecting', () => {
     expect(heartbeats(silent)).toBe(1);
   });
 
-  it('ends a LISTEN connection whose heartbeat fails, and reconnects (DAT-1490)', async () => {
+  it('ends a LISTEN connection whose heartbeat fails, and reconnects', async () => {
     pgNotify.subscribeToOrgConfigChanges(() => {});
     await settle();
     clients[0].query.mockRejectedValue(new Error('Connection terminated unexpectedly'));
@@ -459,7 +459,7 @@ describe('pg-notify reconnecting', () => {
     expect(clients).toHaveLength(2);
   });
 
-  it('stops the heartbeat once the last subscriber is gone (DAT-1490)', async () => {
+  it('stops the heartbeat once the last subscriber is gone', async () => {
     const unsubscribe = pgNotify.subscribeToOrgConfigChanges(() => {});
     await settle();
     unsubscribe();

@@ -15,7 +15,7 @@ export interface PresenceViewer {
 const isVisible = () => document.visibilityState === 'visible';
 
 /**
- * Who else is viewing `sessionId` right now (DAT-981), and this tab's part in
+ * Who else is viewing `sessionId` right now, and this tab's part in
  * it: it heartbeats while visible and leaves when hidden, closed or switched to
  * another session, so "viewing" means having it on screen. Hidden tabs leave
  * rather than beat because browsers throttle their timers past the server's TTL.

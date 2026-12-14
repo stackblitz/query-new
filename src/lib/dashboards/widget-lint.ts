@@ -324,7 +324,7 @@ function lintSemantic(withLiterals: string, code: string, semantic: SemanticYaml
     }
   }
 
-  // One naming a connection is retired there only (DAT-1953); without the widget's, as before, everywhere.
+  // One naming a connection is retired there only; without the widget's, as before, everywhere.
   for (const table of semantic.retiredTables) {
     if (table.connection !== undefined && connectionId !== undefined && table.connection !== connectionId) continue;
     if (readsTable(code, table.name, dialect)) {
@@ -426,7 +426,7 @@ export function lintKpiQueryResult(widgetType: string, config: unknown, columns:
  * the generic rules run. `dialect` is that of the connection the widget's SQL
  * runs on: it decides how the SQL is lexed and which SQL the advice shows.
  * `connectionId`: that connection's id, when known; a retired table that
- * names another connection isn't flagged (DAT-1953).
+ * names another connection isn't flagged.
  */
 export function lintWidget(
   widget: WidgetLintInput,

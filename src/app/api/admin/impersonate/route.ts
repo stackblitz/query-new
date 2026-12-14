@@ -34,8 +34,8 @@ export async function POST(request: Request) {
   }
   // Only an existing account in the admin's org, not disabled, that could sign
   // in: single-tenant every email is in the org, removing a member disables
-  // them (DAT-1809), and getAuthenticatedUser won't create a target's profile
-  // (DAT-1822). Fresh: the cache can hold a miss from before a first sign-in.
+  // them, and getAuthenticatedUser won't create a target's profile.
+  // Fresh: the cache can hold a miss from before a first sign-in.
   // Multi-tenant, isOrgMemberEmail already asks the policy. All get the same answer.
   const account = await getAccount(email, { fresh: true });
   if (
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
   }
   // Only someone the admin could change (src/lib/roles/manage.ts): acting as an
   // owner would show an admin the owner's private data and lend them the
-  // owner's role (DAT-1927). Both roles are this org's, read fresh, so a
+  // owner's role. Both roles are this org's, read fresh, so a
   // promotion or demotion that just happened counts, the admin's own too:
   // requireAdmin's check is cached.
   const [actorAccess, targetAccess] = await Promise.all([
@@ -65,8 +65,8 @@ export async function POST(request: Request) {
   // start row is recorded for an impersonation that never happens. The verify
   // below cannot then throw for the same reason.
   // Bound to the admin's org: it stops applying if they switch orgs. startId
-  // ties this start to its stop row, which open streams look for (DAT-1799).
-  // Bound to this sign-in too: no later one resumes it (DAT-1889). Every session has a
+  // ties this start to its stop row, which open streams look for.
+  // Bound to this sign-in too: no later one resumes it. Every session has a
   // sid (src/auth.ts's jwt callback); without one the token could never be honoured.
   if (!admin.authSessionId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const startId = randomUUID();
@@ -96,7 +96,7 @@ export async function POST(request: Request) {
       metadata: {
         ...(previousToken?.orgId === orgId ? { switchedTo: email } : {}),
         verified: previous !== null,
-        // Ends the previous session's streams in other tabs (DAT-1799).
+        // Ends the previous session's streams in other tabs.
         ...(previousToken ? { startId: previousToken.startId } : {}),
       },
     });
@@ -114,7 +114,7 @@ export async function POST(request: Request) {
     console.error('[admin/impersonate] audit write failed, refusing to impersonate:', err);
     return NextResponse.json({ error: 'Failed to record impersonation' }, { status: 500 });
   }
-  // This replica refuses a copy of the previous cookie at once (DAT-1823).
+  // This replica refuses a copy of the previous cookie at once.
   if (previousToken) markImpersonationStopped(previousToken.startId, previousToken.exp);
 
   const isSecure = secureCookie(request);
@@ -135,6 +135,6 @@ export async function DELETE() {
   if (admin instanceof NextResponse) return admin;
 
   const unrecorded = await stopImpersonation(admin.email, admin.orgId);
-  // Still a success: the cookie is cleared here. The client warns the admin (DAT-1876).
+  // Still a success: the cookie is cleared here. The client warns the admin.
   return NextResponse.json({ success: true, ...(unrecorded && { stopUnrecordedUntil: unrecorded.unrecordedUntil.toISOString() }) });
 }

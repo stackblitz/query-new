@@ -263,8 +263,8 @@ async function joinInvitedOrgs(tx: Tx, email: string, which?: SQL): Promise<{ or
 }
 
 /**
- * Whether another org has an open add for `email`: with sign-up closed
- * (DAT-1460), what lets an address without an account create one by signing
+ * Whether another org has an open add for `email`: with sign-up closed,
+ * what lets an address without an account create one by signing
  * in, so it can accept (src/lib/auth/session-access.ts allowSignUp).
  */
 export async function hasOpenOrgInvite(signedInEmail: string): Promise<boolean> {
@@ -275,7 +275,7 @@ export async function hasOpenOrgInvite(signedInEmail: string): Promise<boolean> 
 
 /**
  * Whether `email` may sign in with sign-up closed although the deployment's
- * sign-in policy doesn't admit it (DAT-1460): it is a member of another active
+ * sign-in policy doesn't admit it: it is a member of another active
  * org, or has an open add to one ({@link hasOpenOrgInvite}). A profile alone
  * is not enough: chat invites create one for any typed address, and a profile
  * in no org has nothing to sign in to (resolveOrgId throws NoOrgError).
@@ -331,7 +331,7 @@ export async function listMyInvites(signedInEmail: string): Promise<MyInvite[]> 
 export async function acceptOrgInvite(signedInEmail: string, inviteId: string): Promise<{ orgId: string; role: ProfileRole }> {
   const email = normalizeEmail(signedInEmail);
   // The sign-in gate's domain policy (src/auth.ts): their session may predate a
-  // change to it. Multi-tenant, any account may hold a session (DAT-1371), and
+  // change to it. Multi-tenant, any account may hold a session, and
   // the policy only decides who is in the deployment's org, never another.
   if (!isMultiTenant()) {
     const { allowedEmailDomains, allowedEmails } = await getAuthSettings(SIGN_IN_ORG_ID);

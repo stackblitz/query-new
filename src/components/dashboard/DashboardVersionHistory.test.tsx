@@ -95,7 +95,7 @@ describe('DashboardVersionHistory', () => {
   });
 
   it("reports a failed restore with the server's message", async () => {
-    // DAT-1832: the 409 for a widget another dashboard holds, which retrying never fixes.
+    // The 409 for a widget another dashboard holds, which retrying never fixes.
     const error = 'Version 3 can\'t be restored: its widget "Users" is now on another dashboard. Restore a different version.';
     restore.result = { error };
     await restoreVersion3();

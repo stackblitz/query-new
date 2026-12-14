@@ -2,9 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Step 2 of DAT-1541 (DAT-1543) drops org_secrets' name-only primary key. After
+ * Step 2 of per-org secret names drops org_secrets' name-only primary key. After
  * that, org_secrets_v1_name_key is the only thing keeping a v1 name (bound to
- * its name alone, not its org) in one org (DAT-1542). 0119 skips that index on a
+ * its name alone, not its org) in one org. 0119 skips that index on a
  * database that already holds a v1 name in two orgs, so the migration that drops
  * the key must first build it unconditionally (CREATE UNIQUE INDEX IF NOT EXISTS
  * at top level, which fails while v1 duplicates exist) or refuse (RAISE
@@ -29,7 +29,7 @@ function guardsV1Names(sql: string): boolean {
   return /RAISE\s+EXCEPTION/i.test(before) && V1_CHECK.test(before);
 }
 
-describe('dropping the name-only org_secrets key (DAT-1541 step 2)', () => {
+describe('dropping the name-only org_secrets key (step 2)', () => {
   const dir = new URL('../../../drizzle/', import.meta.url);
 
   it('every migration that drops it keeps v1 secret names unique across orgs first', () => {

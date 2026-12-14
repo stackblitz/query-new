@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 
-// What org config needs of each engine (DAT-1556, W.6): the settings schema a
+// What org config needs of each engine (W.6): the settings schema a
 // `connections` entry is validated against, its secret references and the host
 // it connects to. Kept apart from the adapters so org-config/schema.ts can load
 // them without a driver: these modules import zod and .ts siblings only, like

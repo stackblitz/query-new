@@ -1,5 +1,5 @@
--- Roles that mirror a production database user on a local or CI Postgres
--- (DAT-1599). Apply as a superuser, connected to the scratch database.
+-- Roles that mirror a production database user on a local or CI Postgres.
+-- Apply as a superuser, connected to the scratch database.
 -- Re-runnable.
 --
 -- A production deployment usually migrates and serves as one role that is not

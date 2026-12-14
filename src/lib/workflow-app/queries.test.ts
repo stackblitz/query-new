@@ -21,7 +21,7 @@ describe('validateAppQueryDefinition', () => {
   ])('rejects %s', (sql) => {
     expect(validateAppQueryDefinition('x', { sql })).not.toBeNull();
   });
-  it("checks the SQL by the dialect of its connection: Postgres's ->> reads a jsonb field, Snowflake's chains statements (DAT-1689)", () => {
+  it("checks the SQL by the dialect of its connection: Postgres's ->> reads a jsonb field, Snowflake's chains statements", () => {
     const sql = "SELECT payload->>'id' AS id FROM t";
     expect(validateAppQueryDefinition('p', { sql }, 'postgres')).toBeNull();
     expect(validateAppQueryDefinition('p', { sql }, 'snowflake')).toBe('Only read-only SELECT / WITH queries are allowed');
@@ -77,7 +77,7 @@ describe('publicQueryView', () => {
     expect(publicQueryView({ a: { ...q, description: 'd' } }).a.sql).toBe('');
   });
 
-  it('keeps the connection each query runs on, and adds none to a query saved without one (DAT-1561)', () => {
+  it('keeps the connection each query runs on, and adds none to a query saved without one', () => {
     const view = publicQueryView({ a: { ...q, connectionId: 'finance' }, b: q });
     expect(view.a).toEqual({ params: q.params, sql: '', connectionId: 'finance', description: undefined, columns: undefined });
     expect(view.b).not.toHaveProperty('connectionId');

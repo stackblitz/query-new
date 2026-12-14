@@ -31,7 +31,7 @@ function stubFetch(canRefresh: boolean) {
         if (!(next instanceof Response)) throw next;
         // Mirror the server's saveConfig (refresh.ts): a persisted result that
         // wrote a new config bumps the widget row's updated_at, and its
-        // data_updated_at on a row that has one unless it failed in part (DAT-1891).
+        // data_updated_at on a row that has one unless it failed in part.
         const body = await next.clone().json().catch(() => null);
         if (body?.persisted) {
           for (const r of body.results ?? []) {
@@ -95,7 +95,7 @@ describe('useDashboard canRefresh', () => {
   });
 });
 
-// DAT-1765: a chart's failing aggregate or grain keeps its previous figure, flagged.
+// A chart's failing aggregate or grain keeps its previous figure, flagged.
 describe("useDashboard and a widget's partial_error", () => {
   const version = widgetDefinitionKey({ type: undefined as never, query: WIDGET.query, queryParams: undefined, dataSource: WIDGET.data_source, config: undefined });
   const answer = (results: object[], persisted: boolean) =>
@@ -118,7 +118,7 @@ describe("useDashboard and a widget's partial_error", () => {
   });
 });
 
-// DAT-1784: a widget whose query fails on a shared refresh keeps its stored rows, flagged.
+// A widget whose query fails on a shared refresh keeps its stored rows, flagged.
 describe("useDashboard and a widget a shared refresh failed", () => {
   const version = widgetDefinitionKey({ type: undefined as never, query: WIDGET.query, queryParams: undefined, dataSource: WIDGET.data_source, config: undefined });
   const answer = (results: object[], persisted: boolean) =>
@@ -181,7 +181,7 @@ describe("useDashboard and a widget a shared refresh failed", () => {
   });
 });
 
-// DAT-1833: errors aren't stored on the row, so another viewer's refresh shows
+// Errors aren't stored on the row, so another viewer's refresh shows
 // only as a newer updated_at carrying different data.
 describe("useDashboard and another viewer's refresh", () => {
   // A kpi widget whose figure (config.value) is its data: a refresh rewrites it
@@ -222,7 +222,7 @@ describe("useDashboard and another viewer's refresh", () => {
   });
 });
 
-// DAT-1891: another viewer's refresh that returns the same rows changes no
+// Another viewer's refresh that returns the same rows changes no
 // data, only the row's data_updated_at; a reorder bumps only its updated_at.
 describe("useDashboard and another viewer's refresh that returns the same rows", () => {
   const WIDGET_KPI = { ...WIDGET, type: 'kpi', config: { label: 'n', value: 1 }, data_updated_at: '2026-11-29T00:00:00.000Z' };
@@ -278,7 +278,7 @@ describe("useDashboard and another viewer's refresh that returns the same rows",
   });
 });
 
-// DAT-1833: a private refresh writes no shared row, so another viewer's write must not drop its flags.
+// A private refresh writes no shared row, so another viewer's write must not drop its flags.
 describe("useDashboard and a private refresh's partial_error", () => {
   const WIDGET_KPI = { ...WIDGET, type: 'kpi', config: { label: 'n', value: 1 } };
   const version = widgetDefinitionKey({ type: 'kpi', query: WIDGET.query, queryParams: undefined, dataSource: WIDGET.data_source, config: { label: 'n', value: 1 } });
@@ -325,14 +325,14 @@ describe('useDashboard over a warehouse limit', () => {
   });
 });
 
-// DAT-1843: a refresh the route refused or failed whole keeps the stored rows, with a notice.
+// A refresh the route refused or failed whole keeps the stored rows, with a notice.
 describe('useDashboard and a refresh that fails whole', () => {
   it.each([
     ['a 400 with its error', new Response(JSON.stringify({ error: 'No connection these widgets run on can be used.' }), { status: 400 }), 'No connection these widgets run on can be used.'],
     ['a 500 with its error', new Response(JSON.stringify({ error: 'boom' }), { status: 500 }), 'boom'],
     ['a 500 without a JSON body', new Response('Internal Server Error', { status: 500 }), 'The refresh failed.'],
     ['a 401 after the session lapsed', new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 }), 'Sign in again to refresh.'],
-    // DAT-1879: offline or a reset connection never reaches the route.
+    // Offline or a reset connection never reaches the route.
     ['a request that fails on the network', new TypeError('Failed to fetch'), "The refresh couldn't reach the server. Check your connection and try again."],
   ])('shows a notice for %s and keeps the stored widgets until a refresh runs again', async (_, failure, notice) => {
     stubFetch(true);

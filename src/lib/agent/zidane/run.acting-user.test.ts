@@ -2,7 +2,7 @@ import { getTableName, type Table } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * DAT-1971: the admin who started a run while impersonating its user is read
+ * The admin who started a run while impersonating its user is read
  * from the run row when the run is claimed (runs.acting_user_id), so a queued
  * run started later keeps them, and reaches every tool call's context beside
  * the run's user, for the audit events the tools record. The run still acts

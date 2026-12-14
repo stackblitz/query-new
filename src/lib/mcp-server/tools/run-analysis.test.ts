@@ -41,7 +41,7 @@ describe('formatResult', () => {
     expect(result).toContain(`session_id="${SESSION}"`);
   });
 
-  // Asking run_analysis for a paper re-ran the analysis for minutes; create_paper copies it in seconds (DAT-1868).
+  // Asking run_analysis for a paper re-ran the analysis for minutes; create_paper copies it in seconds.
   it('points a finished analysis at create_paper with its session id, truncated or not', () => {
     for (const result of [formatResult('MRR was $1.2M.', SESSION, BASE), formatResult('x'.repeat(5000), SESSION, BASE, 1000)]) {
       expect(result).toContain(`call create_paper with from_session_id="${SESSION}"`);

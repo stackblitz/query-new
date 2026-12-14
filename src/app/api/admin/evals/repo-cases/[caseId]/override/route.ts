@@ -7,7 +7,7 @@ import { discardEvalOverride, upsertEvalOverride } from '@/lib/evals/override-st
 import { overrideView } from '@/lib/evals/repo-cases';
 import { caseIdParam, caseNotFound, repoCatalogOr404, STALE_CASE } from '../../shared';
 
-// One repo eval case's override (DAT-1537): PUT saves it, DELETE discards it.
+// One repo eval case's override: PUT saves it, DELETE discards it.
 // Admin-only, in the deployment's org only (shared.ts). The patch is checked
 // against the case as the catalog has it (override-schema.ts).
 

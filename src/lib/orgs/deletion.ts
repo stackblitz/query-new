@@ -11,9 +11,9 @@ import { ROLE_LOCK_KEY } from '@/lib/roles/bootstrap';
 import { advisoryLockKey, withAdvisoryLock } from '@/lib/scheduler/advisory-lock';
 import { clearWarehouseUsageCache } from '@/lib/warehouse/warehouse-limits';
 
-// Org deletion (DAT-1303). An owner deletes the org: it becomes 'deleted' at
+// Org deletion. An owner deletes the org: it becomes 'deleted' at
 // once, which every entry point already refuses (they admit only 'active'
-// orgs, DAT-1405), and stays restorable for ORG_DELETION_RETENTION_DAYS. Then
+// orgs), and stays restorable for ORG_DELETION_RETENTION_DAYS. Then
 // the hourly purge (runOrgDeletionPurge) crypto-shreds its secrets
 // (destroyOrgDataKey), deletes its rows from every table with org_id, read
 // from the database's catalog so a new table is never missed, deletes the org

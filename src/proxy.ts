@@ -7,7 +7,7 @@ const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /**
  * Passes the request on with its method and path in SUPPORT_REQUEST_HEADER,
- * for a platform support session's audit (DAT-1433). Set on every request, so
+ * for a platform support session's audit. Set on every request, so
  * a client's own value never reaches a handler.
  */
 function next(request: NextRequest) {
@@ -19,7 +19,7 @@ function next(request: NextRequest) {
 export function proxy(request: NextRequest) {
   const hasSession = hasSessionCookie(request.cookies);
 
-  // CSRF (DAT-1404): the session cookie is SameSite=Lax, which a sibling
+  // CSRF: the session cookie is SameSite=Lax, which a sibling
   // subdomain's page still gets attached. Ahead of the allowlist below, since
   // allowlisted APIs (dashboards, share) also act on the session. Applied
   // whether or not a session cookie is seen here: Next keeps the last of a
@@ -27,13 +27,13 @@ export function proxy(request: NextRequest) {
   // would hide a valid session from this check; non-browser clients send no
   // Origin or Sec-Fetch-Site and pass. Auth.js has its own CSRF token and its
   // IdP form_post callbacks arrive cross-site; Slack's webhook is signed (only
-  // its paths are exempt, DAT-1941).
+  // its paths are exempt).
   const path = request.nextUrl.pathname;
   // Slack's Events API (src/lib/slack/webhook.ts) carries no session; the
   // handlers verify the request's HMAC with the org's signing secret. The other
   // /api/slack routes need a session.
   const isSlackWebhook = /^\/api\/slack\/webhook(?:\/[^/]+)?$/.test(path);
-  // The MCP server's OAuth endpoints (src/lib/mcp-server/oauth/, DAT-2160)
+  // The MCP server's OAuth endpoints (src/lib/mcp-server/oauth/)
   // that clients call: no cookie, so nothing to forge, and some MCP clients
   // call them from a browser on another origin. Their consent submit,
   // /api/oauth/authorize, is cookie-authenticated and keeps both checks.
@@ -49,7 +49,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.json({ error: CROSS_SITE_REFUSED }, { status: 403 });
   }
 
-  // /signup: "Create an account" (DAT-1371), multi-tenant only, so a
+  // /signup: "Create an account", multi-tenant only, so a
   // single-org install routes it as before. isMultiTenant's check, inlined:
   // src/lib/orgs/platform.ts pulls the DB schema into the proxy.
   const isSignUpPage = request.nextUrl.pathname === '/signup' && process.env.MULTI_TENANT === 'true';
@@ -80,7 +80,7 @@ export function proxy(request: NextRequest) {
   const isOAuthMetadata = /^\/\.well-known\/(?:oauth-protected-resource|oauth-authorization-server)(?:\/|$)/.test(path);
   // Kubelet probes carry no session. The route exposes only up/down and
   // latencies — no data, no error text — except to a signed-in admin, who also
-  // gets their org's connections and status (DAT-1562). Behind an auth proxy, external uptime
+  // gets their org's connections and status. Behind an auth proxy, external uptime
   // monitors also need the proxy to exempt this path.
   const isHealthEndpoint = request.nextUrl.pathname === '/api/health';
   // The favicon (src/app/brand-icon/route.ts): the login page and link

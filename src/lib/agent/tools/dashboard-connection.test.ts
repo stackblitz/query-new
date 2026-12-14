@@ -6,9 +6,9 @@ import { QUERY_FAILED_MESSAGE } from '@/lib/warehouse/query-failure';
 import { ConnectionToolError } from '@/lib/warehouse/run-connections';
 
 /**
- * The dashboard tools and the widget's connection (DAT-1558, W.8): a widget
+ * The dashboard tools and the widget's connection (W.8): a widget
  * the agent writes SQL to records the run's connection, or with two or more
- * the one the call names (DAT-1688); an edit that writes no SQL keeps the
+ * the one the call names; an edit that writes no SQL keeps the
  * widget's; validation runs a widget's SQL on the widget's own connection,
  * never on the run's instead. The DB is mocked: each select resolves to the
  * next queued rows, and inserts and updates are captured.
@@ -46,7 +46,7 @@ vi.mock('@/lib/db', () => ({
 /** The org's stored config sections, read by a tool widget's loadConnectorSetup: nothing stored, unless a test says otherwise. */
 const getOrgSection = vi.hoisted(() => vi.fn(async (_orgId: string, _section: string): Promise<unknown> => undefined));
 vi.mock('@/lib/org-config/current', () => ({ getPromptSemantic: async () => null, getOrgSection: (orgId: string, section: string) => getOrgSection(orgId, section) }));
-/** The dialect each widget is linted in (DAT-1647), by its title. */
+/** The dialect each widget is linted in, by its title. */
 const lintedIn = vi.hoisted(() => new Map<string, unknown>());
 vi.mock('@/lib/dashboards/widget-lint', () => ({
   lintWidget: (widget: { title: string }, _filters: unknown, _semantic: unknown, dialect: unknown) => (lintedIn.set(widget.title, dialect), []),
@@ -76,7 +76,7 @@ vi.mock('@/lib/dashboards/data-sources', async (importOriginal) => ({
   fetchToolWidgetData,
 }));
 
-/** Whether the one-time pin of unset saved SQL has run (DAT-1739). */
+/** Whether the one-time pin of unset saved SQL has run. */
 const pin = vi.hoisted(() => ({ hasRun: true }));
 vi.mock('@/lib/warehouse/pin-off-snowflake-defaults', () => ({ unsetSavedSqlFollowsDefault: async () => pin.hasRun }));
 
@@ -86,9 +86,9 @@ const DASHBOARD = '11111111-1111-4111-8111-111111111111';
 const ORG = '33333333-3333-4333-8333-333333333333';
 const POSITION = { x: 0, y: 0, w: 6, h: 4 };
 type Connections = Parameters<typeof executeUpdateDashboardWidget>[4];
-/** What add_dashboard_widget test-runs its SQL on (DAT-1788) where a case doesn't say: any connection, Snowflake or not, answers a row. */
+/** What add_dashboard_widget test-runs its SQL on where a case doesn't say: any connection, Snowflake or not, answers a row. */
 const testRunClient = { runQuery: async () => ({ columns: ['N'], rows: [{ N: 1 }], truncated: false, usage: { durationMs: 1 } }) } as never;
-/** A Snowflake client whose adapter runQuery (DAT-1640) answers with `run(sql, binds)`. */
+/** A Snowflake client whose adapter runQuery answers with `run(sql, binds)`. */
 const sf = (run: (sql: string, binds?: unknown) => Promise<unknown>) => ({ runQuery: (sql: string, options: { params?: unknown }) => run(sql, options.params) });
 const add = (over: Record<string, unknown>, runConnectionId?: string, connections?: Connections) => {
   selects.push([{ id: DASHBOARD }], [{ maxOrder: 0 }]);
@@ -136,7 +136,7 @@ describe('add_dashboard_widget', () => {
   });
 });
 
-describe('add_dashboard_widget with two or more connections (DAT-1688)', () => {
+describe('add_dashboard_widget with two or more connections', () => {
   const list = [FINANCE, APP_DB];
 
   it('records the connection the call names, not the run\'s', async () => {
@@ -162,8 +162,8 @@ describe('add_dashboard_widget with two or more connections (DAT-1688)', () => {
   });
 });
 
-// DAT-1788: as save_app_query does, so SQL named on the wrong connection isn't saved until validation finds it.
-describe('add_dashboard_widget test-runs its SQL before saving (DAT-1788)', () => {
+// As save_app_query does, so SQL named on the wrong connection isn't saved until validation finds it.
+describe('add_dashboard_widget test-runs its SQL before saving', () => {
   const snowflakeQuery = vi.fn(async (_sql: string, _binds?: unknown) => ({ columns: ['N'], rows: [{ N: 1 }] }));
   const client = { ...sf(snowflakeQuery), connectionId: 'finance' } as never;
   const runQuery = vi.fn(async (_sql: string, _options: unknown) => ({ columns: ['n'], rows: [{ n: 1 }], truncated: false, usage: { durationMs: 1 } }));
@@ -276,7 +276,7 @@ describe('add_dashboard_widget test-runs its SQL before saving (DAT-1788)', () =
     expect(inserted).toEqual([]);
   });
 
-  it("test-runs on another Snowflake connection's own client, also in a run limited to picks without the default (DAT-1797)", async () => {
+  it("test-runs on another Snowflake connection's own client, also in a run limited to picks without the default", async () => {
     await addOn({ query: "SELECT 'mine'", connection: 'sales' }, runs([FINANCE, SALES]));
     await addOn({ query: "SELECT 'mine'" }, runs([SALES]), client, 'sales');
     expect(salesQuery.mock.calls.map(([sql]) => sql)).toEqual(["SELECT 'mine'", "SELECT 'mine'"]);
@@ -401,7 +401,7 @@ describe('update_dashboard_widget', () => {
   });
 });
 
-describe('update_dashboard_widget with two or more connections (DAT-1688)', () => {
+describe('update_dashboard_widget with two or more connections', () => {
   const list = [FINANCE, APP_DB];
 
   it("saves an edit's SQL on the widget's own connection when the call names it", async () => {
@@ -436,7 +436,7 @@ describe('validate_dashboard_widgets', () => {
   });
   const snowflakeQuery = vi.fn(async (_sql: string, _binds?: unknown) => ({ columns: ['N'], rows: [{ N: 1 }] }));
   const client = sf(snowflakeQuery) as never;
-  /** What validation logs of a failure (DAT-1767): its code, never its text. */
+  /** What validation logs of a failure: its code, never its text. */
   let consoleError: MockInstance<typeof console.error>;
   beforeAll(() => {
     consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -460,7 +460,7 @@ describe('validate_dashboard_widgets', () => {
     expect(results.map((r) => r.status)).toEqual(['ok']);
   });
 
-  describe('on another engine (DAT-1668)', () => {
+  describe('on another engine', () => {
     const runQuery = vi.fn(async (_sql: string, _options: unknown) => ({ columns: ['n'], rows: [{ n: 1 }, { n: 2 }], truncated: false, usage: { durationMs: 1 } }));
     const connections = (list: (typeof FINANCE | typeof SALES | typeof APP_DB)[]) => ({ list, client: vi.fn(async (_id: string) => ({ client: { runQuery } as never })) });
     const RANGE_SQL = 'SELECT d, n FROM signups WHERE d BETWEEN :range_start AND :range_end';
@@ -494,7 +494,7 @@ describe('validate_dashboard_widgets', () => {
       expect(runQuery).toHaveBeenCalledWith("SELECT 'legacy'", expect.anything());
     });
 
-    it('refuses a widget with no connection on a Postgres default until the one-time pin has run, as its refresh does (DAT-1739)', async () => {
+    it('refuses a widget with no connection on a Postgres default until the one-time pin has run, as its refresh does', async () => {
       pin.hasRun = false;
       try {
         selects.push([{ id: DASHBOARD, filterValues: {}, filterDefinitions: [] }], [widget('legacy', null), widget('pg', 'app_db')]);
@@ -509,7 +509,7 @@ describe('validate_dashboard_widgets', () => {
       }
     });
 
-    it("lints each widget in the dialect of the connection it runs on, and an unset one on a Postgres default as Snowflake SQL until the one-time pin has run (DAT-1647)", async () => {
+    it("lints each widget in the dialect of the connection it runs on, and an unset one on a Postgres default as Snowflake SQL until the one-time pin has run", async () => {
       lintedIn.clear();
       selects.push([{ id: DASHBOARD, filterValues: {}, filterDefinitions: [] }], [widget('pg', 'app_db'), widget('mine', 'finance'), widget('other', 'sales')]);
       await executeValidateDashboardWidgets({ dashboard_id: DASHBOARD }, client, ORG, undefined, 'finance', undefined, connections([FINANCE, APP_DB]));
@@ -528,7 +528,7 @@ describe('validate_dashboard_widgets', () => {
       }
     });
 
-    // DAT-1688: the SQL tools reach every connection (W.9), so a widget saved on another Snowflake connection is checked there.
+    // The SQL tools reach every connection (W.9), so a widget saved on another Snowflake connection is checked there.
     it("runs a widget on another Snowflake connection than the run's on that connection's own client, logged there", async () => {
       const salesQuery = vi.fn(async (_sql: string) => ({ columns: ['N'], rows: [{ N: 1 }, { N: 2 }, { N: 3 }] }));
       const three = { list: [FINANCE, SALES, APP_DB], client: vi.fn(async (_id: string) => ({ connection: SALES, client: sf(salesQuery) as never })) };
@@ -542,7 +542,7 @@ describe('validate_dashboard_widgets', () => {
       expect(logs.map((l) => l.connectionId)).toEqual(['finance', 'sales']);
     });
 
-    it("reports a widget on another Snowflake connection that can't connect as its error, naming the connection, not the connect error (DAT-1767)", async () => {
+    it("reports a widget on another Snowflake connection that can't connect as its error, naming the connection, not the connect error", async () => {
       const refusing = { list: [FINANCE, SALES], client: vi.fn(async (id: string) => { throw new ConnectionToolError(`Sales is unavailable: Failed to connect to xy12345.us-east-1.snowflakecomputing.com (${id}).`); }) };
       selects.push([{ id: DASHBOARD, filterValues: {}, filterDefinitions: [] }], [widget('down', 'sales')]);
       const { results } = await executeValidateDashboardWidgets({ dashboard_id: DASHBOARD }, client, ORG, log, 'finance', undefined, refusing);
@@ -552,7 +552,7 @@ describe('validate_dashboard_widgets', () => {
       expect(snowflakeQuery).not.toHaveBeenCalled();
     });
 
-    it("reads a failed query on another Snowflake connection by Snowflake's rule: a login's generic, the SQL's own redacted (DAT-1767)", async () => {
+    it("reads a failed query on another Snowflake connection by Snowflake's rule: a login's generic, the SQL's own redacted", async () => {
       const salesQuery = vi.fn(async (_sql: string): Promise<{ columns: string[]; rows: unknown[] }> => ({ columns: ['N'], rows: [] }));
       const runs = { list: [FINANCE, SALES], client: vi.fn(async (_id: string) => ({ connection: SALES, client: sf(salesQuery) as never })) };
       const validateSales = async () => {
@@ -569,7 +569,7 @@ describe('validate_dashboard_widgets', () => {
       expect(snowflakeQuery).not.toHaveBeenCalled();
     });
 
-    // Disabled, removed or left unbound by an import: no edit can fix it, so it stays skipped, as before DAT-1688.
+    // Disabled, removed or left unbound by an import: no edit can fix it, so it stays skipped, as it always was.
     it("skips a widget on a connection that isn't one of the run's, with one connection or more, connecting to nothing", async () => {
       for (const list of [[FINANCE, APP_DB], [FINANCE]]) {
         const runs = { list, client: vi.fn(async (_id: string) => ({ client: sf(snowflakeQuery) as never })) };
@@ -583,7 +583,7 @@ describe('validate_dashboard_widgets', () => {
     });
 
     // A dashboard chat limited to picks that leave the org's default out: the run's Snowflake client is still the default's.
-    describe("in a run limited to picks without the org's default (DAT-1797)", () => {
+    describe("in a run limited to picks without the org's default", () => {
       const defaultClient = { ...sf(snowflakeQuery), connectionId: 'finance' } as never;
       const salesQuery = vi.fn(async (_sql: string) => ({ columns: ['N'], rows: [{ N: 1 }, { N: 2 }] }));
       const picked = (list: (typeof SALES | typeof APP_DB)[]) => ({
@@ -647,7 +647,7 @@ describe('validate_dashboard_widgets', () => {
       expect(runQuery.mock.calls.map(([sql]) => sql)).toEqual(['SELECT d, n FROM signups WHERE d BETWEEN CAST($1 AS DATE) AND CAST($2 AS DATE)', 'SELECT 1 AS total']);
       expect(snowflakeQuery).not.toHaveBeenCalled();
     });
-    describe('error text (DAT-1767)', () => {
+    describe('error text', () => {
       // The adapter's import can take seconds on a loaded runner: here, not in the first test that reads its rule.
       beforeAll(async () => {
         await (await import('@/lib/warehouse/connections')).ADAPTERS.postgres();
@@ -669,7 +669,7 @@ describe('validate_dashboard_widgets', () => {
         expect(await validatePg()).toMatchObject({ status: 'error', error: 'query: Query execution failed: relation "fct_orderz" does not exist' });
       });
 
-      describe("of a chart's grains and aggregate there (DAT-1652)", () => {
+      describe("of a chart's grains and aggregate there", () => {
       const pgChart = (over: Record<string, unknown> = {}) => ({
         ...widget('pgc', 'app_db'), type: 'chart', query: null,
         config: { type: 'line', granularity: { active: 'day', options: [{ key: 'day', query: RANGE_SQL }] }, aggregate: { query: 'SELECT SUM(n) AS total FROM fct_orderz' } },
@@ -725,7 +725,7 @@ describe('validate_dashboard_widgets', () => {
     });
   });
 
-  describe("a chart's grain and aggregate SQL (DAT-1652)", () => {
+  describe("a chart's grain and aggregate SQL", () => {
     const FILTERS = { range_start: '2026-01-01', range_end: '2026-01-31', region: 'us' };
     const chart = (over: Record<string, unknown> = {}, config: Record<string, unknown> = {}) => ({
       ...widget('c', 'finance'),
@@ -824,7 +824,7 @@ describe('validate_dashboard_widgets', () => {
       }
     });
 
-    it("reports a failing grain's and aggregate's driver text as a widget query's: redacted, or generic, and logged by code (DAT-1767)", async () => {
+    it("reports a failing grain's and aggregate's driver text as a widget query's: redacted, or generic, and logged by code", async () => {
       snowflakeQuery.mockImplementation(async (sql: string) => {
         if (sql.startsWith('SELECT week')) throw new Error('Failed to connect to xy12345.us-east-1.snowflakecomputing.com: Incorrect username or password was specified.', { cause: { code: '390100', sqlState: '08004' } });
         if (sql.startsWith('SELECT SUM')) throw new Error("Remote file 's3://zz-secret-lake/raw/x.csv' was not found.", { cause: { sqlState: '22000', code: '091016' } });
@@ -902,7 +902,7 @@ describe('validate_dashboard_widgets', () => {
     });
   });
 
-  describe('error text on Snowflake (DAT-1767)', () => {
+  describe('error text on Snowflake', () => {
     const validate = async () => {
       selects.push([{ id: DASHBOARD, filterValues: {}, filterDefinitions: [] }], [widget('mine', 'finance')]);
       return (await executeValidateDashboardWidgets({ dashboard_id: DASHBOARD }, client, ORG, undefined, 'finance')).results[0];
@@ -932,7 +932,7 @@ describe('validate_dashboard_widgets', () => {
       expect(consoleError.mock.calls.flat().join(' ')).toContain('failed: timeout');
     });
 
-    // DAT-1901: the app database failing outside the tool's step has a generic message of its own, not the warehouse's.
+    // The app database failing outside the tool's step has a generic message of its own, not the warehouse's.
     it("answers the app database's failure admitting the widget's SQL with the validation message, and logs its code, not its text", async () => {
       admitQuery.mockRejectedValueOnce(new DrizzleQueryError('select count(*) from "app"."warehouse_query_log" where "org_id" = $1', ['ZZ_SECRET_ORG'], Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' })));
       selects.push([{ id: DASHBOARD, filterValues: {}, filterDefinitions: [] }], [widget('mine', 'finance')]);
@@ -947,7 +947,7 @@ describe('validate_dashboard_widgets', () => {
     });
   });
 
-  describe('error text on a tool widget (DAT-1767)', () => {
+  describe('error text on a tool widget', () => {
     const validateTool = async () => {
       // The tool's own fetch, not the rows the chart cases stub: its errors are what's read here.
       const actual = await vi.importActual<typeof import('@/lib/dashboards/data-sources')>('@/lib/dashboards/data-sources');
@@ -964,7 +964,7 @@ describe('validate_dashboard_widgets', () => {
       expect(await validateTool()).toMatchObject({ status: 'error', error: "list_linear_issues is not configured for this org, so this widget can't refresh" });
     });
 
-    // DAT-1888: a generic message of its own, not the warehouse's.
+    // A generic message of its own, not the warehouse's.
     it("answers the app database's failure loading the org's connectors with the tool-settings message, as refresh does, and logs its code", async () => {
       getOrgSection.mockRejectedValueOnce(new DrizzleQueryError('select "value" from "app"."org_config_sections" where "org_id" = $1', ['ZZ_SECRET_ORG', 'integrations'], Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' })));
       const result = await validateTool();
@@ -975,7 +975,7 @@ describe('validate_dashboard_widgets', () => {
       expect(logged).not.toMatch(/ZZ_SECRET_ORG|org_config_sections/);
     });
 
-    // DAT-1828: as the first fetch and a refresh read it.
+    // As the first fetch and a refresh read it.
     it("answers the tool's network or login failure generically, keeps its own words redacted, and logs only codes", async () => {
       const validateFailing = async (failure: Error) => {
         fetchToolWidgetData.mockRejectedValueOnce(failure);
@@ -988,7 +988,7 @@ describe('validate_dashboard_widgets', () => {
       const refused = new TypeError('fetch failed', { cause: new Error('connect ECONNREFUSED 10.4.1.7:443 zz-secret', { cause: { code: 'ECONNREFUSED' } }) });
       expect(await validateFailing(refused)).toMatchObject({ status: 'error', error: TOOL_FAILED_MESSAGE });
       expect(await validateFailing(new ToolApiError('Front API 403 for https://api2.frontapp.com/zz-secret: invalid token', 403))).toMatchObject({ status: 'error', error: TOOL_FAILED_MESSAGE });
-      // DAT-1859: an outage is the tool's, not the warehouse's.
+      // An outage is the tool's, not the warehouse's.
       expect(await validateFailing(new ToolApiError('Linear API 503: zz-secret upstream unavailable', 503))).toMatchObject({ status: 'error', error: 'The tool is unavailable. Try again later.' });
       expect(await validateFailing(new ToolApiError('Linear API 400: Invalid filter project for account "svc@zz-secret.example.com"', 400))).toMatchObject({
         status: 'error',
@@ -1003,7 +1003,7 @@ describe('validate_dashboard_widgets', () => {
   });
 });
 
-// DAT-1781: add_dashboard_widget and update_dashboard_widget fetch a tool widget's rows at once.
+// add_dashboard_widget and update_dashboard_widget fetch a tool widget's rows at once.
 describe("the first fetch of a tool widget's rows, when it fails", () => {
   const TOOL = { kind: 'tool', tool: 'list_linear_issues', args: {} };
   const warning = (detail: string) =>
@@ -1068,7 +1068,7 @@ describe("the first fetch of a tool widget's rows, when it fails", () => {
     expect(await addTool()).toMatchObject({ warning: warning("list_linear_issues is not configured for this org, so this widget can't refresh.") });
   });
 
-  // DAT-1888: a generic message of its own, not the warehouse's.
+  // A generic message of its own, not the warehouse's.
   it("answers the app database's failure loading the org's connectors with the tool-settings message, and logs its code", async () => {
     const actual = await vi.importActual<typeof import('@/lib/dashboards/data-sources')>('@/lib/dashboards/data-sources');
     fetchToolWidgetData.mockImplementationOnce(actual.fetchToolWidgetData);

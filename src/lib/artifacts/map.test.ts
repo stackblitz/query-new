@@ -14,7 +14,7 @@ const ROW = {
 };
 
 describe('mapArtifact', () => {
-  // The SQL panel names the database behind the query (DAT-1561).
+  // The SQL panel names the database behind the query.
   it("carries the connection the artifact's SQL ran on, null when none was recorded", () => {
     expect(mapArtifact({ ...ROW, connectionId: 'finance' })).toMatchObject({ query: 'SELECT 1', connection_id: 'finance' });
     expect(mapArtifact({ ...ROW, connectionId: null }).connection_id).toBeNull();

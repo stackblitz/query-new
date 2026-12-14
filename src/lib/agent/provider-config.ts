@@ -175,7 +175,7 @@ function defaultBedrockBaseUrl(region: string, inferenceProfile: string | undefi
 }
 
 /**
- * The host policy requests to llm.baseUrl go through (DAT-1591), or null when
+ * The host policy requests to llm.baseUrl go through, or null when
  * none applies: the env fallback's endpoint is the operator's, and the
  * first-party ones (api.anthropic.com, bedrock-runtime / bedrock-mantle,
  * bolt.new) are no admin's pick and may resolve privately on purpose (an AWS
@@ -1036,7 +1036,7 @@ export async function buildAnthropicProvider(config: LlmProviderConfig, defaultM
     // As for anthropic() below: openaiCompat sends with the global fetch, so its
     // requests are routed through the host guard (a stored config), on OpenAI's
     // own API through the max_completion_tokens rename, and always through
-    // withStreamErrors, which fails a stream on an error chunk (DAT-1671).
+    // withStreamErrors, which fails a stream on an error chunk.
     const hostPolicy = llmHostPolicy(llm);
     // `fetch` here is the one the scope wraps: withOriginFetch calls this outside its scope.
     let send: FetchLike = llm.source === 'org-config' ? guardedFetch(hostPolicy ?? TENANT_HOST_POLICY, { exempt: () => !hostPolicy }) : (input, init) => fetch(input, init);
@@ -1073,8 +1073,8 @@ export async function buildAnthropicProvider(config: LlmProviderConfig, defaultM
   // zidane's Claude Code persona (its betas, x-app, system block).
   const provider = anthropic({ ...creds, defaultModel, extraHeaders, ...(bearer && { authMode: 'bearer' as const }) });
   if (llm.source !== 'org-config') return provider;
-  // As for buildAnthropicClient's fetch (DAT-1591): the host checked before every request, retries
-  // included, and redirects refused. zidane's anthropic() takes no fetch (DAT-1603).
+  // As for buildAnthropicClient's fetch: the host checked before every request, retries
+  // included, and redirects refused. zidane's anthropic() takes no fetch.
   const hostPolicy = llmHostPolicy(llm);
   const origin = new URL(creds.baseURL ?? 'https://api.anthropic.com').origin;
   return scopeProviderFetch(provider, origin, guardedFetch(hostPolicy ?? TENANT_HOST_POLICY, { exempt: () => !hostPolicy }));
@@ -1266,7 +1266,7 @@ async function buildEndpointClient(llm: LlmProviderConfig, extra: ClientOptions,
     // Bolt: the key as the Bearer token, and no x-api-key.
     ...(usesBearerAuth(llm) && { apiKey: null, authToken: creds.apiKey }),
     defaultHeaders: { ...safeExtra.defaultHeaders, ...workspaceHeaders },
-    // The host checked before every request, redirects refused (DAT-1591). First-party endpoints skip
+    // The host checked before every request, redirects refused. First-party endpoints skip
     // only the address check: a redirect off them would reach a host nothing checked.
     ...(llm.source === 'org-config' && {
       fetch: guardedFetch(hostPolicy ?? TENANT_HOST_POLICY, { fetch: safeExtra.fetch as FetchLike | undefined, exempt: () => !hostPolicy }) as ClientOptions['fetch'],

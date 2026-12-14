@@ -1,5 +1,5 @@
 import { z } from 'zod';
-// Relative imports: the eval harness applies overrides (DAT-1538), and vitest.eval.config.ts loads before "@/" resolves.
+// Relative imports: the eval harness applies overrides, and vitest.eval.config.ts loads before "@/" resolves.
 import type { CatalogCaseInput, RepoCatalogEntry } from './catalog';
 import {
   ColumnSchema,
@@ -19,7 +19,7 @@ import {
 } from './case-schema';
 import { columnPattern, factPattern, sqlPattern } from './matchers';
 
-// An override of a repo eval case (DAT-1537): the fields an admin edited on
+// An override of a repo eval case: the fields an admin edited on
 // the Evals page, in the harness's EvalCase terms, stored as
 // eval_case_overrides.patch. Each field replaces the repo case's field whole
 // (no merging inside it). Patterns are strings, "/re/flags" as the catalog

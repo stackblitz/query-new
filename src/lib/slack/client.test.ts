@@ -207,7 +207,7 @@ describe('Slack Web API lookups', () => {
     await expect(listSlackUserChannels(TOKEN, 'U1')).rejects.toMatchObject({ name: 'SlackApiError', code: 'invalid_auth', status: 200 });
   });
 
-  // DAT-1988: schedules firing on the same minute can pass Slack's per-method limit for a moment.
+  // Schedules firing on the same minute can pass Slack's per-method limit for a moment.
   describe('a rate-limited lookup', () => {
     const limited = (retryAfter?: string) =>
       new Response(JSON.stringify({ ok: false, error: 'ratelimited' }), { status: 429, headers: retryAfter === undefined ? {} : { 'Retry-After': retryAfter } });

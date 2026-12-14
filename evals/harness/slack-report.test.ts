@@ -284,7 +284,7 @@ describe('postSuiteToSlack', () => {
     expect(posted().blocks[0].text.text).toBe(':large_green_circle: [preview PR #187] query.new evals (example) — claude-opus-5-5');
   });
 
-  it('names errored KPIs and errored cases apart from skipped KPIs (DAT-1779)', async () => {
+  it('names errored KPIs and errored cases apart from skipped KPIs', async () => {
     const skipped = { name: 'sales ARR', reason: 'reference SQL names connection "sales"' };
     const errored = { name: 'seats', reason: 'Query timed out', errored: true as const };
     const cases = [
@@ -299,7 +299,7 @@ describe('postSuiteToSlack', () => {
     expect(lines).toContain("*Errored:* 1 case(s) not graded because every KPI's reference query failed");
   });
 
-  it('says nothing about skipped KPIs when the only ungraded KPI errored (DAT-1779)', async () => {
+  it('says nothing about skipped KPIs when the only ungraded KPI errored', async () => {
     const errored = { name: 'seats', reason: 'Query timed out', errored: true as const };
     await postSuiteToSlack({ ...perfect, cases: [routed('errored-case', 'analytics', 1, undefined, { passed: false, kpisSkipped: [errored], allKpisErrored: true })] }, EXAMPLE);
     expect(posted().blocks[1].text.text).not.toContain('skipped');

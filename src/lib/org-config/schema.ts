@@ -38,7 +38,7 @@ export const STARTER_QUESTION_MAX_CHARS = 200;
 const DASHBOARD_RECERTIFY_AFTER_DAYS_DEFAULT = 90;
 
 /**
- * Bounds and defaults of the retention section (DAT-1401), in days. The purge
+ * Bounds and defaults of the retention section, in days. The purge
  * (src/lib/scheduler/retention-purge.ts) never deletes a row newer than the
  * minimum, whatever it reads.
  */
@@ -127,7 +127,7 @@ export function offHostEnvRefHost(apiUrl: string | undefined, ref: string | unde
   return isVendorHost(host) || ref?.startsWith('secret:') ? null : host;
 }
 
-/** How the host policy (src/lib/net/host-policy.ts, DAT-1591) treats a host an admin picks, for the field descriptions. */
+/** How the host policy (src/lib/net/host-policy.ts) treats a host an admin picks, for the field descriptions. */
 const OUTBOUND_HOST_RULE =
   'Refused, on save and before every request, when it is or resolves to a loopback, link-local or cloud metadata address, and in a multi-tenant deployment when it is or resolves to a private one (10.x, 172.16-31.x, 192.168.x, *.internal and the like), except for the deployment\'s own organization.';
 
@@ -382,7 +382,7 @@ const AuthSectionSchema = z.strictObject({
 // they are sent to, so an env: ref could hand the deployment's env to any server.
 const emailSecretRef = SecretRefSchema.refine((ref) => ref.startsWith('secret:'), 'Must be a "secret:NAME" ref');
 
-// A host name only: a pasted smtp:// URL or user:pass@host would keep the password in org.yaml (DAT-1638).
+// A host name only: a pasted smtp:// URL or user:pass@host would keep the password in org.yaml.
 const SmtpHostSchema = serverHostSchema(
   'A host name or IP address only, without a scheme, user:password@, port or path: set port, and username with passwordRef (a "secret:NAME" ref) for the password',
 );
@@ -1286,7 +1286,7 @@ const MetricSchema = z.strictObject({
     .describe('The value accumulates through the month (e.g. month-to-date x 12), so it is small early in a month. When it is part of a composite, the generic composite guidance says the composite dips early in the month.'),
 });
 
-/** A semantic.yaml entry's connection (DAT-1953): an id, checked against org.yaml's connections on save (loader.ts). */
+/** A semantic.yaml entry's connection: an id, checked against org.yaml's connections on save (loader.ts). */
 const entryConnection = (description: string) =>
   z.string().trim().regex(CONNECTION_ID_PATTERN, 'Must be a connection id, e.g. warehouse').optional().describe(description);
 

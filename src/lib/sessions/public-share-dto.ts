@@ -4,8 +4,8 @@ import type { ChartConfig } from '@/types';
 
 /**
  * What GET /api/share gives anyone who holds a session's share link, signed in
- * or not: only what /share/[id] renders, as toPublicDeckDTO does for decks
- * (DAT-1963). A whitelist: no message metadata (files and images uploaded in
+ * or not: only what /share/[id] renders, as toPublicDeckDTO does for decks.
+ * A whitelist: no message metadata (files and images uploaded in
  * chat, tool steps, connection ids, the SQL-to-connection map, Slack reply
  * channels), no owner id, and no comments or reactions, which the page loads
  * through /api/comments and /api/reactions. A chart's data loses the SQL its

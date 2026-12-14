@@ -5,8 +5,8 @@ import { resetOrgConnectionsCache } from '@/hooks/useOrgConnections';
 import type { Artifact } from '@/types';
 
 /**
- * The artifact SQL panel names the connection its SQL ran on (DAT-1561) and formats the SQL in its dialect
- * (DAT-1955), over a fake GET /api/connections.
+ * The artifact SQL panel names the connection its SQL ran on and formats the SQL in its dialect,
+ * over a fake GET /api/connections.
  */
 
 vi.mock('@/components/sql/SqlEditor', () => ({
@@ -93,7 +93,7 @@ describe('ArtifactSqlPanel connection badge', () => {
 // Postgres's ->> is one operator; Snowflake's formatter splits it into "-> >", which changes the SQL.
 const JSON_SQL = "select d->>'k' as k from t where b = :region";
 const AS_POSTGRES = "select\n  d ->> 'k' as k\nfrom\n  t\nwhere\n  b = :region";
-// What the panel formatted every query as before DAT-1955.
+// What the panel formatted every query as before it used the connection's dialect.
 const AS_BEFORE = format(JSON_SQL, { language: 'snowflake', tabWidth: 2, paramTypes: { named: [':'] } });
 
 describe('ArtifactSqlPanel Format', () => {

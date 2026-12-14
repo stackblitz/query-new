@@ -3,15 +3,15 @@ import { bindOrg, openRequestOrgScope } from '@/lib/db/org-context';
 import type { SupportToken } from '@/lib/impersonation-token';
 import { isMultiTenant } from './platform';
 
-// The org a request acts in (DAT-1263). Every query on a table with org_id
+// The org a request acts in. Every query on a table with org_id
 // filters by it, and every insert sets it; src/lib/orgs/org-scope.test.ts lists
 // the queries that don't yet.
 //
-// Single-tenant: always SINGLE_ORG_ID, with no query. Multi-tenant (DAT-1368):
+// Single-tenant: always SINGLE_ORG_ID, with no query. Multi-tenant:
 // the org the user switched to (src/lib/orgs/switch.ts), checked on every call
 // so losing the membership or the org being suspended moves them on at their
 // next request: to the deployment's org if its sign-in policy admits them, else
-// to another org they are in. An account in no org (DAT-1371) gets NoOrgError,
+// to another org they are in. An account in no org gets NoOrgError,
 // never the deployment's org.
 //
 // Under DB_RLS=enforce it also scopes the rest of the request to that org
@@ -19,10 +19,10 @@ import { isMultiTenant } from './platform';
 // caller's code after `await resolveOrgId(user)` runs in it.
 
 /**
- * Multi-tenant only: the account is in no org, so it may act in none (DAT-1371).
+ * Multi-tenant only: the account is in no org, so it may act in none.
  *
  * It carries the digest of next/navigation's forbidden(), so a route handler
- * that lets it escape answers 403, not 500 (DAT-1437). One place for every
+ * that lets it escape answers 403, not 500. One place for every
  * API route; forbidden() itself needs experimental.authInterrupts.
  */
 export class NoOrgError extends Error {
@@ -37,7 +37,7 @@ export class NoOrgError extends Error {
 /**
  * For `resolveOrgId(user).catch(noOrgAsNull)`: NoOrgError as no org (null);
  * any other error still throws. Where a signed-out visitor may read too (a
- * public paper), an account in no org reads as signed out (DAT-1852, DAT-1873).
+ * public paper), an account in no org reads as signed out.
  */
 export function noOrgAsNull(err: unknown): null {
   if (err instanceof NoOrgError) return null;
@@ -55,7 +55,7 @@ export async function resolveOrgId(user: OrgUser): Promise<string> {
 
 async function findOrgId(user: OrgUser): Promise<string> {
   if (user.supportSessionId) {
-    // A support session (DAT-1433) acts in the target's org, and only for a
+    // A support session acts in the target's org, and only for a
     // platform admin. Imported lazily: they pull in Auth.js and the DB.
     const [{ isPlatformAdmin }, { supportSessionLive }] = await Promise.all([
       import('@/lib/platform/admins'),

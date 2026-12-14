@@ -21,7 +21,7 @@ function postViewed(sessionId: string, keepalive = false): Promise<unknown> {
 }
 
 /**
- * Records that the user has seen `sessionId` (DAT-1417), which clears its
+ * Records that the user has seen `sessionId`, which clears its
  * "new result" bar in their history list and mutes a failure: on load, when a
  * run ends while the tab is visible, when the tab comes back after a run ended
  * while it was hidden, and on leaving right after a run ended. A run that ends

@@ -248,7 +248,7 @@ describe.runIf(process.env.CLICKHOUSE_TESTS === '1')('ClickHouse adapter against
       expect(clickhouseAdapter.isInputError(error)).toBe(false);
     });
 
-    it("runs under a profile's lower MAX for max_execution_time, never sending more, and reports it as the limit (DAT-1699)", async () => {
+    it("runs under a profile's lower MAX for max_execution_time, never sending more, and reports it as the limit", async () => {
       const cappedClient = await clickhouseAdapter.connect(settings(capped), { password: GUIDE_PASSWORD });
       try {
         // A 20s call: sending 20 would break the MAX on every query (SETTING_CONSTRAINT_VIOLATION).

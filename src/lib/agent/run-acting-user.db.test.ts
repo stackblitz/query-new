@@ -3,13 +3,13 @@ import { NextRequest } from 'next/server';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * DAT-1971 against a real, migrated Postgres (drizzle/0122): a run an admin
+ * Against a real, migrated Postgres (drizzle/0122): a run an admin
  * starts while impersonating a member records the admin on the run
  * (runs.acting_user_id), queued or not, and the audit events the run's tools
  * record name the admin as the actor, the member as actingAs. A run nobody
  * impersonated records no one. Deleting the admin's profile row clears the
  * column (ON DELETE SET NULL) and keeps the run.
- * DAT-1975 (drizzle/0124): a steer the admin sent while impersonating records
+ * With drizzle/0124: a steer the admin sent while impersonating records
  * them (messages.acting_user_id), and the run it becomes when it is requeued
  * after its run ended records them too.
  * Runs only with RUN_ACTING_USER_DB_TESTS=1 and DATABASE_URL.

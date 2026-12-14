@@ -263,7 +263,7 @@ describe('openAiCompatFetch through the Anthropic SDK', () => {
   });
 });
 
-// DAT-1671: OpenRouter reports an error after a stream started as a chunk with
+// OpenRouter reports an error after a stream started as a chunk with
 // `error` and `finish_reason: "error"`, under the 200; zidane ended the turn on it.
 describe('withStreamErrors', () => {
   const encoder = new TextEncoder();

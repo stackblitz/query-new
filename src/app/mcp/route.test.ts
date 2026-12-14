@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SINGLE_ORG_ID } from '@/lib/db/schema';
 
 /**
- * /mcp's branding (DAT-1420): the 401 challenge, sent before any org is known,
+ * /mcp's branding: the 401 challenge, sent before any org is known,
  * names the product generically; once the token resolves, the server and its
  * results carry the token's org's branding, never the deployment org's. The
  * token store, branding and the MCP server are stubbed; the auth check is real.

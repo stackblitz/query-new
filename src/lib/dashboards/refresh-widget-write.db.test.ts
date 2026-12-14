@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 /**
- * A refresh's widget write (saveRefreshedWidget, DAT-1950) against a real, migrated Postgres: it writes a widget
+ * A refresh's widget write (saveRefreshedWidget) against a real, migrated Postgres: it writes a widget
  * through its dashboard, in the dashboard's org. dashboard_widgets has no org_id, so a write by the widget's id alone
  * would change a widget of any dashboard, in any org. A widget id of another dashboard of the same org, or of another
  * org's, changes nothing. Runs only with DASHBOARD_REFRESH_DB_TESTS=1 and a database (DATABASE_URL).

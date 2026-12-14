@@ -8,7 +8,7 @@ import { REFUSED_SQL_PLACEHOLDER, type QueryLogContext } from '@/lib/warehouse/q
 import { pooledSnowflakeClient } from '@/lib/warehouse/adapters/snowflake';
 
 // Workflow app queries (the app bridge's POST /api/workflows/[id]/app/query and
-// save_app_query's test run) on the adapter's runQuery (DAT-1641), against a
+// save_app_query's test run) on the adapter's runQuery, against a
 // stand-in for snowflake-sdk's Connection whose values come from the pinned
 // SDK's own Column, as in snowflake.test.ts: the wire text Snowflake sends,
 // converted as the SDK does for arrays with fetchAsString (the adapter).
@@ -138,7 +138,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('runBoundAppQuery on Snowflake: the rows on the adapter (DAT-1641)', () => {
+describe('runBoundAppQuery on Snowflake: the rows on the adapter', () => {
   const COLUMNS: WireColumn[] = [
     { name: 'ID', type: 'fixed' },
     { name: 'ID', type: 'fixed' },
@@ -157,7 +157,7 @@ describe('runBoundAppQuery on Snowflake: the rows on the adapter (DAT-1641)', ()
 
   // Positional rows under unique names, NUMBER exact, FLOAT's NaN as text, bytes as base64,
   // DATE and TIMESTAMP_NTZ as the session's formatted text (no time zone). The SDK's name-keyed
-  // row had overwritten a.id with b.id and rounded it, and given dates as UTC instants (DAT-1641).
+  // row had overwritten a.id with b.id and rounded it, and given dates as UTC instants.
   const AFTER = {
     columns: ['ID', 'ID_2', 'AMOUNT', 'RATIO', 'DAY', 'AT', 'NAME', 'OK', 'V', 'B'],
     rows: [{ ID: '9007199254740993', ID_2: 7, AMOUNT: 12.3, RATIO: 'NaN', DAY: '2024-01-01', AT: '2024-01-01 00:00:00.000', NAME: 'x', OK: true, V: { a: 1 }, B: 'q80=' }],
@@ -188,7 +188,7 @@ describe('runBoundAppQuery on Snowflake: the rows on the adapter (DAT-1641)', ()
   });
 });
 
-describe('runBoundAppQuery on Snowflake: truncated without the total row count (DAT-1641)', () => {
+describe('runBoundAppQuery on Snowflake: truncated without the total row count', () => {
   it('marks a result over the limit truncated, as total > limit did, from a fetch of limit + 1 rows', async () => {
     const { client, execute, streamed } = daysClient(50);
     const sql = 'SELECT day, n FROM t ORDER BY day';

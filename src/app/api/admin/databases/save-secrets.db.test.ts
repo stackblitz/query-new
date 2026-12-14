@@ -33,7 +33,7 @@ describe.runIf(process.env.DATABASES_SAVE_DB_TESTS === '1')('Settings → Databa
     await db.delete(organizations).where(inArray(organizations.id, createdOrgs));
   });
 
-  // Secret names are still unique across orgs (the name-only primary key, until DAT-1541 step 2): an id of its own per test.
+  // Secret names are still unique across orgs (the name-only primary key, until step 2 drops it): an id of its own per test.
   const connectionId = () => `dbs_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
   const BASE_YAML = `org:
   allowedEmailDomains: [example.test]
@@ -102,14 +102,14 @@ connections:
     expect(await resolveSecretRef(`secret:${name}`, orgId)).toBe('first-password');
   });
 
-  /** Deletes connection `id` from `row` with its secrets, as DELETE /api/admin/databases/[id]?deleteSecrets=1 saves it (DAT-1665). */
+  /** Deletes connection `id` from `row` with its secrets, as DELETE /api/admin/databases/[id]?deleteSecrets=1 saves it. */
   function deleteWithSecrets(orgId: string, row: Row, id: string, names: string[]) {
     return saveEdit({ orgId, email: ACTOR }, row, removeConnectionFromOrgYaml(row.orgYaml, id), { action: 'connection.delete', target: id }, async (tx) => {
       for (const name of names) await deleteOrgSecret(orgId, name, ACTOR, { tx });
     });
   }
 
-  it("a delete with its secrets deletes them in the save, audited; a stale one deletes none (DAT-1665)", async () => {
+  it("a delete with its secrets deletes them in the save, audited; a stale one deletes none", async () => {
     const { orgId, row } = await newOrg();
     const id = connectionId();
     const name = `DB_${id.toUpperCase()}_PASSWORD`;

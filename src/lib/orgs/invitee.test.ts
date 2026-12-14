@@ -3,7 +3,7 @@ import { SINGLE_ORG_ID } from '@/lib/db/schema';
 import { queries } from '@/test-utils/query-recorder';
 
 /**
- * Who an invite by email reaches (DAT-1459): one rule for chat and workflow
+ * Who an invite by email reaches: one rule for chat and workflow
  * invites, and "no account" / "not a member" doing the same work. The DB is
  * the query recorder, so the tests compare the queries each answer runs.
  */
@@ -114,7 +114,7 @@ describe('resolveInvitee', () => {
     expect(getAuthSettings).toHaveBeenCalledWith(SINGLE_ORG_ID);
   });
 
-  it('single-tenant: refuses any other address with the domain message, creating no profile (DAT-1462)', async () => {
+  it('single-tenant: refuses any other address with the domain message, creating no profile', async () => {
     const refused = await work(() => resolveInvitee('stranger@gmail.com', SINGLE_ORG_ID), 'stranger@gmail.com');
     expect(refused.result).toEqual({ refused: 'Only @acme.com email addresses are allowed' });
     expect(refused.queries).toEqual([]);

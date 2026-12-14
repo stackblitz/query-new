@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SINGLE_ORG_ID } from '@/lib/db/schema';
 
 /**
- * Per-org run limits (DAT-1269): how the effective limits come from org.yaml,
+ * Per-org run limits: how the effective limits come from org.yaml,
  * the env and the org, the verdict on a usage, and that the counts read one
  * org only. The DB is mocked; the counting SQL is rendered so its filters can
  * be checked. Its plans on a real DB are in the PR description.
@@ -107,7 +107,7 @@ describe('mergeOrgRunLimits', () => {
     });
   });
 
-  // DAT-1426: a budget the org sets for itself, so no default and no ceiling, in any org.
+  // A budget the org sets for itself, so no default and no ceiling, in any org.
   it('takes the monthly LLM budget as set, in any org, and none when unset', () => {
     expect(mergeOrgRunLimits(ORG_A, { monthlyLlmTokens: 9_000_000_000 }, {}).monthlyLlmTokens).toBe(9_000_000_000);
     expect(mergeOrgRunLimits(SINGLE_ORG_ID, { monthlyLlmTokens: 5 }, {}).monthlyLlmTokens).toBe(5);
@@ -115,7 +115,7 @@ describe('mergeOrgRunLimits', () => {
   });
 });
 
-// DAT-1427: platform admins' per-org overrides, outside the org config.
+// Platform admins' per-org overrides, outside the org config.
 describe('mergeOrgRunLimits with platform overrides', () => {
   it("applies the lower of the org's own setting and the override", () => {
     expect(mergeOrgRunLimits(ORG_A, { maxConcurrentRuns: 2, maxRunsPerHour: 40 }, {}, { maxConcurrentRuns: 3, maxRunsPerHour: 10 })).toEqual({
@@ -354,7 +354,7 @@ describe('checkOrgRunLimits', () => {
   });
 });
 
-// DAT-1426: month to date = the days before today (read once a day) + today.
+// Month to date = the days before today (read once a day) + today.
 describe('checkOrgRunLimits and the monthly LLM budget', () => {
   const NOW = Date.UTC(2026, 10, 16, 12);
   const monthReads = () => executed.filter((q) => q.sql.includes('llm_tokens_before_today'));
@@ -441,7 +441,7 @@ describe('checkOrgRunLimits and the monthly LLM budget', () => {
   });
 });
 
-// DAT-1425: a run over a warehouse cap would only have its queries refused one
+// A run over a warehouse cap would only have its queries refused one
 // by one, after spending LLM tokens, so admission refuses it up front.
 describe('checkOrgRunLimits and the warehouse caps', () => {
   const warehouseReads = () => executed.filter((q) => q.sql.includes('app.warehouse_query_log'));
@@ -522,7 +522,7 @@ describe('getOrgRunUsage org scoping', () => {
     const [{ sql, params }] = executed;
     expect(params).toEqual([ORG_B, ORG_B, ORG_B]);
     expect(sql.match(/WHERE org_id = \$\d AND created_at >= NOW\(\) - INTERVAL/g)).toHaveLength(2);
-    // The hourly run count reads the starts, which outlive a deleted conversation's runs (DAT-1450).
+    // The hourly run count reads the starts, which outlive a deleted conversation's runs.
     expect(sql).toMatch(/FROM app\.run_starts\s+WHERE org_id = \$\d AND started_at >= NOW\(\) - INTERVAL '1 hour'/);
     expect(sql).toContain("status IN ('running', 'queued')");
     expect(sql).toContain("INTERVAL '7200 seconds'");

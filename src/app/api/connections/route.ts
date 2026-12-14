@@ -9,10 +9,10 @@ import { CONNECTION_SPECS } from '@/lib/warehouse/settings';
 
 /**
  * GET /api/connections — the caller's org's enabled connections, for the badge
- * that names the database behind a query (DAT-1561, W.11) and the SQL panels
- * that format it in its dialect (DAT-1955): id, label, engine, whether it is the
+ * that names the database behind a query (W.11) and the SQL panels
+ * that format it in its dialect: id, label, engine, whether it is the
  * default, sql-formatter's name for its dialect, and the admin's description for
- * the composer's Sources picker (DAT-1956). No settings, so no host,
+ * the composer's Sources picker. No settings, so no host,
  * database or secret reference; any member may read it, as the agent's step
  * labels already name the ids.
  */

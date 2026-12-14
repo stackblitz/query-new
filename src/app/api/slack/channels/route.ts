@@ -5,8 +5,8 @@ import { getSlackClient } from '@/lib/slack/credentials';
 
 /**
  * The channels the picker offers: only those the caller's Slack account (by
- * their email) is in, the only ones a share or a schedule may post to
- * (DAT-1330, DAT-1964). Listing every channel the bot is in showed members the
+ * their email) is in, the only ones a share or a schedule may post to.
+ * Listing every channel the bot is in showed members the
  * names of private channels they aren't in.
  */
 export async function GET() {

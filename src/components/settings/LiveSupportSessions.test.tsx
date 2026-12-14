@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-/** The owners' list of live platform support sessions (DAT-1482) over a fake API. */
+/** The owners' list of live platform support sessions over a fake API. */
 
 const { LiveSupportSessions } = await import('./LiveSupportSessions');
 

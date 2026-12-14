@@ -9,7 +9,7 @@ import { PACK_CONNECTOR_PROMPTS } from '@org-pack/connector-prompts';
 import type { ConnectorType } from '../connectors/types';
 import type { EnabledConnectors } from './types';
 
-/** Text that names the default connection's engine takes it (`warehouse`, e.g. "Snowflake", DAT-1648). */
+/** Text that names the default connection's engine takes it (`warehouse`, e.g. "Snowflake"). */
 type PackText = string | ((warehouse: string) => string);
 
 /** A pack connector's prompt text, by where it renders. */

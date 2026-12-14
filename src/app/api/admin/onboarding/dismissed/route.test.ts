@@ -8,7 +8,7 @@ import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 vi.mock('@/lib/db/ensure-profile', () => ({
   ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })),
 }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -136,7 +136,7 @@ describe('/api/admin/onboarding/dismissed', () => {
     expect((await bringBack({ expectedVersion: 4, ids: [CUBE] })).status).toBe(409);
   });
 
-  it("POST answers 400 with the issues when the save's own checks refuse the stored org.yaml (DAT-1617)", async () => {
+  it("POST answers 400 with the issues when the save's own checks refuse the stored org.yaml", async () => {
     const issue = { file: 'org.yaml' as const, path: 'llm.baseUrl', line: 3, message: 'llm.baseUrl resolves to a private address (10.0.0.5), which this org may not use' };
     vi.mocked(store.saveOrgConfigIfLatest).mockRejectedValue(new OrgConfigError([issue]));
     const response = await bringBack({ expectedVersion: 4, ids: [CUBE] });

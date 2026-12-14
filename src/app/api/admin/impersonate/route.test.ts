@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const ADMIN = 'admin@example.com';
 const TARGET = 'someone@example.com';
 const OTHER_ORG = '00000000-0000-0000-0000-0000000000b2';
-// The admin's sign-in (DAT-1837), which a started impersonation is bound to (DAT-1889).
+// The admin's sign-in, which a started impersonation is bound to.
 const SID = 'sid-1';
 
 let sessionEmail: string | null = ADMIN;
@@ -33,11 +33,11 @@ const getAccount = vi.fn(async (email: string, _opts?: { fresh?: boolean }) => a
 const getOrgAccess = vi.fn(async (email: string, _orgId: string, _opts?: { fresh?: boolean }) => access(email));
 const ensureProfile = vi.fn(async ({ email }: { email: string }) => ({ id: 'p-admin', email }));
 const markImpersonationStopped = vi.fn((_startId: string, _exp?: number) => {});
-// Exit's fallback when the stop row can't be written (DAT-1838).
+// Exit's fallback when the stop row can't be written.
 const recordImpersonationStop = vi.fn(async (_startId: string, _exp: number) => {});
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
-  // The session's sign-out is the DB's (DAT-1853); these sessions have a sid, so it is asked.
+  // The session's sign-out is the DB's; these sessions have a sid, so it is asked.
   sessionSignedOut: async (_sid: string) => false,
   recordImpersonationStop: (startId: string, exp: number) => recordImpersonationStop(startId, exp),
 }));
@@ -59,7 +59,7 @@ vi.mock('@/lib/db/ensure-profile', () => ({
   ensureProfile: (user: { email: string }) => ensureProfile(user),
 }));
 
-// This replica's stop cache (getAuthenticatedUser's, DAT-1823).
+// This replica's stop cache (getAuthenticatedUser's).
 vi.mock('@/lib/db/helpers', () => ({
   markImpersonationStopped: (startId: string, exp?: number) => markImpersonationStopped(startId, exp),
 }));
@@ -170,7 +170,7 @@ describe('POST /api/admin/impersonate', () => {
     expect(verifyImpersonationToken(setCalls[0].value, ADMIN)).toMatchObject({ target: TARGET, actor: ADMIN, orgId: SINGLE_ORG_ID });
   });
 
-  it("binds the token to the admin's sign-in, so no later one resumes it (DAT-1889)", async () => {
+  it("binds the token to the admin's sign-in, so no later one resumes it", async () => {
     sessionSid = 'sid-started-here';
     expect((await POST(post({ email: TARGET }))).status).toBe(200);
     expect(verifyImpersonationToken(jar.get('admin-impersonate')!, ADMIN)?.sid).toBe('sid-started-here');
@@ -209,11 +209,11 @@ describe('POST /api/admin/impersonate', () => {
       }),
       expect.objectContaining({ actorEmail: ADMIN, action: 'impersonation.start', target: TARGET }),
     ]);
-    // Written: this replica refuses a copy of the previous cookie at once (DAT-1823), until it expires.
+    // Written: this replica refuses a copy of the previous cookie at once, until it expires.
     expect(markImpersonationStopped).toHaveBeenCalledWith('start-prev', verifyImpersonationToken(previousCookie, ADMIN)!.exp);
   });
 
-  it("names each start's id in its start row and its token, a new one per start (DAT-1799)", async () => {
+  it("names each start's id in its start row and its token, a new one per start", async () => {
     const startIds: string[] = [];
     for (const email of [TARGET, 'other@example.com']) {
       recordAuditEvents.mockClear();
@@ -230,7 +230,7 @@ describe('POST /api/admin/impersonate', () => {
     expect(stop).toMatchObject({ action: 'impersonation.stop', target: TARGET, metadata: { startId: startIds[0] } });
   });
 
-  it("closes the previous session as verified when it was started in an earlier sign-in (DAT-1889)", async () => {
+  it("closes the previous session as verified when it was started in an earlier sign-in", async () => {
     // A leftover cookie never takes effect, but the switch still has to close its start.
     sessionSid = 'sid-2';
     jar.set('admin-impersonate', signImpersonationToken({ target: 'previous@example.com', actor: ADMIN, orgId: SINGLE_ORG_ID, startId: 'start-prev', sid: SID }));
@@ -316,7 +316,7 @@ describe('POST /api/admin/impersonate', () => {
     expect(setCalls).toHaveLength(0);
   });
 
-  it("refuses a removed (disabled) member as it refuses a non-member, single-tenant where everyone is a member (DAT-1809)", async () => {
+  it("refuses a removed (disabled) member as it refuses a non-member, single-tenant where everyone is a member", async () => {
     // Membership is the real check: single-tenant (MULTI_TENANT unset), every email is in the org.
     disabled.add('removed@example.com');
     jar.set('admin-impersonate', signImpersonationToken({ target: TARGET, actor: ADMIN, orgId: SINGLE_ORG_ID, sid: SID }));
@@ -330,7 +330,7 @@ describe('POST /api/admin/impersonate', () => {
     expect(verifyImpersonationToken(jar.get('admin-impersonate')!, ADMIN)?.target).toBe(TARGET);
   });
 
-  it('refuses an email with no account as it refuses a non-member, single-tenant, creating no profile (DAT-1822)', async () => {
+  it('refuses an email with no account as it refuses a non-member, single-tenant, creating no profile', async () => {
     noAccount.add('nobody@example.com');
     jar.set('admin-impersonate', signImpersonationToken({ target: TARGET, actor: ADMIN, orgId: SINGLE_ORG_ID, sid: SID }));
     const res = await POST(post({ email: 'Nobody@Example.com' }));
@@ -345,7 +345,7 @@ describe('POST /api/admin/impersonate', () => {
     expect(verifyImpersonationToken(jar.get('admin-impersonate')!, ADMIN)?.target).toBe(TARGET);
   });
 
-  it("refuses an account the single-tenant sign-in policy no longer admits (DAT-1822)", async () => {
+  it("refuses an account the single-tenant sign-in policy no longer admits", async () => {
     // Has a profile (e.g. from before the domain was dropped), but couldn't sign in.
     const res = await POST(post({ email: 'old@gmail.com' }));
     expect(res.status).toBe(404);
@@ -354,7 +354,7 @@ describe('POST /api/admin/impersonate', () => {
     expect(setCalls).toHaveLength(0);
   });
 
-  it("refuses an email with no account multi-tenant too, though the deployment's policy admits it (DAT-1822)", async () => {
+  it("refuses an email with no account multi-tenant too, though the deployment's policy admits it", async () => {
     vi.stubEnv('MULTI_TENANT', 'true');
     noAccount.add('nobody@example.com');
     const res = await POST(post({ email: 'nobody@example.com' }));
@@ -363,7 +363,7 @@ describe('POST /api/admin/impersonate', () => {
     expect(setCalls).toHaveLength(0);
   });
 
-  describe("never a role above the admin's own (DAT-1927)", () => {
+  describe("never a role above the admin's own", () => {
     it('refuses an admin impersonating an owner, auditing nothing and keeping the current impersonation', async () => {
       roles.set('boss@example.com', 'owner');
       jar.set('admin-impersonate', signImpersonationToken({ target: TARGET, actor: ADMIN, orgId: SINGLE_ORG_ID, sid: SID }));
@@ -444,7 +444,7 @@ describe('DELETE /api/admin/impersonate', () => {
     const res = await DELETE();
 
     expect(res.status).toBe(200);
-    // startId: what an open stream in another tab finds to end itself (DAT-1799).
+    // startId: what an open stream in another tab finds to end itself.
     expect(recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         actorEmail: ADMIN,
@@ -457,13 +457,13 @@ describe('DELETE /api/admin/impersonate', () => {
       ['admin-impersonate', '', 0],
       ['admin-impersonate-display', '', 0],
     ]);
-    // Written: this replica refuses a copy of the cookie at once (DAT-1823).
+    // Written: this replica refuses a copy of the cookie at once.
     expect(markImpersonationStopped).toHaveBeenCalledWith('start-1', expect.any(Number));
-    // Recorded: nothing to warn the admin of (DAT-1876).
+    // Recorded: nothing to warn the admin of.
     expect(await res.json()).toEqual({ success: true });
   });
 
-  it('audits a verified stop with its start id for a cookie left over from an earlier sign-in (DAT-1889)', async () => {
+  it('audits a verified stop with its start id for a cookie left over from an earlier sign-in', async () => {
     // Exit verifies without the sid: a leftover cookie is never honoured, but its start still needs a stop row.
     sessionSid = 'sid-2';
     jar.set('admin-impersonate', signImpersonationToken({ target: TARGET, actor: ADMIN, orgId: SINGLE_ORG_ID, startId: 'start-old', sid: SID }));
@@ -528,7 +528,7 @@ describe('DELETE /api/admin/impersonate', () => {
     );
   });
 
-  it('still clears cookies when the stop cannot be recorded at all, and says until when it stays honoured elsewhere (DAT-1876)', async () => {
+  it('still clears cookies when the stop cannot be recorded at all, and says until when it stays honoured elsewhere', async () => {
     const cookie = signImpersonationToken({ target: TARGET, actor: ADMIN, orgId: SINGLE_ORG_ID, startId: 'start-1', sid: SID });
     const { exp } = verifyImpersonationToken(cookie, ADMIN)!;
     jar.set('admin-impersonate', cookie);
@@ -581,7 +581,7 @@ describe('DELETE /api/admin/impersonate', () => {
       await vi.advanceTimersByTimeAsync(1);
       const res = await pending;
       expect(res.status).toBe(200);
-      // Out of budget before any write landed: unrecorded, as far as Exit knows (DAT-1876).
+      // Out of budget before any write landed: unrecorded, as far as Exit knows.
       expect(await res.json()).toMatchObject({ stopUnrecordedUntil: expect.any(String) });
       expect(setCalls.map((c) => c.name)).toEqual(['admin-impersonate', 'admin-impersonate-display']);
       expect(markImpersonationStopped).toHaveBeenCalledWith('start-1', expect.any(Number));
@@ -607,7 +607,7 @@ describe('DELETE /api/admin/impersonate', () => {
     });
   });
 
-  describe('a stop row that fails to write (DAT-1838)', () => {
+  describe('a stop row that fails to write', () => {
     it('retries it once, recording nothing else when the retry lands', async () => {
       jar.set('admin-impersonate', signImpersonationToken({ target: TARGET, actor: ADMIN, orgId: SINGLE_ORG_ID, startId: 'start-1', sid: SID }));
       recordAuditEvent.mockRejectedValueOnce(new Error('connection reset'));
@@ -633,9 +633,9 @@ describe('DELETE /api/admin/impersonate', () => {
       expect(recordAuditEvent).toHaveBeenCalledTimes(2);
       // Other tabs' streams and a copied cookie ask impersonationStopped, which reads it.
       expect(recordImpersonationStop).toHaveBeenCalledWith('start-1', exp);
-      // Kept on this replica until the same expiry, the 30 s re-read notwithstanding (DAT-1838).
+      // Kept on this replica until the same expiry, the 30 s re-read notwithstanding.
       expect(markImpersonationStopped).toHaveBeenCalledWith('start-1', exp);
-      // Recorded by the fallback: no warning (DAT-1876).
+      // Recorded by the fallback: no warning.
       expect(await res.json()).toEqual({ success: true });
       expect(setCalls.map((c) => c.name)).toEqual(['admin-impersonate', 'admin-impersonate-display']);
     });

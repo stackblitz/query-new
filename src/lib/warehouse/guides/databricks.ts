@@ -8,7 +8,7 @@ const q = (name: string) => DIALECTS.databricks.quoteIdentifier(name);
  * The STATEMENT_TIMEOUT to ask for: our longest client deadline. The
  * Statement Execution API is sessionless and takes no timeout, so a statement
  * left running when this process dies stops only at the warehouse's or the
- * workspace's STATEMENT_TIMEOUT (DAT-1697). No margin is needed: Databricks
+ * workspace's STATEMENT_TIMEOUT. No margin is needed: Databricks
  * counts from the start of execution, after our deadline's clock started.
  */
 export const RECOMMENDED_STATEMENT_TIMEOUT_S = Math.max(...Object.values(QUERY_DEADLINES_MS)) / 1000;

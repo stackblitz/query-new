@@ -6,7 +6,7 @@ import { AggregateView } from './AggregateView';
 describe('AggregateView', () => {
   afterEach(cleanup);
 
-  // DAT-1660: refresh stores SQL NULL (SUM over an empty window) as null.
+  // Refresh stores SQL NULL (SUM over an empty window) as null.
   it('shows a figure whose SQL returned NULL as "—", like KPICard, not "null"', () => {
     render(<AggregateView aggregate={{ label: 'Total ARR', values: { ARR: null } }} />);
     expect(screen.getByText('—')).toBeTruthy();

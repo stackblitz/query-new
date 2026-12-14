@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-/** POST /api/share over a mocked DB: expiresInDays is validated before a link is created (DAT-1929). */
+/** POST /api/share over a mocked DB: expiresInDays is validated before a link is created. */
 
 const USER = { id: 'u-1', email: 'ann@acme.com' };
 const db = vi.hoisted(() => ({ inserted: [] as { expiresAt: Date | null }[] }));

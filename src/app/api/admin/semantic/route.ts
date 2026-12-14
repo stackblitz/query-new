@@ -11,12 +11,12 @@ import { getLatestOrgConfigVersion, saveOrgConfigIfLatest } from '@/lib/org-conf
 import { OrgYamlEditError } from '@/lib/org-config/warehouse-form';
 import { storedConnections } from '../databases/shared';
 
-// Settings → Admin → Semantic layer (DAT-1298): GET lists semantic.yaml's
+// Settings → Admin → Semantic layer: GET lists semantic.yaml's
 // items (cubes, metrics, routing rules, glossary, ...) and sections
 // (compositeGuidance and the lists of strings); PUT makes one item's or
 // section's edit and saves it as the next version. Admin-only, checked on the real session email: the
 // semantic layer goes into every agent prompt. GET also lists org.yaml's
-// connections, which an entry's connection picks from (DAT-1995).
+// connections, which an entry's connection picks from.
 //
 // Only semantic.yaml changes, so the import's other checks (sign-in lockout,
 // LLM settings) have nothing to look at: strict validation of the whole

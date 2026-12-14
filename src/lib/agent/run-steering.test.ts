@@ -197,7 +197,7 @@ describe('settlePendingSteers', () => {
     expect(getOrgRunUsage).not.toHaveBeenCalled();
   });
 
-  // DAT-1975: its audit events name the admin who sent it while impersonating, as /api/chat's run would.
+  // Its audit events name the admin who sent it while impersonating, as /api/chat's run would.
   it('gives the queued run the admin who sent the steer while impersonating its sender', async () => {
     results.push(
       [],
@@ -270,7 +270,7 @@ describe('settlePendingSteers', () => {
     expect(notifyQueueChanged).toHaveBeenCalledWith('s1');
   });
 
-  // DAT-1425: a requeued steer is a new run, so a warehouse cap refuses it like any other.
+  // A requeued steer is a new run, so a warehouse cap refuses it like any other.
   const WAREHOUSE_CAP: Refusal = {
     refused: 'warehouseQueriesPerHour',
     message: 'Your organization has run 1,000 warehouse queries in the last hour, its limit of 1,000 an hour. Try again in a few minutes.',
@@ -315,7 +315,7 @@ describe('settlePendingSteers', () => {
     expect(ops[5].where).toBe(`("app"."messages"."id" in ("m2") and "app"."messages"."session_id" = "s1")`);
   });
 
-  // DAT-1586: drizzle/0096 refuses a run for a deleted profile, which would roll back every steer.
+  // drizzle/0096 refuses a run for a deleted profile, which would roll back every steer.
   it("marks a deleted sender's steers not sent, and gives their place under the limits to the others", async () => {
     resolveOrgRunLimits.mockResolvedValue({ ...NO_LIMITS, maxRunsPerHour: 2 });
     getOrgRunUsage.mockResolvedValue({ ...IDLE, runsLastHour: 1 });

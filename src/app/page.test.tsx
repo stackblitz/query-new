@@ -141,7 +141,7 @@ describe('Home', () => {
     expect(chatPanelProps.current?.onMembersChange).toBe(setMembers);
   });
 
-  // A refused first message (an org with no LLM set up, DAT-1420; an org limit)
+  // A refused first message (an org with no LLM set up; an org limit)
   // drops back to the landing page, which must say why.
   it('shows why a first message was refused on the landing page', () => {
     chat.messages = [];
@@ -314,7 +314,7 @@ describe('Home', () => {
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
-  // DAT-1992: the dashboard's chat is its own useChat, so the picks go with the handoff.
+  // The dashboard's chat is its own useChat, so the picks go with the handoff.
   describe('a question routed to a new dashboard', () => {
     async function routeToDashboard() {
       chat.messages = [];

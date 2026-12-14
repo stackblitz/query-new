@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 /**
- * loadWidgetEditContext against a real, migrated Postgres (DAT-1926): the
+ * loadWidgetEditContext against a real, migrated Postgres: the
  * <editing_widget> block quotes a widget's SQL and config into the prompt, so
  * it reads only a widget of the run's dashboard in the run's org. A widget id
  * of another org's dashboard, or of another dashboard of the same org, reads

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { dbTestFlags, roleUrl } from '../../../scripts/db/non-superuser-check.mjs';
 
-// scripts/db/non-superuser-check.mjs (DAT-1599). The migrate itself needs a
+// scripts/db/non-superuser-check.mjs. The migrate itself needs a
 // database; see docs/DEBUGGING.md ("Migrating as a non-superuser").
 describe('non-superuser migration check', () => {
   it('points the admin URL at the scratch database, as the given role', () => {

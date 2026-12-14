@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-/** An account in no org (DAT-1371): its invitations and "Create organization", over a fake /api/orgs. */
+/** An account in no org: its invitations and "Create organization", over a fake /api/orgs. */
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('sonner', () => ({ toast }));

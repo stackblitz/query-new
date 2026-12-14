@@ -245,7 +245,7 @@ describe('buildPartialErrors', () => {
 describe('applyPartialErrors', () => {
   const a = widget('a', chart(), { type: 'chart' });
 
-  it('keeps the flag when the widget is only moved: a newer updated_at, same data (DAT-1881)', () => {
+  it('keeps the flag when the widget is only moved: a newer updated_at, same data', () => {
     const moved = widget('a', a.config, { type: 'chart', sort_order: 3, updated_at: '2026-09-29T00:05:00Z' });
     const errors = { a: { version: keyOf(a), error: 'aggregate: boom', updatedAt: a.updated_at, fingerprint: widgetDataFingerprint(a) } };
     expect(applyPartialErrors([moved, widget('b', kpi(1))], errors).map((w) => w.partial_error)).toEqual(['aggregate: boom', undefined]);
@@ -262,7 +262,7 @@ describe('applyPartialErrors', () => {
   });
 });
 
-// DAT-1784: a widget a shared refresh failed whole keeps its previous rows, flagged.
+// A widget a shared refresh failed whole keeps its previous rows, flagged.
 describe('buildRefreshErrors', () => {
   it("records each widget's error with its version, not its partial_error", () => {
     const errors = buildRefreshErrors({
@@ -276,7 +276,7 @@ describe('buildRefreshErrors', () => {
 describe('applyRefreshErrors', () => {
   const a = widget('a', kpi(1));
 
-  it('keeps the flag when the widget is only moved: a newer updated_at, same data (DAT-1881)', () => {
+  it('keeps the flag when the widget is only moved: a newer updated_at, same data', () => {
     const moved = widget('a', a.config, { sort_order: 3, updated_at: '2026-09-29T00:05:00Z' });
     const errors = { a: { version: keyOf(a), error: 'boom', updatedAt: a.updated_at, fingerprint: widgetDataFingerprint(a) } };
     expect(applyRefreshErrors([moved, widget('b', kpi(1))], errors).map((w) => w.stale_error)).toEqual(['boom', undefined]);
@@ -287,7 +287,7 @@ describe('applyRefreshErrors', () => {
     expect(applyRefreshErrors([edited], { a: { version: keyOf(a), error: 'boom' } })[0].stale_error).toBeUndefined();
   });
 
-  it('drops the flag once a newer row carries different data, from anyone\'s refresh (DAT-1833)', () => {
+  it('drops the flag once a newer row carries different data, from anyone\'s refresh', () => {
     const errors = { a: { version: keyOf(a), error: 'boom', updatedAt: a.updated_at, fingerprint: widgetDataFingerprint(a) } };
     const rewritten = widget('a', kpi(5), { updated_at: '2026-09-29T00:05:00Z' });
     expect(applyRefreshErrors([a], errors)[0].stale_error).toBe('boom');
@@ -295,7 +295,7 @@ describe('applyRefreshErrors', () => {
     expect(applyPartialErrors([rewritten], errors)[0].partial_error).toBeUndefined();
   });
 
-  // DAT-1891: a refresh that returns the same rows changes no data, only data_updated_at.
+  // A refresh that returns the same rows changes no data, only data_updated_at.
   describe('keyed on data_updated_at', () => {
     const base = { updatedAt: a.updated_at, dataUpdatedAt: '2026-09-28T00:00:00.000Z', fingerprint: widgetDataFingerprint(a) };
     const errors = { a: { version: keyOf(a), error: 'boom', ...base } };

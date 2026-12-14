@@ -42,7 +42,7 @@ import type { EvalCaseQuery, EvalRunTrigger } from './run-types';
 import { reconstructTrace } from './trace';
 import type { EvalTrace, RunReferenceSql } from './types';
 
-// In-app eval runs (DAT-1519): an org admin runs the cases of the org's latest
+// In-app eval runs: an org admin runs the cases of the org's latest
 // evals.yaml. Each case is a normal agent run in the org (surface 'eval',
 // owned by the admin, admitted like any other run so the org's limits apply),
 // graded by the shared graders (gradeTrace) against the org's own warehouse and
@@ -185,7 +185,7 @@ export async function executeEvalRun(job: EvalJob): Promise<void> {
     heartbeat.unref?.();
     // Fired once the run is no longer running: cancelEvalRun may run on another
     // server, so its status is polled. It cancels the graders' reference SQL
-    // (DAT-1677) and judge calls (DAT-1695); the cases' agent runs stop through
+    // and judge calls; the cases' agent runs stop through
     // their own checkpoints.
     const cancelled = new AbortController();
     let polling = false;
@@ -213,7 +213,7 @@ export async function executeEvalRun(job: EvalJob): Promise<void> {
       };
       await Promise.all(Array.from({ length: Math.min(EVAL_CASE_CONCURRENCY, queue.length) }, worker));
       await finishEvalRun(job.orgId, job.evalRunId, { status: 'completed' });
-      // A no-op unless it is a scheduled run (DAT-1522); the scheduler's sweep catches one this misses.
+      // A no-op unless it is a scheduled run; the scheduler's sweep catches one this misses.
       await notifyEvalRegressions(job.orgId, job.evalRunId).catch((err) => {
         console.error(`[evals] regression notice of eval run ${job.evalRunId} failed:`, err);
       });
@@ -249,7 +249,7 @@ async function createCaseRun(job: EvalJob, spec: EvalCaseSpec): Promise<{ runId:
   });
 }
 
-/** A connection's client for reference SQL: Snowflake's pooled login, or another engine's adapter (DAT-1721; the default's too, DAT-1774). */
+/** A connection's client for reference SQL: Snowflake's pooled login, or another engine's adapter (the default's too). */
 type ReferenceClient = { snowflake: SnowflakeClient } | { other: OtherEngineClient };
 
 /**
@@ -396,7 +396,7 @@ async function runCase(job: EvalJob, spec: EvalCaseSpec, cancelled: AbortSignal)
       }
     }
 
-    // The default, as a named connection (DAT-1774): resolveRunClient opens only a Snowflake one, so a
+    // The default, as a named connection: resolveRunClient opens only a Snowflake one, so a
     // KPI without connection on a PostgreSQL or BigQuery default was always skipped. Another engine is
     // opened only when such a KPI needs it; nothing (no default) leaves those KPIs skipped, as before.
     const defaultChosen: ChosenConnection = {};
@@ -422,7 +422,7 @@ async function runCase(job: EvalJob, spec: EvalCaseSpec, cancelled: AbortSignal)
       runReferenceSql: referenceRunner(job, defaultClient, namedClients, sessionId, cancelled, ranOn),
       judge: judgeModel
         ? async (c, t, truth) => {
-            // Cancelling the eval run aborts the request (DAT-1695): no tokens are recorded for it.
+            // Cancelling the eval run aborts the request: no tokens are recorded for it.
             const verdict = await gradeWithJudge({ orgId, model: judgeModel }, c, t, truth, cancelled);
             // Grading is spend too: it counts toward the org's token budgets, on the case's run.
             await recordClaudeCall({

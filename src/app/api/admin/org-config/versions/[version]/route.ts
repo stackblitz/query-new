@@ -33,7 +33,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ vers
   // The org's version before this one; its first is compared with nothing.
   const base = against === 'current' ? latest : await getPreviousOrgConfigVersion(orgId, version);
   // From base to this version: against the current one, what restoring it would change.
-  // Without the credentials a URL in a version saved before DAT-1638 may hold.
+  // Without the credentials a URL in a version saved before they were refused may hold.
   const redacted = (r: OrgConfigVersionRow) => ({ ...r, orgYaml: redactUrlCredentials(r.orgYaml) });
   const files = diffOrgConfigFiles(base && redacted(base), redacted(row));
 

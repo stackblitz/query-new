@@ -12,12 +12,12 @@ import { ORG_SLUG_PATTERN, RESERVED_SLUGS, slugifyOrgName } from './slug';
 
 export { RESERVED_SLUGS } from './slug';
 
-// Creating an org (DAT-1370). It starts with no saved config and, by the
-// platform rule (./platform.ts, DAT-1420), none of the deployment's env
+// Creating an org. It starts with no saved config and, by the
+// platform rule (./platform.ts), none of the deployment's env
 // settings: no LLM and no email sender until its creator, its owner, sets them
 // up in Settings → Admin, with the rest.
 
-/** Abuse limit on orgs one user creates, suspended ones included (more in DAT-1304). */
+/** Abuse limit on orgs one user creates, suspended ones included (more are planned). */
 export const MAX_ORGS_CREATED_PER_USER = 5;
 export const MAX_ORG_NAME_LENGTH = 80;
 

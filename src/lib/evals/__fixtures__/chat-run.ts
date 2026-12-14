@@ -1,5 +1,5 @@
 // A finished chat run as run_events stores it, and the answer it saved, for
-// the "Save as eval" tests (DAT-1521). Three queries: two one-row results the
+// the "Save as eval" tests. Three queries: two one-row results the
 // answer quotes (one figure as a string, as Snowflake returns NUMBER), and a
 // monthly trend; one parallel pair finishes out of order, one query fails.
 

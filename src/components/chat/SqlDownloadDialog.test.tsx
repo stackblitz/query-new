@@ -85,13 +85,13 @@ describe('SqlDownloadDialog', () => {
     expect(JSON.parse(init.body as string)).toEqual({ sql: 'SELECT a FROM t', sessionId: 's1', useDefault: true });
   });
 
-  it("posts the connection the session's answers ran on, when it has one (DAT-1630)", async () => {
+  it("posts the connection the session's answers ran on, when it has one", async () => {
     fireEvent.click(openEditor('SELECT a FROM t', 'finance'));
     await screen.findByRole('status');
     expect(JSON.parse(posts()[0][1].body as string)).toEqual({ sql: 'SELECT a FROM t', sessionId: 's1', connectionId: 'finance' });
   });
 
-  describe('connection picker (DAT-1679)', () => {
+  describe('connection picker', () => {
     const picker = () => screen.findByLabelText('Connection') as Promise<HTMLSelectElement>;
 
     it("lists the session's connections when the editor opens", async () => {
@@ -135,7 +135,7 @@ describe('SqlDownloadDialog', () => {
       expect((await picker()).value).toBe('finance');
     });
 
-    it('names the connection the SQL runs on in place of the warehouse, following the pick (DAT-1955)', async () => {
+    it('names the connection the SQL runs on in place of the warehouse, following the pick', async () => {
       listed = connections(choice('finance', true), choice('sales'));
       openEditor('SELECT 1', 'sales');
       const select = await picker();

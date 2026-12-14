@@ -3,8 +3,8 @@
 An org owner downloads the org's config, dashboards, papers, decks, apps, scheduled queries,
 conversations, labels, agent memories, custom fonts and brand assets (what's left out:
 [below](#left-out)) from **Settings → Admin → Export data**
-(`GET /api/admin/org-export`, DAT-1303). Code: `src/lib/orgs/export.ts`. **Download with files**
-(`?files=1`, DAT-1801) also includes the uploaded files' bytes: [Files](#files).
+(`GET /api/admin/org-export`). Code: `src/lib/orgs/export.ts`. **Download with files**
+(`?files=1`) also includes the uploaded files' bytes: [Files](#files).
 
 ## Who and when
 
@@ -84,7 +84,7 @@ stream holds at most 1 MiB of records plus one file.
 #### Deck versions
 
 A version's `snapshot` holds the images and logo the deck had then: an image replaced since lives
-only there, and restoring the version needs it (DAT-1970). Versions repeat the same image many times
+only there, and restoring the version needs it. Versions repeat the same image many times
 (up to 50 per deck), so its bytes come once:
 
 - An image (`snapshot.assets[]`, by `id`) keeps no `data` in the snapshot. Its bytes come in a

@@ -73,7 +73,7 @@ export async function listUsers(orgId: string): Promise<AdminUser[]> {
     .from(profiles)
     .where(isNull(profiles.removedAt))
     .orderBy(asc(profiles.email));
-  // Multi-tenant, an account isn't in this org merely by existing (DAT-1371).
+  // Multi-tenant, an account isn't in this org merely by existing.
   const inOrg = await Promise.all(rows.map((row) => isDeploymentMember(row)));
   return rows.filter((_, i) => inOrg[i]).map((row) => ({
     ...row,
@@ -122,7 +122,7 @@ export async function changeUserAccess(actorEmail: string, targetId: string, cha
     if (!actor) throw new AccessChangeError('Forbidden', 403);
     const [target] = await tx.select(party).from(profiles).where(eq(profiles.id, targetId)).limit(1);
     // A removed user comes back only by being added again (./members.ts).
-    // Multi-tenant, an account isn't in this org merely by existing (DAT-1371),
+    // Multi-tenant, an account isn't in this org merely by existing,
     // as listUsers; disabling is per account, so it would reach every org.
     if (!target || target.removedAt || !(await isDeploymentMember(target))) {
       throw new AccessChangeError('User not found', 404);

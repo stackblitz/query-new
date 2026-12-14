@@ -12,7 +12,7 @@ import { supportCookieState } from '@/lib/platform/support-session';
 import { normalizeEmail } from '@/lib/auth/validation';
 
 export async function GET() {
-  // A sign-out check that fails says neither, as below (DAT-1820): a 401 would
+  // A sign-out check that fails says neither, as below: a 401 would
   // hide the banner and stop its polls while the cookie may still be honoured.
   const session = await signedInSessionOrUnavailable();
   if (session === 'unavailable') {
@@ -23,10 +23,10 @@ export async function GET() {
   }
 
   const email = session.user.email;
-  // A platform admin's support session (DAT-1433), as getAuthenticatedUser
+  // A platform admin's support session, as getAuthenticatedUser
   // honours it: they act as its target in its org, where they are no admin.
-  // Once it stopped server-side (an owner ended it, DAT-1482; the org suspended
-  // or deleted, the member removed, DAT-1489; the member disabled, DAT-1821),
+  // Once it stopped server-side (an owner ended it; the org suspended
+  // or deleted, the member removed; the member disabled),
   // its requests are refused until they leave; the banner says why.
   const state = await supportCookieState(email, authSessionIdOf(session)).catch(() => null);
   if (state) {
@@ -50,7 +50,7 @@ export async function GET() {
 
   if (admin) {
     const cookie = (await cookies()).get('admin-impersonate');
-    // Exactly when getAuthenticatedUser honours it (DAT-1820): not once the
+    // Exactly when getAuthenticatedUser honours it: not once the
     // target left the org, was disabled or the start was stopped. A check that
     // fails says neither: the next request may honour the cookie again, so the
     // banner keeps what it showed (503) rather than hiding and stopping polls.
@@ -63,7 +63,7 @@ export async function GET() {
       return NextResponse.json({ error: 'Impersonation status unavailable' }, { status: 503 });
     }
     // The token keeps the target as the admin typed it; normalised as
-    // getAuthenticatedUser acts as it (DAT-1855), so it matches profile emails.
+    // getAuthenticatedUser acts as it, so it matches profile emails.
     impersonating = honoured ? normalizeEmail(honoured.token.target) : null;
   }
 

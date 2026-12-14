@@ -1,7 +1,7 @@
 import { DIALECTS } from './dialects';
 import type { ConnectionType, SqlDialect } from './types';
 
-// What the prompts teach about each SQL dialect (DAT-1274, W.2), as data: the
+// What the prompts teach about each SQL dialect (W.2), as data: the
 // SQL snippets prompt text is built from (`sql`), and the topics a connection's
 // hints cover (W.9 renders them once per connection; renderDialectHints, pinned
 // per dialect by __golden__/dialect-hints). Snowflake's builders reproduce

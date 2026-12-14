@@ -211,7 +211,7 @@ describe.runIf(process.env.ORG_DELETION_DB_TESTS === '1')('account deletion agai
     // Content: the org's, now the owner's.
     expect(await q(`SELECT user_id FROM app.sessions WHERE id = $1`, [annSession])).toEqual([{ user_id: owner }]);
     expect(await q(`SELECT count(*)::int AS n FROM app.dashboards WHERE org_id = $1 AND user_id = $2`, [o, owner])).toEqual([{ n: 1 }]);
-    // A monitor runs as its owner: it ends, and is not handed to the new owner (DAT-2077).
+    // A monitor runs as its owner: it ends, and is not handed to the new owner.
     expect(await q(`SELECT user_id, status, status_reason, next_run_at FROM app.session_monitors WHERE session_id = $1`, [annSession])).toEqual([
       { user_id: ann, status: 'ended', status_reason: 'access_lost', next_run_at: null },
     ]);
@@ -258,7 +258,7 @@ describe.runIf(process.env.ORG_DELETION_DB_TESTS === '1')('account deletion agai
     await expect(deleteOwnAccount({ profileId: ann, email: email('ann'), confirmEmail: email('ann') })).rejects.toMatchObject({ status: 404 });
   });
 
-  it('rewrites the email as written before DAT-1162, in mixed case, in the audit log and the rows that name who saved them', async () => {
+  it('rewrites the email as written before sign-in lowercased emails, in mixed case, in the audit log and the rows that name who saved them', async () => {
     const legacyOrg = await org('legacy');
     const lea = await profile('lea', legacyOrg, 'member');
     const legacy = `Acct-Lea-${run}@Example.Test`;
@@ -389,7 +389,7 @@ describe.runIf(process.env.ORG_DELETION_DB_TESTS === '1')('account deletion agai
     expect(await rewriteAuditLog(who, pseudonym, cutoff, { batchSize: 2 })).toBe(0);
   });
 
-  it("rewrites a sign-in's hashed actor too (DAT-2068)", async () => {
+  it("rewrites a sign-in's hashed actor too", async () => {
     const signIns = await org('sign-ins');
     const who = email('sid');
     const { authenticatedActor } = await import('@/lib/auth/audit');
@@ -660,7 +660,7 @@ describe.runIf(process.env.ORG_DELETION_DB_TESTS === '1')('account deletion agai
     expect(await share()).toEqual([{ metadata: { member: deletedUserPseudonym(first) } }]);
   });
 
-  it("erases the email from every org's Bolt connection, through its compare-and-swap, and again after the grace (DAT-1923)", async () => {
+  it("erases the email from every org's Bolt connection, through its compare-and-swap, and again after the grace", async () => {
     vi.stubEnv('ENCRYPTION_SECRET', 'acct-bolt-db-test-secret--------');
     vi.stubEnv('ORG_DATA_KEYS', 'on');
     const { boltSecretName, orgBoltStateStore } = await import('@/lib/agent/tools/bolt');

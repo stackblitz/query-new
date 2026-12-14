@@ -32,7 +32,7 @@ interface RebindConnectionProps {
 }
 
 /**
- * Picks one of the org's enabled connections for an unbound widget (DAT-1785). The choices and the check are the
+ * Picks one of the org's enabled connections for an unbound widget. The choices and the check are the
  * server's (GET / PUT .../connection), so this offers only what the PUT accepts.
  */
 export function RebindConnection({ widget, unboundType, onRebound }: RebindConnectionProps) {

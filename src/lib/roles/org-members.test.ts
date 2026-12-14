@@ -269,7 +269,7 @@ describe('acceptOrgInvites', () => {
 });
 
 describe('hasOpenOrgInvite', () => {
-  it("is whether another org has an open add for the normalised email, as joining reads them (DAT-1460)", async () => {
+  it("is whether another org has an open add for the normalised email, as joining reads them", async () => {
     selects = [[{ id: 'i1' }], []];
     expect(await hasOpenOrgInvite(' Bob@Gmail.com ')).toBe(true);
     expect(await hasOpenOrgInvite('carol@gmail.com')).toBe(false);
@@ -282,7 +282,7 @@ describe('hasOpenOrgInvite', () => {
 describe('hasOrgOrOpenInvite', () => {
   const MEMBER_SQL = ['"app"."profiles"."email" = $1', '"app"."org_memberships"."org_id" <> $2', '"app"."organizations"."status" = $3'];
 
-  it('admits a member of another active org without reading invites (DAT-1460)', async () => {
+  it('admits a member of another active org without reading invites', async () => {
     selects = [[{ id: 'm1' }]];
     expect(await hasOrgOrOpenInvite(' Bob@Gmail.com ')).toBe(true);
     expect(wheres).toHaveLength(1);
@@ -365,7 +365,7 @@ describe('acceptOrgInvite', () => {
     await expect(acceptOrgInvite('bob@acme.com', 'i1')).resolves.toEqual({ orgId: ORG, role: 'member' });
   });
 
-  it("multi-tenant, lets any account accept its own add: the policy binds only the deployment's org (DAT-1371)", async () => {
+  it("multi-tenant, lets any account accept its own add: the policy binds only the deployment's org", async () => {
     vi.stubEnv('MULTI_TENANT', 'true');
     try {
       authSettings = { allowedEmailDomains: ['other.com'], allowedEmails: [] };
@@ -461,7 +461,7 @@ describe('removeOrgMember', () => {
     expect(of(auditEvents, 'insert')[0].values).toMatchObject({ orgId: ORG, action: 'user.remove', target: 'bob@acme.com' });
   });
 
-  it('revokes grants on all decks, workflows and chats in this org, not just owned content (DAT-2047)', async () => {
+  it('revokes grants on all decks, workflows and chats in this org, not just owned content', async () => {
     selects = [[member('admin', 'admin')], [member('bob', 'member')], [member('carol', 'owner')]];
     await removeOrgMember('admin@acme.com', 'bob', 'carol', ORG);
 

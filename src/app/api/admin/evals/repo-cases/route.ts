@@ -4,7 +4,7 @@ import { listEvalOverrides } from '@/lib/evals/override-store';
 import { repoCasesResponse } from '@/lib/evals/repo-cases';
 import { repoCatalogOr404 } from './shared';
 
-// Settings → Admin → Evals (DAT-1537): the deployment pack's repo eval cases,
+// Settings → Admin → Evals: the deployment pack's repo eval cases,
 // from its committed catalog, each with the org's override and its state.
 // Admin-only, and only in the deployment's own org: any other org gets a 404.
 

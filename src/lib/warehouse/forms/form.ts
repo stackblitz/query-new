@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { ConnectionType } from '../settings/spec.ts';
 
-// Settings → Databases (W.10, DAT-1560) renders a connection's form from these
+// Settings → Databases (W.10) renders a connection's form from these
 // definitions alone. A definition names its fields and their copy; what a field
 // accepts, whether it is required, its default and a select's options all come
 // from the engine's settings schema (../settings/), so the form and org.yaml

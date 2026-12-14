@@ -83,7 +83,7 @@ describe.runIf(process.env.SCHEDULED_QUERY_CHECKS_DB_TESTS === '1')('claimCheck 
 
   it('old-code claim beats check #1', async () => {
     const { jobId, checks } = await job();
-    // The claim of a pod that predates checks (execute-scheduled-query.ts before DAT-1284).
+    // The claim of a pod that predates checks (an older execute-scheduled-query.ts).
     // org-scope: test reproduces the pre-checks claim, with its org_id guard.
     const old = await db.execute(sql`UPDATE app.scheduled_queries
       SET next_run_at = ${new Date(Date.now() + 60_000)}, last_run_at = NOW(), updated_at = NOW()

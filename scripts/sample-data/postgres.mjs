@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The Acme Freight sample data for PostgreSQL (DAT-2162): the marts tables of
+ * The Acme Freight sample data for PostgreSQL: the marts tables of
  * scripts/acme/generate.mjs, rendered for an engine with no semantic view.
  *
  *   node scripts/sample-data/postgres.mjs          # write postgres-setup.sql

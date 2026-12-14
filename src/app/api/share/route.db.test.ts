@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: async () => null }));
 
 /**
- * GET /api/share (DAT-1963) against a real, migrated Postgres, opened signed
+ * GET /api/share against a real, migrated Postgres, opened signed
  * out: the body is the share page's whitelist. A message whose metadata holds
  * uploaded files and images, tool steps, connection ids and a Slack channel
  * comes back as its text only, and the owner's id, the artifacts' comments

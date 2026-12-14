@@ -4,7 +4,7 @@ import type { SqlDialect } from '../warehouse/types';
 import type { KpiCandidate } from './answer-kpis';
 import { DEFAULT_KPI_TOLERANCE, parseEvalsYaml, type EvalHistoryTurn, type EvalsYamlIssue } from './case-schema';
 
-// "Save as eval" (DAT-1521): an answer in chat as a new evals.yaml case. The
+// "Save as eval": an answer in chat as a new evals.yaml case. The
 // admin's choices build the case, the case is shown (and editable) as YAML,
 // and saving appends it to the file through the Config files save path.
 
@@ -197,7 +197,7 @@ export interface NewCaseCheck {
 /**
  * The live check of the dialog: the case appended to the current file, validated as saving will.
  * `connectionDialects`: the dialect of each org connection, by id (evalConnectionDialects), so a
- * KPI's referenceSql is checked in its connection's dialect as the save checks it (DAT-1775);
+ * KPI's referenceSql is checked in its connection's dialect as the save checks it;
  * without it, in some dialect, which passes SQL the save then refuses.
  */
 export function checkNewCase(current: string, caseText: string, maxChars: number, connectionDialects?: Readonly<Record<string, SqlDialect>>): NewCaseCheck {

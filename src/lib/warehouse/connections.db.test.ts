@@ -7,7 +7,7 @@ vi.mock('@/lib/db/pg-notify', async (importOriginal) => ({
 }));
 
 /**
- * The connection resolver (DAT-1556) against a real, migrated Postgres: two
+ * The connection resolver against a real, migrated Postgres: two
  * orgs save configs through the store with the same connection id, each with
  * its own "secret:" secret, and each resolves only its own settings, secrets
  * and connections, through the real config cache and secrets store. Runs only
@@ -25,7 +25,7 @@ describe.runIf(process.env.CONNECTIONS_DB_TESTS === '1')('connections against Po
   const orgs: string[] = [];
   const ACTOR = 'connections-db-test@example.test';
 
-  // Secret names are still global (DAT-1541): each org gets names of its own.
+  // Secret names are still global: each org gets names of its own.
   const secretName = (org: 'A' | 'B', what: string) => `CONN_${run}_${org}_${what}`;
 
   const finance = (account: string, ref: string) => `  finance:

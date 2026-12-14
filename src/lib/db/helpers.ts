@@ -19,7 +19,7 @@ import { ensureProfile } from './ensure-profile';
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 // Exit clears the cookie only in the browser it ran in; a copy elsewhere ends
-// once its stop row is seen (DAT-1823), within the access caches' TTL rather
+// once its stop row is seen, within the access caches' TTL rather
 // than a query on every request. By startId: one start, at most one stop.
 const STOP_CACHE_TTL_MS = 30_000;
 declare global {
@@ -30,7 +30,7 @@ const stopChecks = (globalThis._impersonationStopChecks ??= new Map());
 
 /**
  * A stop is never undone, so it is kept until the token expires (never longer
- * than a token lives): once Exit's every write failed (DAT-1838), this entry is
+ * than a token lives): once Exit's every write failed, this entry is
  * the only record of it, and a re-read would find no row and honour copies again.
  */
 function stopKeptUntil(now: number, expSeconds?: number): number {
@@ -80,7 +80,7 @@ export function errorCode(err: unknown): string {
 /**
  * The admin-impersonation cookie getAuthenticatedUser honours for `realEmail`
  * signed in as `authSessionId` (the session's sid), or null. Exported so
- * /api/admin/status reports the same decision (DAT-1820). Throws when a check
+ * /api/admin/status reports the same decision. Throws when a check
  * fails (DB down): the caller acts as the admin.
  */
 export async function honouredImpersonation(realEmail: string, cookie: string | undefined, authSessionId: string | undefined) {
@@ -91,26 +91,26 @@ export async function honouredImpersonation(realEmail: string, cookie: string | 
   const verified = realOrgId && (await isAdmin(realEmail, realOrgId)) ? verifyImpersonationToken(cookie, realEmail) : null;
   // Only in the org it was started in: switching orgs ends it. Only in the
   // sign-in that started it: a session that ended without a sign-out event
-  // (expired, or refused by the jwt callback) leaves the cookie behind (DAT-1889).
+  // (expired, or refused by the jwt callback) leaves the cookie behind.
   const token = verified && verified.orgId === realOrgId && verified.sid === authSessionId ? verified : null;
   if (!token) return null;
 
   // Only while the target is still in that org, and not disabled: single-tenant
-  // every email is in the org, and removing a member disables them (DAT-1809).
+  // every email is in the org, and removing a member disables them.
   // Looked up, never created: no account (never had one, or deleted) is no
-  // target (DAT-1822). A miss is asked again uncached: this replica's cache can
+  // target. A miss is asked again uncached: this replica's cache can
   // hold one from before the target's first sign-in, which POST's fresh read
   // refreshed only on its own replica. And not exited or switched away from
-  // since, in any browser (DAT-1823). Single-tenant, still admitted by the
-  // sign-in policy, as POST asked at the start (DAT-1840).
+  // since, in any browser. Single-tenant, still admitted by the
+  // sign-in policy, as POST asked at the start.
   const target =
     (await isOrgMemberEmail(token.target, realOrgId)) && (isMultiTenant() || (await signInAllowed(token.target)))
       ? ((await getAccount(token.target)) ?? (await getAccount(token.target, { fresh: true })))
       : null;
   if (!target || target.disabled) return null;
   // And never above the admin's own role in that org, as POST asked at the
-  // start: the target's promotion or the admin's demotion since ends it
-  // (DAT-1927). A miss is asked again uncached, as above.
+  // start: the target's promotion or the admin's demotion since ends it.
+  // A miss is asked again uncached, as above.
   const [actorAccess, targetAccess] = await Promise.all([
     getOrgAccess(realEmail, realOrgId),
     getOrgAccess(token.target, realOrgId).then((a) => a ?? getOrgAccess(token.target, realOrgId, { fresh: true })),
@@ -130,16 +130,16 @@ export async function honouredImpersonation(realEmail: string, cookie: string | 
  * admin's support session (src/lib/platform/support.ts), in the target's org.
  */
 export async function getAuthenticatedUser() {
-  // Not a copy of a signed-out session's cookie (DAT-1853).
+  // Not a copy of a signed-out session's cookie.
   const session = await signedInSession();
 
   if (!session?.user?.email) return null;
 
   const realEmail = session.user.email;
-  // The sign-in this request came with: its streams end once it signs out (DAT-1837).
+  // The sign-in this request came with: its streams end once it signs out.
   const authSessionId = authSessionIdOf(session);
 
-  // A platform admin's support session in another org (DAT-1433), ahead of
+  // A platform admin's support session in another org, ahead of
   // an org admin's impersonation in their own. One that can't be checked
   // refuses the request rather than run it as the admin, in their own org.
   let supportState;
@@ -149,9 +149,9 @@ export async function getAuthenticatedUser() {
     console.error('[support] session check failed, refusing the request:', err instanceof Error ? err.name : 'unknown');
     return null;
   }
-  // Stopped server-side (ended by one of the org's owners, DAT-1482; the org
-  // suspended or deleted, the member removed, DAT-1489; the member disabled,
-  // DAT-1821): refused, not run as the admin in their own org, until they leave
+  // Stopped server-side (ended by one of the org's owners; the org
+  // suspended or deleted, the member removed; the member disabled):
+  // refused, not run as the admin in their own org, until they leave
   // it from the banner (which clears the cookie).
   if (supportState?.stopped) return null;
   const support = supportState?.token;

@@ -6,7 +6,7 @@ import type { EvalOverrideListItem } from '@/lib/evals/override-store';
 import { repoCasesResponse } from '@/lib/evals/repo-cases';
 
 /**
- * Settings → Admin → Evals → Repository cases (DAT-1539) over a fake
+ * Settings → Admin → Evals → Repository cases over a fake
  * /api/admin/evals/repo-cases whose GET is the real repoCasesResponse of the
  * neutral example catalog: the list and each override state, the editor
  * (save, live checks, the API's 400 and 409, fields written as code, the off
@@ -152,7 +152,7 @@ describe('the case list', () => {
     const suites = within(screen.getByRole('list', { name: 'Other suites' })).getAllByRole('listitem');
     expect(suites.map((li) => li.textContent)).toEqual(catalog.otherSuites.map((s) => expect.stringContaining(`${s.file}${s.caseCount} cases`)));
     expect(screen.getByText(/Not editable here/)).toBeTruthy();
-    // The repo is private (DAT-1523): files are plain text.
+    // The repo is private: files are plain text.
     expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 
@@ -200,7 +200,7 @@ describe('the case editor', () => {
 
   // The heaviest case here, all synchronous: 14 label and role queries (jsdom walks the whole document
   // for each control's labels) and 13 edits, each re-rendering and re-checking the editor. About 0.2 s
-  // alone, but the full parallel suite has stretched it past vitest's 5 s default (DAT-1920).
+  // alone, but the full parallel suite has stretched it past vitest's 5 s default.
   it('edits facts, KPIs, history and rubric, and a field set back to the repo value leaves the patch', async () => {
     const dialog = await openCase(LIST_TABLES.id);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add fact' }));

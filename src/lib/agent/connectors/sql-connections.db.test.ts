@@ -13,7 +13,7 @@ vi.mock('@/lib/db/pg-notify', async (importOriginal) => ({
 }));
 
 /**
- * The agent's SQL tools across two connections (DAT-1559, W.9) against a real,
+ * The agent's SQL tools across two connections (W.9) against a real,
  * migrated Postgres: an org whose default is Snowflake (a stand-in client: no
  * Snowflake here) and whose second connection is a real Postgres database, read
  * through a read-only login role, configured through the real config store and
@@ -202,7 +202,7 @@ describe.runIf(process.env.SQL_CONNECTIONS_DB_TESTS === '1')('the SQL tools acro
     expect(snowflake.runQuery).not.toHaveBeenCalled();
 
     // The guard refuses writes before they reach Postgres; the reader's grants would too.
-    // The refusal is ours, so the agent reads it as it is (DAT-1826).
+    // The refusal is ours, so the agent reads it as it is.
     expect(await call('run_sql', { connection: 'app_db', sql: `DELETE FROM ${schema}.users` })).toEqual({ type: 'error', error: expect.stringMatching(/^Only one read-only statement is allowed: /) });
     await loggedQueries(3);
     expect(await call('run_sql', { connection: 'app_db', sql: `SELECT 1; DROP TABLE ${schema}.users` })).toMatchObject({ type: 'error' });
@@ -238,7 +238,7 @@ describe.runIf(process.env.SQL_CONNECTIONS_DB_TESTS === '1')('the SQL tools acro
     await connections.close();
   }, 60_000);
 
-  // A conversation limited to app_db in the composer (DAT-1667): the stored config read as run.ts reads it.
+  // A conversation limited to app_db in the composer: the stored config read as run.ts reads it.
   it('limits a run to the picked Postgres connection: tools without `connection`, its SQL on Postgres, Snowflake refused', async () => {
     const connections = await runConnections({ postgres }, ['app_db']);
     expect(connections.list.map((c) => c.id)).toEqual(['app_db']);
@@ -270,13 +270,13 @@ describe.runIf(process.env.SQL_CONNECTIONS_DB_TESTS === '1')('the SQL tools acro
     const connections = await runConnections();
     const ctx = { connectors: {} as never, connections, snowflakeConnection: snowflake, orgId };
     const result = await snowflakeConnector.execute('run_sql', { connection: 'app_db', sql: 'SELECT 1' }, ctx);
-    // The refusal's text names the address it refused (DAT-1780): the agent gets the connection's name only.
+    // The refusal's text names the address it refused: the agent gets the connection's name only.
     expect(result).toEqual({ type: 'error', error: 'Connection "app_db" (App database) is unavailable: it could not connect. An org admin can fix it in Settings → Databases.' });
     expect(await snowflakeConnector.execute('list_tables', { connection: 'finance' }, ctx)).toMatchObject({ type: 'data', data: { connection: 'finance', count: 1 } });
     vi.restoreAllMocks();
   });
 
-  it("gives every SQL tool a refused connect without the address the driver names, and logs its code (DAT-1780)", async () => {
+  it("gives every SQL tool a refused connect without the address the driver names, and logs its code", async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     // The saved host, at a port nothing listens on: the driver's error reads 127.0.0.1:1 refused the connection.
     const closedPort = {

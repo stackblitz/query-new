@@ -75,8 +75,8 @@ export async function syncOrgConfigFromPack(orgId: string, pack: PackSource): Pr
     return 'seeded';
   }
 
-  // A save that moved the default pinned the pack's eval KPIs with no connection, and recorded it
-  // (DAT-1778): while the pack ships the file it pinned, the pin is kept, not taken for a change to
+  // A save that moved the default pinned the pack's eval KPIs with no connection, and recorded it:
+  // while the pack ships the file it pinned, the pin is kept, not taken for a change to
   // the pack. Once the pack ships another, that is stored as written, and saved even when it is the
   // stored file (the pack copied the pin): the new version records no pin, so the pack's next
   // file, the pinned-from one included, is a change too.

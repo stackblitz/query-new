@@ -3,10 +3,10 @@ import { sql } from 'drizzle-orm';
 
 /**
  * The run limits' LLM token counts against a real, migrated Postgres, across a
- * deleted conversation (DAT-1448): deleting a session deletes its runs, and
+ * deleted conversation: deleting a session deletes its runs, and
  * their claude_calls must stay, run_id set null, so neither the rolling 24
  * hours nor the month to date drops. Nor does the hourly run count, which
- * reads run_starts (DAT-1450). The unit suite has no database, so this
+ * reads run_starts. The unit suite has no database, so this
  * runs only with ORG_RUN_LIMITS_DB_TESTS=1 and DATABASE_URL. It seeds its own
  * org and removes it.
  */
@@ -83,7 +83,7 @@ describe.runIf(process.env.ORG_RUN_LIMITS_DB_TESTS === '1')('org run limit usage
     expect(orgLimitVerdict(limits, after)).toMatchObject({ refused: 'monthlyLlmTokens' });
   });
 
-  it("keeps a deleted conversation's runs in the hourly run count (DAT-1450)", async () => {
+  it("keeps a deleted conversation's runs in the hourly run count", async () => {
     const baseline = (await getOrgRunUsage(org, db)).runsLastHour;
     const [{ id: other }] = await db.insert(sessions).values({ orgId: org, userId: user, title: 'Also deleted' }).returning({ id: sessions.id });
     const run = { orgId: org, sessionId: other, userId: user, surface: 'chat' as const, status: 'completed' as const };

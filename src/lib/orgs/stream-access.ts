@@ -11,7 +11,7 @@ import { isMultiTenant } from './platform';
 
 // A stream keeps the user its request authenticated for up to maxDuration
 // (15 min), and nothing re-runs auth() or getAuthenticatedUser while it is
-// open. streamAccessHolds asks what a fresh request would (DAT-1492), so the
+// open. streamAccessHolds asks what a fresh request would, so the
 // stream ends instead of outliving the access it opened with.
 
 export type StreamUser = {
@@ -23,16 +23,16 @@ export type StreamUser = {
   supportSessionId?: string;
   supportToken?: SupportToken;
   impersonationToken?: ImpersonationToken;
-  /** The Auth.js session's sid (getAuthenticatedUser). Without one the stream ends: nothing could sign it out (DAT-1902). */
+  /** The Auth.js session's sid (getAuthenticatedUser). Without one the stream ends: nothing could sign it out. */
   authSessionId?: string;
 };
 
 /**
  * Whether `user` may still act in `orgId`, the org its stream opened in:
- * - the session it signed in with hasn't signed out, in any tab (DAT-1837),
- *   and has a sid to ask that by (DAT-1902);
+ * - the session it signed in with hasn't signed out, in any tab,
+ *   and has a sid to ask that by;
  * - resolveOrgId still answers `orgId`: membership in the org, the org not
- *   suspended, no org switch, and a support session (DAT-1433) still live;
+ *   suspended, no org switch, and a support session still live;
  * - the signed-in account is neither disabled nor deleted, which signs it out
  *   at its next auth() (src/lib/auth/session-access.ts). Single-tenant,
  *   removing a member disables them, and resolveOrgId reads nothing;
@@ -41,11 +41,10 @@ export type StreamUser = {
  *   src/lib/auth/providers.ts); multi-tenant, any account keeps its session;
  * - an org admin's impersonation holds as getAuthenticatedUser checks it: the
  *   token unexpired, the admin still an admin acting in that org, its target
- *   still a member with an account (DAT-1822) that isn't disabled and,
- *   single-tenant, still passes the sign-in policy (DAT-1840), with a role
- *   no higher than the admin's (DAT-1927); and not
- *   stopped since in another tab (DAT-1799; a fresh request asks too, cached,
- *   DAT-1823).
+ *   still a member with an account that isn't disabled and,
+ *   single-tenant, still passes the sign-in policy, with a role
+ *   no higher than the admin's; and not
+ *   stopped since in another tab (a fresh request asks too, cached).
  * Throws when a check can't be made; callers end the stream (fail closed).
  */
 export async function streamAccessHolds(user: StreamUser, orgId: string, nowMs: number = Date.now()): Promise<boolean> {
@@ -60,11 +59,11 @@ export async function streamAccessHolds(user: StreamUser, orgId: string, nowMs: 
     if ((await resolveOrgId({ id: realUserId })) !== orgId) return false;
     if (!(await isAdmin(realEmail, orgId))) return false;
     if (!(await isOrgMemberEmail(token.target, orgId))) return false;
-    // Through the same cache: no account is no target (DAT-1822), and
-    // single-tenant, removal only disables (DAT-1809).
+    // Through the same cache: no account is no target, and
+    // single-tenant, removal only disables.
     const t = await getAccount(token.target);
     if (!t || t.disabled) return false;
-    // Its role in the org still no higher than the admin's (DAT-1927).
+    // Its role in the org still no higher than the admin's.
     const [actorAccess, targetAccess] = await Promise.all([
       getOrgAccess(realEmail, orgId),
       getOrgAccess(token.target, orgId).then((a) => a ?? getOrgAccess(token.target, orgId, { fresh: true })),

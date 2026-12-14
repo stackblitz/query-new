@@ -9,7 +9,7 @@ import { CONFIG_SECTION, DETAILS_SECTION, draftSections, mergeReviewedConfig, ty
 import type { OrgConfigDraftRow } from './store';
 import type { RefreshChange } from './types';
 
-// Server side of reviewing a draft (DAT-1252), shared by the validate and
+// Server side of reviewing a draft, shared by the validate and
 // apply routes so both refuse exactly the same things.
 
 const MAX_TEXT_CHARS = 1_000_000;

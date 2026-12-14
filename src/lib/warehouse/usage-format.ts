@@ -1,4 +1,4 @@
-// Warehouse usage as the Usage and platform pages print it (DAT-1960). No
+// Warehouse usage as the Usage and platform pages print it. No
 // imports: the platform console is a client component.
 
 /** Query time in seconds, as Settings → Databases' Usage tab prints it ("98.1 s"). */

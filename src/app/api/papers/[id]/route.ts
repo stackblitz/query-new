@@ -18,7 +18,7 @@ type Params = { params: Promise<{ id: string }> };
 export async function GET(_request: NextRequest, { params }: Params) {
   const { id } = await params;
   const user = await getAuthenticatedUser();
-  // An account in no org (DAT-1371) reads as signed out, as on the stream (DAT-1873): a public paper's public view, or a 404.
+  // An account in no org reads as signed out, as on the stream: a public paper's public view, or a 404.
   const orgId = user ? await resolveOrgId(user).catch(noOrgAsNull) : null;
   const loaded = await loadPaperAccess(id, user, orgId);
   if (!loaded) return NextResponse.json({ error: 'Paper not found' }, { status: 404 });
@@ -59,7 +59,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
   const orgId = await resolveOrgId(user);
   const loaded = await loadPaperAccess(id, user, orgId);
   if (!loaded || loaded.foreign || !loaded.access.canManage) return NextResponse.json({ error: 'Not found or forbidden' }, { status: 404 });
-  // Its runs stopped first, as DELETE /api/sessions does (DAT-1461): the cascade takes their rows,
+  // Its runs stopped first, as DELETE /api/sessions does: the cascade takes their rows,
   // and a running one would go on, uncounted in the org's active runs, until its next checkpoint.
   await cancelSessionRuns(loaded.paper.sessionId, orgId);
   // Deleting the session cascades to the paper and everything under it.

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// Guard for DAT-1871. auth() alone does not refuse a copy of a signed-out
+// A guard on auth() callers. auth() alone does not refuse a copy of a signed-out
 // session's cookie when the sign-out can't be checked (the jwt callback fails
 // open), so only signedInSession (src/lib/auth/signed-in-session.ts) calls it,
 // and only the Auth.js route takes the handlers. Any other import of src/auth.ts
@@ -63,7 +63,7 @@ function authImports(): Import[] {
   return found;
 }
 
-describe('imports of src/auth.ts (DAT-1871)', () => {
+describe('imports of src/auth.ts', () => {
   const found = authImports();
 
   it('finds the allowed ones', () => {

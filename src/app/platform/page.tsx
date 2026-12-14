@@ -9,7 +9,7 @@ import { settingsHref } from '../settings/tabs';
 
 export const dynamic = 'force-dynamic';
 
-// The platform console (DAT-1302): every org, for platform admins only
+// The platform console: every org, for platform admins only
 // (PLATFORM_ADMIN_EMAILS). Anyone else gets the plain 404, so it isn't revealed.
 export default async function PlatformPage() {
   if (!(await sessionPlatformAdmin())) notFound();

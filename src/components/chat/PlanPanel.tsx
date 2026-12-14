@@ -139,7 +139,7 @@ export function StepStatusIcon({ status, className }: { status: PlanStepStatus; 
 }
 
 /**
- * The working plan of a conversation (DAT-1408), pinned above the chat: its
+ * The working plan of a conversation, pinned above the chat: its
  * purpose, the steps and their status, and links to what each step produced.
  * Updated live as the agent works; editors can change it at any time (the
  * agent is told through a steer when it's running). Collapsed state is kept

@@ -35,7 +35,7 @@ const MAX_SQL_LENGTH = 100_000;
  * the read-only check in the connection's dialect (before any warehouse session opens), the auto-LIMIT at
  * the artifact's row cap, and the artifact's connection as the run-as policy
  * picks it for the session's owner; a connection of another engine than
- * Snowflake through its adapter, as run_sql (DAT-1668). Nothing is saved when the query fails or its result lacks
+ * Snowflake through its adapter, as run_sql. Nothing is saved when the query fails or its result lacks
  * a column the chart plots. The query is cancelled on the warehouse at its
  * deadline (startQueryDeadline, the login included) or when the request is dropped. A failure answers
  * as a download's does (queryFailure): the warehouse's text only for an error
@@ -84,7 +84,7 @@ export async function POST(
     return NextResponse.json({ error: 'This artifact has no SQL to edit' }, { status: 400 });
   }
 
-  // By the rules of the engine it runs on, read from the config (DAT-1689): Snowflake's would refuse valid Postgres (`payload->>'id'`).
+  // By the rules of the engine it runs on, read from the config: Snowflake's would refuse valid Postgres (`payload->>'id'`).
   // That engine's own guard runs again on the query, so a default that moves before it runs is still checked.
   if (!checkReadOnlySql(sql, DIALECTS[await savedSqlDialect(orgId, artifact.connectionId)]).ok) {
     return NextResponse.json({ error: 'Only a single read-only SELECT statement can run' }, { status: 400 });
@@ -93,7 +93,7 @@ export async function POST(
   // On the connection the artifact's SQL ran on (W.8); none recorded: the org's default.
   const warehouseCtx = { purpose: 'artifact-query', orgId, requesterId: user.id, ownerId: access.ownerId } as const;
   let { connectionId } = artifact;
-  // Started before the connect, so a slow login counts against it (DAT-1740).
+  // Started before the connect, so a slow login counts against it.
   const deadline = startQueryDeadline('artifact-query', request.signal);
   let chosen: ChosenConnection = {};
   let warehouse = await resolveWarehouse(warehouseCtx, connectionId || undefined, chosen, { deadline: deadline.left() });
@@ -122,7 +122,7 @@ export async function POST(
   const conn = snowflakeConn ?? other?.client;
   if (!conn) {
     const failed = connectionId || (chosen.type !== 'snowflake' ? chosen.id : undefined);
-    // No type: no default was picked, or it was refused (as before the one-time pin, DAT-1739), so it may not be Snowflake.
+    // No type: no default was picked, or it was refused (as before the one-time pin), so it may not be Snowflake.
     const error = failed
       ? `The connection "${failed}" this artifact's SQL runs on is not available`
       : chosen.type ? 'Snowflake is not configured' : "The org's default connection this artifact's SQL runs on is not available";

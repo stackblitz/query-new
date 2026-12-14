@@ -4,8 +4,8 @@
 @custom-variant dark (&:is(.dark *));
 @custom-variant vibe (&:is(.vibe *));
 
-/* The chat pane's width, for answer tables that outgrow the reading column
-   (DAT-1728). Registered as a length so `100cqw` resolves where it is set
+/* The chat pane's width, for answer tables that outgrow the reading column.
+   Registered as a length so `100cqw` resolves where it is set
    (against the pane) and descendants inherit pixels, not the unit: they sit
    in nearer containers that would read `cqw` against the column instead. */
 @property --chat-pane-width {
@@ -82,7 +82,7 @@
   /* The one resting elevation for a bordered surface (cards, the composer).
      Floating layers keep `shadow-md`/`shadow-lg`. */
   --shadow-surface: 0 4px 14px rgb(0 0 0 / 0.08);
-  /* A running session's history bar (DAT-1417): a soft glow that breathes
+  /* A running session's history bar: a soft glow that breathes
      around it, so the bar itself keeps its full colour and contrast. */
   --animate-status-pulse: status-pulse 2s ease-in-out infinite;
   @keyframes status-pulse {
@@ -139,7 +139,7 @@
   --sidebar-accent-foreground: oklch(0.15 0 0);
   --sidebar-border: oklch(0.91 0 0);
   --sidebar-ring: oklch(0.7 0 0);
-  /* History status bars (DAT-1417). Each is at least 3:1 against --sidebar
+  /* History status bars. Each is at least 3:1 against --sidebar
      and the selected row (neutral-100), as non-text contrast needs. */
   --status-running: oklch(0.56 0.15 150);
   --status-waiting: oklch(0.62 0.135 75);

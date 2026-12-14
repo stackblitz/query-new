@@ -35,7 +35,7 @@ export async function GET() {
     error = `The current org config was saved under schema ${row.schemaVersion}, and this build edits schema ${ORG_CONFIG_SCHEMA_VERSION}. Edit it through the org config import instead.`;
   } else if (row) {
     try {
-      // Without the credentials an apiUrl in a version saved before DAT-1638 may hold.
+      // Without the credentials an apiUrl in a version saved before they were refused may hold.
       stored = storedIntegrations(redactUrlCredentials(row.orgYaml));
     } catch (err) {
       if (!(err instanceof ConnectorYamlEditError)) throw err;

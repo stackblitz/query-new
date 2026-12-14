@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Body must be JSON' }, { status: 400 });
   }
   // The bot posts its results there as the org's app, so only to channels the
-  // owner is in (DAT-1964). A body that doesn't parse is refused below.
+  // owner is in. A body that doesn't parse is refused below.
   const slackChannels = CreateBodySchema.safeParse(raw).data?.slackChannels ?? [];
   const refusal = await slackChannelRefusal(orgId, user.email, slackChannels);
   if (refusal) return NextResponse.json({ error: refusal.error }, { status: refusal.status });

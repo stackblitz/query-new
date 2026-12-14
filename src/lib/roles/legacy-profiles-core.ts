@@ -2,8 +2,8 @@ import { is, sql, type SQL } from 'drizzle-orm';
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { normalizeEmail } from '@/lib/auth/validation';
 
-// Profiles written before sign-in normalized emails (DAT-1162) may hold a
-// mixed-case or padded email nobody can sign in as (DAT-1471). The pure half of
+// Profiles written before sign-in normalized emails may hold a
+// mixed-case or padded email nobody can sign in as. The pure half of
 // scripts/merge-mixed-case-profiles.ts: what references a profile, how a
 // reference that would collide on a unique key is merged, and what to do with
 // each legacy row. src/lib/roles/legacy-profiles.ts runs it.

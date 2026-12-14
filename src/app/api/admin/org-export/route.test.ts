@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/db/ensure-profile', () => ({
   ensureProfile: vi.fn(async ({ email }: { email: string }) => ({ id: 'p-1', email })),
 }));
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
@@ -127,7 +127,7 @@ describe('GET /api/admin/org-export', () => {
     const lines = gunzipSync(Buffer.from(await res.arrayBuffer())).toString('utf8').trimEnd().split('\n').map((l) => JSON.parse(l));
     expect(lines.map((l) => l.type)).toEqual(['manifest', 'secret', 'end']);
     expect(lines[1].data).toEqual({ name: 'SNOWFLAKE_PASSWORD' });
-    // Without ?files=1, no files: not read, not counted, not in the audit (DAT-1801).
+    // Without ?files=1, no files: not read, not counted, not in the audit.
     expect(vi.mocked(exporter.orgExportRecords).mock.calls[0][2]).toEqual({ files: undefined });
     expect(lines[2].data).toEqual({ counts: { manifest: 1, secret: 1 }, truncated: false });
     expect(vi.mocked(audit.recordAuditEvent).mock.calls[0][0].metadata).toEqual({ format: exporter.ORG_EXPORT_FORMAT, recordCap: exporter.ORG_EXPORT_RECORD_CAP });
@@ -137,7 +137,7 @@ describe('GET /api/admin/org-export', () => {
     );
   });
 
-  it("with ?files=1, exports the uploaded files' bytes within the limits, counted in end and audited (DAT-1801)", async () => {
+  it("with ?files=1, exports the uploaded files' bytes within the limits, counted in end and audited", async () => {
     signIn('owner@acme.com');
     const res = await get({}, '?files=1');
     expect(res.status).toBe(200);

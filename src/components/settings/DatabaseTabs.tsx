@@ -10,7 +10,7 @@ import { DATABASES_SETTINGS_PATH } from '@/lib/org-config/first-version';
 import { ConnectionEditor } from './ConnectionEditor';
 import { DeleteDatabaseDialog, fetchImpact, impactSummary, type ConnectionImpact } from './DeleteDatabaseDialog';
 
-// Settings → Databases → a connection's edit page (W.10, DAT-1665): the form,
+// Settings → Databases → a connection's edit page (W.10): the form,
 // then its data, usage and a danger zone, each a tab. The form stays mounted
 // behind the others (a typed secret lives in an uncontrolled input); the
 // others load when opened, since Refresh signs in to the database. The form

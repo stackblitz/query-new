@@ -1,5 +1,5 @@
 // Keyset paging on (created_at, id), newest first, for the admin audit log and
-// query history (DAT-1270). The cursor is opaque to clients: the last row's
+// query history. The cursor is opaque to clients: the last row's
 // created_at as UTC ISO text with microseconds (cursorTimestamp: the session's
 // DateStyle and TimeZone don't change it) and its id.
 

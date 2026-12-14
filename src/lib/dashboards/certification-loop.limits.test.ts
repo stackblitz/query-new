@@ -58,7 +58,7 @@ describe('certification steps and the org limits', () => {
     expect(order).toEqual([]);
   });
 
-  it('returns a warehouse cap refusal the same way (DAT-1425)', async () => {
+  it('returns a warehouse cap refusal the same way', async () => {
     const capped = { refused: 'warehouseQueriesPerHour', message: 'Your organization has run 1,000 warehouse queries in the last hour.' };
     checkOrgRunLimits.mockResolvedValue(capped);
     const started = await startCertificationReview({ sessionId: 's-1', orgId: ORG, dashboardId: 'd-1', userId: 'u-1' });

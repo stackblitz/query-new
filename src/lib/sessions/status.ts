@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { papers, runs, sessionMembers, sessions } from '@/lib/db/schema';
 
 /**
- * A session's status in the history list (DAT-1417), one per row, by
+ * A session's status in the history list, one per row, by
  * precedence: a run in flight, then a question waiting for an answer, then the
  * latest run's failure, then a result the user hasn't seen. Run state is the
  * session's, so it is the same for everyone it is shared with; "seen" is per
@@ -61,7 +61,7 @@ export function deriveSessionStatus(facts: SessionStatusFacts): SessionStatusInf
 /**
  * The sessions a user's history list shows: theirs or ones they are a member
  * of, in their org, without builder, workflow and paper sessions (a paper's
- * chat lives on the paper), nor the sessions of an admin's in-app eval runs (DAT-1519; a run with surface 'eval', as /usage
+ * chat lives on the paper), nor the sessions of an admin's in-app eval runs (a run with surface 'eval', as /usage
  * leaves them out).
  */
 export function listedSessionsWhere(userId: string, orgId: string, ...extra: (SQL | undefined)[]): SQL | undefined {

@@ -4,7 +4,7 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 
 /**
  * A queued run that starts and finishes while the session stream is down gets
- * no run_started replay on reconnect, so nothing hands off (DAT-1884). On
+ * no run_started replay on reconnect, so nothing hands off. On
  * `connected` the hook asks for the queued run's status and, once it has
  * finished, leaves Queued and reloads the thread. A watched run (often a
  * collaborator's) is checked against the session's queue instead.

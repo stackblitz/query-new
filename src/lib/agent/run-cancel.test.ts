@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * Stop, shared by the Stop button and the conversation delete (DAT-1461): each
+ * Stop, shared by the Stop button and the conversation delete: each
  * run it cancelled has its certification review and fix loop closed; a run that
  * was no longer active (nothing returned by the update) is left alone. A run
  * whose process is gone (claimed, stale heartbeat) gets its stream ended by the
- * cancel, once; a live run's stream is left to its runner (DAT-1475). For that
+ * cancel, once; a live run's stream is left to its runner. For that
  * run the cancel also does the rest of the runner's cancel handling: its steers
  * (pending or delivered) are discarded and its session's next queued run is
- * started (DAT-1479), after its plan's links to what it never saved are
- * dropped (DAT-1488).
+ * started, after its plan's links to what it never saved are
+ * dropped.
  */
 
 const updated: { id: string; sessionId?: string; orphaned?: boolean | null }[][] = [];

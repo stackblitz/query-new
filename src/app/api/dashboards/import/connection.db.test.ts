@@ -9,7 +9,7 @@ vi.mock('@/lib/db/pg-notify', async (importOriginal) => ({
 const scope = vi.hoisted(() => ({ orgId: '', userId: '' }));
 vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: async () => ({ id: scope.userId, email: 'portable@example.test' }) }));
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: async () => scope.orgId }));
-// Set to run once right after the next read of an org's connections, before the caller writes anything (DAT-1814).
+// Set to run once right after the next read of an org's connections, before the caller writes anything.
 const interleave = vi.hoisted(() => ({ afterRead: undefined as undefined | (() => Promise<void>) }));
 vi.mock('@/lib/warehouse/connections', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/warehouse/connections')>();
@@ -27,7 +27,7 @@ vi.mock('@/lib/warehouse/connections', async (importOriginal) => {
 
 /**
  * A dashboard's connections through the real export and import routes
- * (DAT-1629, W.8) against a real, migrated Postgres and config store: a round
+ * (W.8) against a real, migrated Postgres and config store: a round
  * trip into the same org keeps each widget's connection; an import into
  * another org binds only to its own enabled connections (by id and type, else
  * type and label), and leaves the rest unbound with a warning each, never on
@@ -132,7 +132,7 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('portable dashbo
 
   it("binds into another org only to its own enabled connections, never its default or a disabled one", async () => {
     const { bound, unbound, warnings } = await importInto(target);
-    // Default names no connection: it takes this org's Snowflake default, by id (DAT-1749, DAT-1814).
+    // Default names no connection: it takes this org's Snowflake default, by id.
     expect(bound).toEqual({ Revenue: 'fin_wh', Users: 'unbound:postgres:app_db', Old: 'unbound:snowflake:archive', Default: 'main' });
     expect(unbound).toEqual(['Users', 'Old']);
     expect(warnings.find((w) => w.widget === 'Old')!.detail).toContain('"Archive" (snowflake, id "archive")');
@@ -163,12 +163,12 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('portable dashbo
         VALUES (${o.id}, (SELECT coalesce(max(version), 0) + 1 FROM app.org_config_versions), 'connections:\n  finance:\n    type: snowflake\n')`);
     });
     const { bound, unbound } = await importInto(o.id);
-    // Default names no connection, and this org's default can't be read, so may not be Snowflake (DAT-1749).
+    // Default names no connection, and this org's default can't be read, so may not be Snowflake.
     expect(bound).toEqual({ Revenue: 'unbound:snowflake:finance', Users: 'unbound:postgres:app_db', Old: 'unbound:snowflake:archive', Default: 'unbound:snowflake:(default)' });
     expect(unbound).toEqual(['Revenue', 'Users', 'Old', 'Default']);
   });
 
-  it('stores SQL from a manifest of before W.8 unbound in an org whose default is Postgres, and on the default when it is Snowflake (DAT-1749)', async () => {
+  it('stores SQL from a manifest of before W.8 unbound in an org whose default is Postgres, and on the default when it is Snowflake', async () => {
     const preW8 = JSON.stringify({
       formatVersion: 1,
       dashboard: { title: 'Before W.8' },
@@ -207,7 +207,7 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('portable dashbo
     expect((await importInto(target, again)).bound).toEqual({ Legacy: 'main', Source: 'main', Inline: null, Odd: 'main' });
   });
 
-  // DAT-1814: the save pins only the unset SQL already stored, so SQL stored unset after it would run on the new default.
+  // The save pins only the unset SQL already stored, so SQL stored unset after it would run on the new default.
   it('keeps SQL that names no connection on the Snowflake default it read, when a save moves the default off Snowflake meanwhile', async () => {
     const o = await org(`connections:\n${entry('main', 'snowflake', 'Main', '    default: true\n')}${entry('app_db', 'postgres', 'Product database')}`);
     const preW8 = JSON.stringify({
@@ -233,7 +233,7 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('portable dashbo
     expect(unbound).toEqual([]);
   });
 
-  // DAT-1831: the session, dashboard and widget inserts run in one transaction.
+  // The session, dashboard and widget inserts run in one transaction.
   it('an import whose widget insert fails leaves no dashboard or session', async () => {
     const o = await org(`connections:\n${entry('main', 'snowflake', 'Main', '    default: true\n')}`);
     const body = JSON.stringify({
@@ -242,7 +242,7 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('portable dashbo
       widgets: [{ type: 'kpi', title: 'Fine', config: {}, position: { x: 0, y: 0, w: 1, h: 1 } }],
     });
     scope.orgId = o;
-    // Fail the widget insert itself, independent of any column value: DAT-1882 may start
+    // Fail the widget insert itself, independent of any column value: the sortOrder check may start
     // rejecting an out-of-range sort_order with a 400 before the row is ever inserted, which
     // would write nothing and no longer exercise the transaction. The session and dashboard
     // inserts run first and succeed; only the transaction keeps them from being left behind.
@@ -266,7 +266,7 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('portable dashbo
     expect(await db.select({ id: sessions.id }).from(sessions).where(eq(sessions.orgId, o))).toEqual([]);
   });
 
-  // DAT-1882: sort_order is int4, and a manifest without sortOrders keeps its order.
+  // sort_order is int4, and a manifest without sortOrders keeps its order.
   it('refuses an out-of-range sortOrder with a 400 and writes nothing', async () => {
     const o = await org(`connections:\n${entry('main', 'snowflake', 'Main', '    default: true\n')}`);
     const body = JSON.stringify({
@@ -318,7 +318,7 @@ describe.runIf(process.env.DASHBOARD_PORTABLE_DB_TESTS === '1')('portable dashbo
     });
   });
 
-  it("a duplicate of an imported dashboard keeps each widget's data source and binding (DAT-1680), and exports the same connections", async () => {
+  it("a duplicate of an imported dashboard keeps each widget's data source and binding, and exports the same connections", async () => {
     const old = JSON.stringify({
       formatVersion: 1,
       dashboard: { title: 'To duplicate' },

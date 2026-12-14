@@ -3,12 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 
 /**
- * The header of the pages an account in no org (DAT-1371) may open, a public
+ * The header of the pages an account in no org may open, a public
  * paper's or dashboard's (NoOrgFrame), as the root layout draws it for that
  * account: no history panel, so the header carries the app nav. Its
  * NotificationBell opened /api/notifications/stream and fetched
  * /api/notifications, both 403 for this account, and its OrgSwitcher read
- * /api/orgs, with no org to switch from (DAT-1898). Only the network is faked.
+ * /api/orgs, with no org to switch from. Only the network is faked.
  */
 
 const nav = vi.hoisted(() => ({ pathname: '/' }));
@@ -58,7 +58,7 @@ const noOrgPage = () => (
   </SidebarProvider>
 );
 
-describe('the header of a page an account in no org opens (DAT-1898)', () => {
+describe('the header of a page an account in no org opens', () => {
   it.each([PAPER, DASHBOARD])('makes no notification or org request on %s, and shows no bell', async (pathname) => {
     nav.pathname = pathname;
     render(noOrgPage());

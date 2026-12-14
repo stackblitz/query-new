@@ -158,7 +158,7 @@ describe('codemode over the app tool map', () => {
     expect(scriptResult).not.toContain('wrote');
   }, 30_000);
 
-  // A saved workflow prompt can still say query_snowflake (DAT-1636).
+  // A saved workflow prompt can still say query_snowflake.
   const OLD_NAME_SCRIPT = "const r = await tools.query_snowflake({ sql: 'select a' }); return 'rows=' + r.rows.length;";
 
   it('runs a script call by an old tool name as the current tool, with its structured result', async () => {
@@ -228,7 +228,7 @@ describe('codemode over the app tool map', () => {
     expect(JSON.stringify(requests[1].tools)).not.toContain('query_snowflake');
   }, 30_000);
 
-  // With DAT-1645 (a stopped run cancels its queries) and W.9 (two or more connections).
+  // With a stopped run cancelling its queries, and W.9 (two or more connections).
   it("gives a call by an old name the run's signal, in the run and a sub-agent, and a script the result's connection", async () => {
     const { provider } = scriptedProvider([
       {
@@ -276,7 +276,7 @@ describe('codemode over the app tool map', () => {
     expect(scriptResult).toContain('app_db');
   }, 30_000);
 
-  // DAT-1670: a failed call came back as plain "Error: …" text, so the model
+  // A failed call came back as plain "Error: …" text, so the model
   // could tell only by reading it, and a script's call resolved to it.
   describe('a failed call', () => {
     const failing = async (run: () => Promise<void>) => {

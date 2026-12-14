@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 
 /**
  * GET /api/runs and GET /api/runs/[runId] answer the run's own user with its
- * rows, except who impersonated them (runs.acting_user_id, DAT-1971): that is
+ * rows, except who impersonated them (runs.acting_user_id): that is
  * for the audit log, not for the person acted as.
  */
 

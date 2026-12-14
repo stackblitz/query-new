@@ -82,7 +82,7 @@ async function linearGraphQL<T>(
     const msg = json.errors
       .map((e) => e.extensions?.userPresentableMessage ?? e.message)
       .join('; ');
-    // DAT-1887: a refused key can come back as a GraphQL error rather than an HTTP 401. Its extension code, not
+    // A refused key can come back as a GraphQL error rather than an HTTP 401. Its extension code, not
     // its wording, says it's a login failure, so it reaches tool-failure with the status a 401 would carry.
     if (json.errors.some((e) => e.extensions?.code === 'AUTHENTICATION_ERROR')) {
       throw new ToolApiError(`Linear GraphQL error: ${msg}`, 401);

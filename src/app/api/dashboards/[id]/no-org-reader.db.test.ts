@@ -2,8 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { NextRequest } from 'next/server';
 
 /**
- * A signed-in account in no org (DAT-1371) reads a dashboard as a signed-out
- * visitor does, and every dashboard as another org's (DAT-1898): resolveOrgId
+ * A signed-in account in no org reads a dashboard as a signed-out
+ * visitor does, and every dashboard as another org's: resolveOrgId
  * and the routes' queries run for real against a migrated Postgres,
  * multi-tenant, so the account's resolveOrgId throws NoOrgError. Only the
  * sign-in itself is mocked. The unit suite has no database, so this runs only
@@ -15,7 +15,7 @@ vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: async () => h.user })
 // The deployment's sign-in policy admits nobody, so the account can't fall back to the deployment's org.
 vi.mock('@/lib/auth/config', () => ({ getAuthSettings: async () => ({ source: 'org-config', allowedEmailDomains: [], allowedEmails: [] }) }));
 
-describe.runIf(process.env.DASHBOARD_DB_TESTS === '1')('a dashboard read by an account in no org, against Postgres (DAT-1898)', async () => {
+describe.runIf(process.env.DASHBOARD_DB_TESTS === '1')('a dashboard read by an account in no org, against Postgres', async () => {
   const { eq } = await import('drizzle-orm');
   const { db } = await import('@/lib/db');
   const { dashboards, dashboardWidgets, organizations, orgMemberships, profiles, sessions } = await import('@/lib/db/schema');
@@ -35,7 +35,7 @@ describe.runIf(process.env.DASHBOARD_DB_TESTS === '1')('a dashboard read by an a
 
   beforeAll(async () => {
     vi.stubEnv('MULTI_TENANT', 'true');
-    const [org] = await db.insert(organizations).values({ slug: `dat-1898-${run}`, name: 'DAT-1898' }).returning({ id: organizations.id });
+    const [org] = await db.insert(organizations).values({ slug: `no-org-dashboard-${run}`, name: 'No-org dashboard reader' }).returning({ id: organizations.id });
     orgId = org.id;
     const [owner] = await db.insert(profiles).values({ email: `owner-${run}@acme.com` }).returning({ id: profiles.id });
     ownerId = owner.id;

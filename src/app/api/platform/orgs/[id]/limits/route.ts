@@ -7,8 +7,8 @@ import { PlatformLimitsSchema, readStoredOverrides, setPlatformLimitOverrides } 
 import { getPlatformOrg } from '@/lib/platform/orgs';
 import { mergeOrgWarehouseLimits } from '@/lib/warehouse/warehouse-limits';
 
-// An org's limit overrides in the platform console (DAT-1427). 404 for anyone
-// but a platform admin; cross-site writes are refused by the proxy (DAT-1404).
+// An org's limit overrides in the platform console. 404 for anyone
+// but a platform admin; cross-site writes are refused by the proxy.
 
 async function orgFor(params: Promise<{ id: string }>) {
   const { id } = await params;

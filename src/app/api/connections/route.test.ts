@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * GET /api/connections: the caller's org's enabled connections for the
- * connection badge (DAT-1561), the SQL panels' formatting (DAT-1955) and the
- * composer's Sources picker (DAT-1956): id, label, engine, default,
+ * connection badge, the SQL panels' formatting and the
+ * composer's Sources picker: id, label, engine, default,
  * sql-formatter language and description only. The org's
  * connections are mocked.
  */

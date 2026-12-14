@@ -6,7 +6,7 @@ import type { AppQueries } from '@/lib/workflow-app/types';
 
 /**
  * POST /api/workflows/[id]/app/query for a query saved on a connection of
- * another engine than Snowflake (DAT-1668): it is bound in that engine's
+ * another engine than Snowflake: it is bound in that engine's
  * dialect and checked by its read-only guard before any session opens, then
  * runs on the connection's adapter client (under the org's host policy), which
  * is closed afterwards. The DB, auth and the adapter are mocked.
@@ -34,7 +34,7 @@ vi.mock('@/lib/warehouse/connections', () => ({
   getConnection: async (_orgId: string, id: string) => ({ id, type: 'postgres', settings: {}, secrets: {}, adapter: { connect, isInputError } }),
 }));
 
-// The connection's dialect, as the route reads it from the config before any session opens (DAT-1689).
+// The connection's dialect, as the route reads it from the config before any session opens.
 const savedSqlDialect = vi.hoisted(() => vi.fn(async (_orgId: string, _id?: string | null): Promise<string> => 'postgres'));
 vi.mock('@/lib/warehouse/saved-sql', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/warehouse/saved-sql')>()), savedSqlDialect }));
 const { POST } = await import('./route');
@@ -61,7 +61,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
-describe('the workflow app query route on another engine (DAT-1668)', () => {
+describe('the workflow app query route on another engine', () => {
   it("binds the query in the connection's dialect and runs it on its adapter's client", async () => {
     const { status, body } = await post('signups', { since: '2026-01-01', plans: ['pro', 'team'] });
 
@@ -78,7 +78,7 @@ describe('the workflow app query route on another engine (DAT-1668)', () => {
     expect(client.close).toHaveBeenCalledTimes(1);
   });
 
-  it("runs SQL that is valid on Postgres but that Snowflake's lexer refuses, checked by Postgres's rules before any session opens (DAT-1689)", async () => {
+  it("runs SQL that is valid on Postgres but that Snowflake's lexer refuses, checked by Postgres's rules before any session opens", async () => {
     appQueries = { path: { sql: "SELECT payload->>'id' AS id FROM signups", connectionId: 'app_db' } };
     const { status } = await post('path');
 
@@ -131,7 +131,7 @@ describe('the workflow app query route on another engine (DAT-1668)', () => {
     expect(runBoundAppQuery).not.toHaveBeenCalled();
   });
 
-  // DAT-1702: a save that moves the default pins the unset query to the outgoing one; read again after resolving the default.
+  // A save that moves the default pins the unset query to the outgoing one; read again after resolving the default.
   it('runs on the connection a save pinned the query to after it was read, not the default it resolved', async () => {
     appQueries = { unset: { sql: 'SELECT 1' } };
     resolveWarehouse.mockImplementationOnce(async (_ctx, _id, chosen) => {
@@ -153,7 +153,7 @@ describe('the workflow app query route on another engine (DAT-1668)', () => {
     );
   });
 
-  // DAT-1718: the adapter's rule says which failures are the SQL's, and only the app's editors read those.
+  // The adapter's rule says which failures are the SQL's, and only the app's editors read those.
   it("shows the engine's SQL error to an editor and hides it from a viewer, and closes the client", async () => {
     const missing = () => new Error('Query execution failed: relation "signups" does not exist', { cause: { code: '42P01' } });
     role = 'editor';

@@ -188,8 +188,8 @@ export async function listPendingMembers(orgId: string): Promise<PendingMember[]
 export async function preAddMember(actorEmail: string, input: { email: string; role: ProfileRole }, orgId: string): Promise<PendingMember> {
   const email = normalizeEmail(input.email);
   // Whether they could sign in at all: the sign-in org's policy, whichever org
-  // adds them, until the org is known before sign-in (DAT-1291). Multi-tenant,
-  // anyone can create an account (DAT-1371), so it only binds the deployment's org.
+  // adds them, until the org is known before sign-in. Multi-tenant,
+  // anyone can create an account, so it only binds the deployment's org.
   const allowedDomains = await getAllowedEmailDomains(SINGLE_ORG_ID);
   const anyAddress = isMultiTenant() && orgId !== SINGLE_ORG_ID;
   if (anyAddress ? !isEmailAddress(email) : !isAllowedEmailDomain(email, allowedDomains)) {
@@ -332,7 +332,7 @@ export async function canReturnViaPendingAdd(signedInEmail: string): Promise<boo
 export async function acceptPendingMember(signedInEmail: string): Promise<ProfileRole | null> {
   const email = normalizeEmail(signedInEmail);
   const role = await acceptDeploymentAdd(email);
-  // Multi-tenant, anyone can create an org and add any address (DAT-1371), so
+  // Multi-tenant, anyone can create an org and add any address, so
   // another org's add waits for its invitee to accept it in the app
   // (acceptOrgInvite) rather than joining them at their next sign-in.
   if (isMultiTenant()) return role;
@@ -399,7 +399,7 @@ export async function removeMember(actorEmail: string, targetId: string, success
     const [actor] = await tx.select(partyColumns).from(profiles).where(eq(profiles.email, actorKey)).limit(1);
     if (!actor || actor.removedAt) throw new AccessChangeError('Forbidden', 403);
     const [target] = await tx.select(partyColumns).from(profiles).where(eq(profiles.id, targetId)).limit(1);
-    // Multi-tenant, an account isn't in this org merely by existing (DAT-1371):
+    // Multi-tenant, an account isn't in this org merely by existing:
     // removal ends it everywhere, and the successor gets this org's content.
     if (!target || target.removedAt || !(await isDeploymentMember(target))) throw new AccessChangeError('User not found', 404);
     const [successor] = await tx.select(partyColumns).from(profiles).where(eq(profiles.id, successorId)).limit(1);
@@ -484,7 +484,7 @@ export async function removeMember(actorEmail: string, targetId: string, success
       metadata: { role: target.role, reassignedTo: successor.email, reassigned, revokedTokens: revoked.length, leftOrgs: leftOrgs.length },
     });
     // And in each other org it leaves, in that org (DB_RLS): its support sessions as them stay
-    // stopped if they're re-added there within the hour (DAT-1555).
+    // stopped if they're re-added there within the hour.
     for (const left of leftOrgs) {
       if (left.orgId === SINGLE_ORG_ID) continue;
       await runWithOrg(left.orgId, () =>
@@ -526,7 +526,7 @@ export async function reassignOwnedContent(tx: Tx, orgId: string, targetId: stri
 
   const owned = <T extends { orgId: AnyColumn }>(table: T, owner: AnyColumn) => and(eq(owner, targetId), eq(table.orgId, orgId));
   // A monitor runs as its owner, so it ends rather than moving: the successor
-  // never agreed to it (DAT-2077). Its slot records stay with the chat.
+  // never agreed to it. Its slot records stay with the chat.
   const now = new Date();
   await tx
     .update(sessionMonitors)

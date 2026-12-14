@@ -45,7 +45,7 @@ import { bigQueryConnection, type BigQuerySettings, parseDatasetEntry, type Data
 import { bigQueryForm } from '../forms/bigquery';
 import { bigQuerySetupGuide, domainScopedNote, grantViewer } from '../guides/bigquery';
 
-// Google BigQuery (DAT-1276, W.4). There is no read-only session and one query
+// Google BigQuery (W.4). There is no read-only session and one query
 // text can be a multi-statement script, so the layers are, strongest first:
 // 1. IAM: dataViewer on the datasets, jobUser on the billing project
 //    (setupGuide; test() probes for write access);
@@ -266,7 +266,7 @@ function wrapQueryError(error: unknown, secrets: readonly string[], timeoutMs: n
   if (error instanceof QueryRefusedError || error instanceof QueryTimeoutError) return error;
   const { reason } = bigQueryErrorInfo(error);
   if (reason === 'timeout') return new QueryTimeoutError('timeout', timeoutMs, { cause: error });
-  // Unverified against real BigQuery (DAT-1710): the 'stopped' reason, and that it comes no earlier than the limit by our clock.
+  // Unverified against real BigQuery: the 'stopped' reason, and that it comes no earlier than the limit by our clock.
   if (reason === 'stopped' && sent && sent.ranMs >= sent.jobTimeoutMs) return new QueryTimeoutError('timeout', sent.jobTimeoutMs, { cause: error });
   const message = error instanceof Error ? error.message : String(error);
   return new Error(redactSecrets(`Query execution failed: ${message}`, secrets), { cause: error });
@@ -416,7 +416,7 @@ interface ExecuteOptions extends RunQueryOptions {
   ownJobTimeout?: boolean;
 }
 
-/** The billing project's effective default_query_job_timeout_ms, as set on the project or the organization (DAT-1698). */
+/** The billing project's effective default_query_job_timeout_ms, as set on the project or the organization. */
 export function customerJobTimeoutSql(location: string): string {
   return `SELECT option_value FROM ${q(`region-${location.toLowerCase()}`)}.INFORMATION_SCHEMA.EFFECTIVE_PROJECT_OPTIONS WHERE option_name = 'default_query_job_timeout_ms'`;
 }
@@ -490,7 +490,7 @@ export class BigQueryClient implements WarehouseClient {
   }
 
   /**
-   * A dry run of SELECT 1 (DAT-1712): it checks the key and bigquery.jobs.create
+   * A dry run of SELECT 1: it checks the key and bigquery.jobs.create
    * and uses no slots. A real SELECT 1 bills no bytes on demand, but under an
    * Editions reservation it can scale the autoscaler, billed a minute at least.
    */
@@ -971,7 +971,7 @@ async function testConnection(
     }
     checks.set('query', 'pass', `SELECT 1 ran in ${where}: ${email} can create jobs (bigquery.jobs.create).`);
 
-    // Read once by the SELECT 1 above, as by every connection's first job (DAT-1698); only a warning when unreadable (DAT-1709).
+    // Read once by the SELECT 1 above, as by every connection's first job; only a warning when unreadable.
     const read = await beforeDeadline(client.readCustomerJobTimeout(), deadline);
     if (read.ok) {
       checks.set(

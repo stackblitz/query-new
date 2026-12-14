@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * The dashboard-in-org check of the agent's widget and review writes lives in one helper, onRunDashboard
- * (DAT-2001): the dashboard tools and the certification tools both reach their rows through it, rather than each
+ * The dashboard-in-org check of the agent's widget and review writes lives in one helper, onRunDashboard:
+ * the dashboard tools and the certification tools both reach their rows through it, rather than each
  * restating the subquery. Runs drizzle's real query builder against a client that records each statement.
  */
 

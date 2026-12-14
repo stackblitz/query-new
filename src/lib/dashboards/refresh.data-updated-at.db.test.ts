@@ -12,7 +12,7 @@ vi.mock('@/lib/dashboards/data-sources', async (importOriginal) => ({
 
 // The warehouse answers every statement but a chart's aggregate, which fails.
 vi.mock('@/lib/warehouse/adapters/snowflake/resolve', () => ({ resolveWarehouse: async (_ctx: unknown, id?: string, chosen?: { id?: string }) => (chosen && (chosen.id = id ?? 'warehouse'), { id: 'warehouse' }) }));
-// SnowflakeClient.runQuery (the adapter's, DAT-1640) on that connection.
+// SnowflakeClient.runQuery (the adapter's) on that connection.
 vi.mock('@/lib/warehouse/adapters/snowflake', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/warehouse/adapters/snowflake')>()),
   pooledSnowflakeClient: (conn: object | null) =>
@@ -30,7 +30,7 @@ vi.mock('@/lib/warehouse/warehouse-limits', () => ({
 }));
 
 /**
- * A widget row's data_updated_at (DAT-1891) against a real, migrated Postgres:
+ * A widget row's data_updated_at against a real, migrated Postgres:
  * every persisted refresh that fully succeeds bumps it, even one whose rows came
  * back the same; a partly failed one (a chart's aggregate failing) bumps only
  * updated_at, a private refresh leaves it, and so does a move or reorder (the

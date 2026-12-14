@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { SecretRefSchema } from '../../org-config/secret-ref.ts';
 import type { ConnectionType } from './spec.ts';
 
-// A connection's control plane (DAT-1758): the provider API /api/health reads
+// A connection's control plane: the provider API /api/health reads
 // a serverless engine's compute state from, since a connection or a query
 // would start billed compute. Same import rules as spec.ts: zod and .ts
 // siblings only. The reader is src/lib/warehouse/control-plane.ts.

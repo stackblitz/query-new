@@ -3,7 +3,7 @@ import { SINGLE_ORG_ID } from '@/lib/db/schema';
 import type { OrgConfig } from '@/lib/org-config/schema';
 import type { DecryptedCredentials } from '@/types';
 
-// The warehouse of an org other than the deployment's (DAT-1299): only what it
+// The warehouse of an org other than the deployment's: only what it
 // saved, never the deployment's SNOWFLAKE_* env, and its pooled login is its own.
 
 const OTHER_ORG = '00000000-0000-0000-0000-0000000000b2';
@@ -112,7 +112,7 @@ describe('the pooled connection', () => {
     expect(createConnection).toHaveBeenCalledTimes(3);
   });
 
-  it('is the same login for a connections-only org as for its warehouse section (DAT-1610)', async () => {
+  it('is the same login for a connections-only org as for its warehouse section', async () => {
     store(OTHER_ORG, warehouseYaml('BETA_WH'));
     const legacy = await resolveWarehouse(ctx(OTHER_ORG));
     const legacyIds = getConnectionStats().sessionIds;

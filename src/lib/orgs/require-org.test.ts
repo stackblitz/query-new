@@ -7,7 +7,7 @@ import type { CheckDataAvailabilityCtx } from '@/lib/agent/tools/scoping';
 
 type Audit = typeof import('@/lib/dashboards/certification-audit');
 
-// DAT-1431: every helper that falls back to the deployment's env takes the org
+// Every helper that falls back to the deployment's env takes the org
 // (or the deployment-env flag) as a required argument, so a caller that leaves
 // it out doesn't compile, and one that loses it at runtime throws before any
 // env is read.

@@ -9,7 +9,7 @@ vi.mock('@/lib/db/pg-notify', async (importOriginal) => ({
 /**
  * The org export against a real, migrated Postgres: every section, paged past
  * EXPORT_PAGE_SIZE, only the org's own rows, no secret values, thumbnails or
- * uploaded files' bytes unless asked for (DAT-1801), and one export at a time per org. The unit suite has no database, so this
+ * uploaded files' bytes unless asked for, and one export at a time per org. The unit suite has no database, so this
  * runs only with ORG_EXPORT_DB_TESTS=1 and DATABASE_URL.
  */
 describe.runIf(process.env.ORG_EXPORT_DB_TESTS === '1')('org export against Postgres', async () => {
@@ -24,7 +24,7 @@ describe.runIf(process.env.ORG_EXPORT_DB_TESTS === '1')('org export against Post
   const run = crypto.randomUUID().slice(0, 8);
   const SESSIONS = EXPORT_PAGE_SIZE + 7;
   const FINANCE_YAML = 'connections:\n  finance:\n    type: snowflake\n    label: Finance\n    default: true\n    account: acme-xy12345\n    username: SVC\n    warehouse: WH\n    database: D\n    schema: S\n    auth: { mode: pat, secretRef: secret:EXPORT_PAT }\n';
-  // A URL with credentials in it (DAT-1638) beside the connection a widget names (W.8).
+  // A URL with credentials in it beside the connection a widget names (W.8).
   const ORG_YAML = `org: { appUrl: "https://admin:hunter2@q.acme.com" }\n${FINANCE_YAML}`;
   const COLORS = { ink: '#000', muted: '#111', faint: '#222', accent: '#333', warm: '#444', rule: '#555', background: '#fff' };
   // Each org's files hold its tag, so one org's bytes can't pass for another's.
@@ -75,7 +75,7 @@ describe.runIf(process.env.ORG_EXPORT_DB_TESTS === '1')('org export against Post
     await db.execute(sql`
       INSERT INTO app.deck_versions (deck_id, version_number, snapshot, author_kind, thumbnail)
       VALUES (${deck.rows[0].id}, 1, ${JSON.stringify(snapshot)}::jsonb, 'agent', 'data:image/png;base64,THUMB')`);
-    // An older version, with an image since replaced and another logo: their bytes are only here (DAT-1970).
+    // An older version, with an image since replaced and another logo: their bytes are only here.
     const replaced = crypto.randomUUID();
     const older = {
       ...snapshot,
@@ -211,7 +211,7 @@ describe.runIf(process.env.ORG_EXPORT_DB_TESTS === '1')('org export against Post
       connectionId: 'finance',
       connection: { id: 'finance', label: 'Finance', type: 'snowflake' },
     });
-    // org.yaml without the credentials a URL in it holds (DAT-1638).
+    // org.yaml without the credentials a URL in it holds.
     expect(records.find((r) => r.type === 'org_config')!.data.files).toMatchObject({
       'org.yaml': `org: { appUrl: "https://q.acme.com" }\n${FINANCE_YAML}`,
       'knowledge.md': 'a knowledge',
@@ -220,7 +220,7 @@ describe.runIf(process.env.ORG_EXPORT_DB_TESTS === '1')('org export against Post
     expect(text).not.toContain('hunter2');
     expect(text).not.toContain('b session');
     expect(text).not.toContain('b dashboard');
-    // DAT-1438: a chart's saved SQL, decks with their slides' images by id, labels with what carries them, memories.
+    // A chart's saved SQL, decks with their slides' images by id, labels with what carries them, memories.
     expect(records.find((r) => r.type === 'artifact')!.data).toMatchObject({ sessionId: seeded.a.session, type: 'chart', query: 'SELECT revenue FROM a' });
     const asset = records.find((r) => r.type === 'deck_asset')!.data;
     expect(asset).toMatchObject({ mediaType: 'image/png', caption: 'Revenue chart' });
@@ -237,7 +237,7 @@ describe.runIf(process.env.ORG_EXPORT_DB_TESTS === '1')('org export against Post
     // The manifest names what is left out, and that chat uploads are not.
     expect(records[0].data.notes).toBe("Secret values are never exported: `secret` records list names only. Thumbnails and paper images are left out (a paper's `content` names its images by `assetId`), and so are the bytes of deck images, deck theme logos, custom fonts and brand assets: their records describe them. Files uploaded in chat (images and PDFs in a message's `metadata`) are included as stored.");
     for (const needle of ['ASSETBYTES', 'LOGOBYTES', 'FONTBYTES', 'BRANDBYTES', 'PAPERIMG', 'OLDIMAGE', 'OLDLOGO', 'paper_asset', '"type":"Buffer"', 'base64', 'fileSkipped']) expect(text).not.toContain(needle);
-    // Without the option, `end` and the manifest are as before it existed (DAT-1801).
+    // Without the option, `end` and the manifest are as before it existed.
     expect(records.at(-1)!.data).not.toHaveProperty('files');
     expect(records[0].data).not.toHaveProperty('files');
     const logo = { mediaType: 'image/png' };
@@ -257,7 +257,7 @@ describe.runIf(process.env.ORG_EXPORT_DB_TESTS === '1')('org export against Post
     expect(records.find((r) => r.type === 'brand_asset')!.data).not.toHaveProperty('content');
   });
 
-  it("includes uploaded files' bytes as base64 when asked, the org's own only, and counts the ones too large (DAT-1801)", async () => {
+  it("includes uploaded files' bytes as base64 when asked, the org's own only, and counts the ones too large", async () => {
     // Files of 9 bytes (the paper's image), 6 (the deck's logo, its image, the older version's image and logo,
     // the saved theme's logo), the font's 10 (at the limit) and the brand logo's 11.
     const { records, text } = await exportOf(a, { maxFileBytes: 10, maxTotalBytes: 1000 });
@@ -274,7 +274,7 @@ describe.runIf(process.env.ORG_EXPORT_DB_TESTS === '1')('org export against Post
     expect(one('brand_asset')).toMatchObject({ kind: 'logo', fileSkipped: 'too_large' });
     expect(one('brand_asset')).not.toHaveProperty('content');
     expect(records.at(-1)!.data.files).toEqual({ included: 7, bytes: 49, skipped: { too_large: 1 } });
-    // A paper's image renders from the export alone: the asset its content names (DAT-1970).
+    // A paper's image renders from the export alone: the asset its content names.
     const image = one('paper_asset');
     expect(image).toMatchObject({ paperId: one('paper').id, contentType: 'image/png', sha256: 'def456', bytes: 9 });
     expect(Buffer.from(image.content as string, 'base64').toString()).toBe('PAPERIMGa');

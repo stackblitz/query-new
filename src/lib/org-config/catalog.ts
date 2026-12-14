@@ -13,7 +13,7 @@ import { defaultWarehouseSection, resolveWarehouseSettings } from './warehouse';
 // their unit tests; getCatalogScope() is the server-side entry point that loads the
 // current org config.
 //
-// Per connection (DAT-1952): the default connection's scope is the top-level
+// Per connection: the default connection's scope is the top-level
 // `catalog`, with the ANSWER_SURFACE_* / built-in fallback in the deployment's own
 // org; any other connection's is its own connections.<id>.answerCatalog, and without
 // one nothing on it is on the surface.
@@ -33,7 +33,7 @@ export interface CatalogScope {
    */
   schemas: string[];
   /**
-   * Certification accepts only the schemas in `schemas` (DAT-1985): set for engines whose names have no level above
+   * Certification accepts only the schemas in `schemas`: set for engines whose names have no level above
    * the schema (Postgres, Redshift, MySQL, ClickHouse) or attach only one database (MotherDuck), where every two-part
    * name resolves to `database`, so a raw schema would otherwise pass unless excluded. Unset on Snowflake, BigQuery and
    * Databricks. Matched as the engine resolves names (isAnswerSurfaceTable), not case-insensitively.
@@ -103,7 +103,7 @@ export function resolveCatalogScope(cfg: CatalogConfig | undefined, deploymentEn
     // '' when unset: matches no table (see emptyScope).
     database: envDatabase,
     schemas,
-    // Deliberately the pre-DAT-1188 behaviour (ANSWER_SURFACE_* + MARTS, not the
+    // Deliberately the earlier behaviour (ANSWER_SURFACE_* + MARTS, not the
     // SNOWFLAKE_* connection); catalog.test.ts pins it against legacyClassify.
     defaultDatabase: envDatabase,
     defaultSchema: FALLBACK_DEFAULT_SCHEMA,
@@ -166,7 +166,7 @@ function otherConnectionScope(connection: OrgConnection | null): CatalogScope {
 
 /** Where another engine than Snowflake resolves bare and two-part names, against the answer surface `surface`. */
 function engineDefaults(connection: Exclude<OrgConnection, { type: 'snowflake' }>, surface: AnswerSurface): Defaults {
-  // MySQL and ClickHouse sessions start in the connection's first database, which the answer surface lists as a schema (DAT-1720).
+  // MySQL and ClickHouse sessions start in the connection's first database, which the answer surface lists as a schema.
   if (connection.type === 'mysql' || connection.type === 'clickhouse') {
     return { defaultDatabase: surface.database, defaultSchema: connection.settings.databases[0], listedSchemasOnly: true };
   }
@@ -223,8 +223,8 @@ export async function getCatalogScope(orgId: string, connectionId?: string | nul
 
 /**
  * Whether a fully resolved DATABASE.SCHEMA.TABLE, read as `dialect` SQL, is on the answer surface.
- * Case-insensitive, except the listedSchemasOnly allow-list: identifiers arrive folded as their engine folds them
- * (DAT-1795), config may be in either case.
+ * Case-insensitive, except the listedSchemasOnly allow-list: identifiers arrive folded as their engine folds them,
+ * config may be in either case.
  */
 export function isAnswerSurfaceTable(scope: CatalogScope, db: string, schema: string, table: string, dialect: SqlDialect = 'snowflake'): boolean {
   const u = (s: string) => s.toUpperCase();

@@ -2,7 +2,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 /**
- * Cancelling against a real, migrated Postgres (DAT-1475): a claimed run whose
+ * Cancelling against a real, migrated Postgres: a claimed run whose
  * heartbeat is stale (its process is gone) gets `error` then `done` at its next
  * seqs from the cancel itself, NOTIFYed on both channels, and only once. A run
  * with a fresh heartbeat, one claimed before heartbeats existed, and a queued
@@ -12,14 +12,14 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
  * DATABASE_URL. It seeds its own org and removes it.
  *
  * The dead run's cancel also discards its pending and delivered steers and
- * starts the run queued behind it (DAT-1479), and a runner taken for dead that
+ * starts the run queued behind it, and a runner taken for dead that
  * comes back can't start a second run beside it. executeRun is mocked so no
  * agent runs, and resolveWarehouse so no warehouse is dialled. A test can run
  * a step right after a refused claim reads its run's row (the cross-org read
  * that returns a status), before the claim's re-check of the session.
  *
  * Its plan steps also lose their links to the reply and charts it never saved,
- * while a live run's are left to its own process (DAT-1488).
+ * while a live run's are left to its own process.
  */
 const executeRun = vi.hoisted(() => vi.fn(async (_ctx: { runId: string; sessionId: string; message: string }) => {}));
 vi.mock('./run-manager', () => ({ executeRun }));
@@ -183,7 +183,7 @@ describe.runIf(process.env.RUN_CANCEL_DB_TESTS === '1')('cancelling a run agains
     }
   });
 
-  it("drops a dead-process run's plan links to the reply and charts it never saved, not a live run's (DAT-1488)", async () => {
+  it("drops a dead-process run's plan links to the reply and charts it never saved, not a live run's", async () => {
     const [{ id: deadSession }, { id: liveSession }] = await db
       .insert(sessions)
       .values([{ orgId: org, userId: user, title: 'Plan, dead' }, { orgId: org, userId: user, title: 'Plan, live' }])

@@ -4,7 +4,7 @@ import type pg from 'pg';
 // A stream's access recheck (src/app/api/papers/[id]/stream) stops waiting
 // after its timeout, but withTimeout cancels nothing: the query it gave up on
 // kept its pool connection until the pool's own 60 s statement_timeout, and
-// rechecks hung across many streams could drain the pool (DAT-1875). Inside
+// rechecks hung across many streams could drain the pool. Inside
 // withStatementDeadline, every statement sent through the app pool's query()
 // carries a transaction-local statement_timeout of the time left, so the server
 // cancels it at the deadline and the connection goes back to the pool; once the

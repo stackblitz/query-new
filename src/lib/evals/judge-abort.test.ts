@@ -12,7 +12,7 @@ vi.mock('@/lib/agent/provider-config', async (importOriginal) => ({
 
 /**
  * The judge's request through the real SDK, down to a provider that never
- * answers (a stubbed fetch): the caller's signal aborts it (DAT-1695).
+ * answers (a stubbed fetch): the caller's signal aborts it.
  */
 
 const ORG = SINGLE_ORG_ID;

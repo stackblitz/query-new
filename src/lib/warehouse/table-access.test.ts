@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProfileRole } from '@/lib/db/schema';
 
-// The rules of tableAccess (DAT-2132): which tables a query reads, found with the dialect's lexer, and whether the
+// The rules of tableAccess: which tables a query reads, found with the dialect's lexer, and whether the
 // requester's role may read them on the connection. That every path that runs SQL checks them is query-log.test.ts's.
 
 const section = vi.hoisted(() => ({ values: {} as Record<string, unknown>, throws: null as Error | null }));

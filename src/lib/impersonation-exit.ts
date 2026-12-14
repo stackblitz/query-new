@@ -15,12 +15,12 @@ const STOP_WRITE_BUDGET_MS = 3_000;
  * Ends the impersonation this browser's 'admin-impersonate' cookie carries for
  * `actorEmail`, and clears the cookie: Exit (DELETE /api/admin/impersonate),
  * and sign-out (src/auth.ts), after which the next sign-in within the hour
- * would otherwise resume it (DAT-1854). `orgId` is where a stop whose cookie
+ * would otherwise resume it. `orgId` is where a stop whose cookie
  * doesn't verify is audited (the org the admin acts in); null audits none, and
  * with no cookie does nothing. Never throws on a failed write. Returns when
  * the token expires if its stop couldn't be recorded (every write failed, or
  * the budget ran out first): until then other replicas still honour it, so
- * Exit warns the admin (DAT-1876). Null otherwise.
+ * Exit warns the admin. Null otherwise.
  */
 export async function stopImpersonation(actorEmail: string, orgId: string | null): Promise<{ unrecordedUntil: Date } | null> {
   const cookieStore = await cookies();
@@ -30,7 +30,7 @@ export async function stopImpersonation(actorEmail: string, orgId: string | null
   let previous: string | null = null;
   // The org it was started in, which may not be the one the admin acts in now.
   let startOrgId = orgId;
-  // Names the start in the stop row, so its streams in other tabs end (DAT-1799).
+  // Names the start in the stop row, so its streams in other tabs end.
   let startId: string | null = null;
   // When the token expires: how long a stop recorded without its row must last.
   let exp = 0;
@@ -54,13 +54,13 @@ export async function stopImpersonation(actorEmail: string, orgId: string | null
     target: previous,
     metadata: { verified: !raw || previous !== null, ...(startId ? { startId } : {}) },
   }));
-  // This replica refuses a copy of the cookie at once (DAT-1823), whatever
+  // This replica refuses a copy of the cookie at once, whatever
   // the writes below do, as recordSignOut marks before it writes.
   const stopped = startId;
   if (stopped) markImpersonationStopped(stopped, exp);
   // Exiting must always work, so a stop that can't be recorded only gets logged.
   // Without one, other tabs' streams and copies of the cookie keep the target's
-  // view until the token expires (DAT-1838): the row is tried twice, then the
+  // view until the token expires: the row is tried twice, then the
   // stop alone is recorded where impersonationStopped also looks. No try
   // starts once the budget is spent; one in flight then is left to finish.
   let gaveUp = false;

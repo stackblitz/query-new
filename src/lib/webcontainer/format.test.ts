@@ -13,7 +13,7 @@ function zoneFollowsTzStub(): boolean {
   }
 }
 
-// DAT-1641: app queries return TIMESTAMP_NTZ as the session's zone-less text.
+// App queries return TIMESTAMP_NTZ as the session's zone-less text.
 // vitest.global-setup.ts pins TZ=UTC; a viewer east of UTC is what broke.
 describe.skipIf(!zoneFollowsTzStub())('fmt dates for a viewer east of UTC (template)', () => {
   beforeEach(() => {

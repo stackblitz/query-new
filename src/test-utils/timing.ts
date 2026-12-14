@@ -19,7 +19,7 @@ export interface LinearTimeOptions {
    * counts `factor` times, so it hides a slow large call that doesn't outweigh it.
    */
   factor?: number;
-  /** Largest accepted median ratio. Default 4, as in query-failure.test.ts (DAT-1718). */
+  /** Largest accepted median ratio. Default 4, as in query-failure.test.ts. */
   maxRatio?: number;
   /** Least CPU time of the longer side of a counted sample, in ms. Default 20; a shorter one only sizes the next. */
   minSampleMs?: number;
@@ -33,7 +33,7 @@ export interface LinearTimeOptions {
  * turn, stays under `maxRatio`; there is no bound in ms. `make` builds the
  * input outside the timing.
  *
- * DAT-1750: the fastest wall-clock time per call at each size, which this
+ * The fastest wall-clock time per call at each size, which this
  * replaces, reached 40x for linear code against a bound of 24 at a load
  * average of 36–157 on 10 cores.
  *

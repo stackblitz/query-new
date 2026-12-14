@@ -295,7 +295,7 @@ export async function runAnalysis(
 
   // Prior turns, so a follow-up in the same session has context: the ones
   // before the message we just wrote, without discarded steers, as a queued
-  // run reads them (DAT-1973).
+  // run reads them.
   const history = await loadHistoryBefore(sessionId, savedMessage.id);
 
   // Queued runs are started by startNextQueuedRun when the current run reaches

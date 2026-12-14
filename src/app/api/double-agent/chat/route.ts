@@ -110,7 +110,7 @@ export async function POST(request: NextRequest) {
 
   if (!isQueued) {
     const [history, snowflakeConn] = await Promise.all([
-      // The stored turns, as a queued run reads them, not the request's (DAT-1966).
+      // The stored turns, as a queued run reads them, not the request's.
       loadHistoryBefore(currentSessionId!, savedMsg.id),
       // The builder test-runs the app's saved queries against the warehouse.
       // The builder session is the requester's own (checked above).

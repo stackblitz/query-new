@@ -3,18 +3,18 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 /**
  * The one-time unbind of widgets off their org's enabled connections
- * (DAT-1711) against a real, migrated Postgres, across orgs: another org's id
+ * against a real, migrated Postgres, across orgs: another org's id
  * is unbound as scopeWidgetConnection leaves it, the org's own (enabled or
  * disabled) and the app's own `warehouse` are untouched, the counts are logged
  * and audited per org, a dry run writes nothing (also before data_steps
  * exists), two replicas at once unbind once, and a rerun is a no-op. Each
  * unbound widget's previous reference is recorded, and the restore puts it back.
- * An org skipped for unreadable connections is revisited once they read, once
- * (DAT-1752), also from a row written before the skipped ids were recorded;
+ * An org skipped for unreadable connections is revisited once they read, once,
+ * also from a row written before the skipped ids were recorded;
  * the restore ends those revisits. A save that makes a listed org's
- * connections read revisits it without a start (DAT-1815).
+ * connections read revisits it without a start.
  * Each of these revokes the certification of a dashboard whose widgets it
- * changed, in its transaction, and audits it; one it left keeps it (DAT-1914).
+ * changed, in its transaction, and audits it; one it left keeps it.
  * On a database of its own, created and migrated here and dropped after: the
  * step spans every org, and the other suites share DATABASE_URL in parallel.
  * Runs only with DASHBOARD_UNBIND_DB_TESTS=1 and DATABASE_URL.
@@ -277,7 +277,7 @@ ${extra}    account: acme-xy12345
     expect(await stored()).toEqual(AFTER);
     expect(log).toHaveBeenCalledWith(`[dashboards] Org ${A}: unbound 5 widget(s) on an id it has no connection for`);
     expect(log).toHaveBeenCalledWith(`[dashboards] Org ${B}: unbound 1 widget(s) on an id it has no connection for`);
-    expect(log).toHaveBeenCalledWith("[dashboards] One-time unbind of widgets off their org's connections (DAT-1711): 8 widget(s) in 4 org(s), 1 org(s) skipped");
+    expect(log).toHaveBeenCalledWith("[dashboards] One-time unbind of widgets off their org's connections: 8 widget(s) in 4 org(s), 1 org(s) skipped");
     expect(warn).toHaveBeenCalledWith(`[dashboards] Org ${C}: widgets left as stored, its stored connections can't be read; a later start revisits it`);
     // Counts and ids, never the SQL or a secret ref.
     const logged = JSON.stringify([...log.mock.calls, ...warn.mock.calls]);
@@ -291,7 +291,7 @@ ${extra}    account: acme-xy12345
     expect(JSON.stringify(events)).not.toMatch(/SELECT|secret:/);
     expect(await steps()).toEqual([{ name: mod.UNBIND_FOREIGN_CONNECTIONS_STEP, result: { orgs: 4, widgets: 8, skippedOrgs: 1, skippedOrgIds: [C] } }]);
 
-    // DAT-1914: B's certified dashboard lost a widget's connection, in the step's transaction; C's was skipped, F's untouched.
+    // B's certified dashboard lost a widget's connection, in the step's transaction; C's was skipped, F's untouched.
     expect([await certified(BD), await certified(CD), await certified(FD)]).toEqual([false, true, true]);
     expect(events.find((e) => e.org_id === B)?.metadata.certificationRevoked).toEqual([BD]);
     expect(events.filter((e) => e.org_id !== B).map((e) => e.metadata.certificationRevoked)).toEqual([undefined, undefined, undefined]);
@@ -327,7 +327,7 @@ ${extra}    account: acme-xy12345
     expect(await audits()).toHaveLength(4);
   });
 
-  it("revisits the skipped org once its connections read: unbinds its foreign ids, once, and leaves other orgs' widgets (DAT-1752)", async () => {
+  it("revisits the skipped org once its connections read: unbinds its foreign ids, once, and leaves other orgs' widgets", async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     // A's widget back on b_only, as a restore of it would leave it: A isn't on the list, so it stays.
@@ -350,7 +350,7 @@ ${extra}    account: acme-xy12345
     // Only C's foreign widget: A's, on b_only, is left.
     expect(await stored()).toEqual({ ...previous, 'C foreign': ['unbound:b_only', null, true] });
     expect(log).toHaveBeenCalledWith(`[dashboards] Org ${C}: unbound 1 widget(s) on an id it has no connection for`);
-    expect(log).toHaveBeenCalledWith("[dashboards] Revisit of the orgs the one-time unbind skipped (DAT-1752): 1 org(s) read now, 1 widget(s) in 1 org(s), 0 org(s) still skipped");
+    expect(log).toHaveBeenCalledWith("[dashboards] Revisit of the orgs the one-time unbind skipped: 1 org(s) read now, 1 widget(s) in 1 org(s), 0 org(s) still skipped");
     const [event] = (await audits()).filter((e) => e.org_id === C);
     expect(event).toMatchObject({ actor_email: mod.UNBIND_FOREIGN_CONNECTIONS_ACTOR, metadata: { step: mod.UNBIND_FOREIGN_CONNECTIONS_STEP, foreign: 1, revisit: true, certificationRevoked: [CD] } });
     expect([await certified(CD), await certified(FD)]).toEqual([false, true]);
@@ -393,7 +393,7 @@ ${extra}    account: acme-xy12345
     expect(await mod.unbindForeignWidgetConnections()).toEqual({
       status: 'unbound', orgs: [{ orgId: g.orgId, foreign: 1 }], widgets: 1, skippedOrgs: [K], revisitedOrgs: [g.orgId],
     });
-    expect(log).toHaveBeenCalledWith('[dashboards] The one-time unbind (DAT-1711) recorded 2 skipped org(s) but not which: 2 found again, by the connections they had stored when it ran');
+    expect(log).toHaveBeenCalledWith('[dashboards] The one-time unbind recorded 2 skipped org(s) but not which: 2 found again, by the connections they had stored when it ran');
     expect(warn).toHaveBeenCalledWith(`[dashboards] Org ${K}: widgets left as stored, its stored connections can't be read; a later start revisits it`);
     const now = await stored();
     expect(now['G foreign'].slice(0, 2)).toEqual(['unbound:b_only', null]);
@@ -415,7 +415,7 @@ ${extra}    account: acme-xy12345
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const unbound = await stored();
     const listed = await steps();
-    // Certified since, with its widget unbound: the restore moves that widget, so it revokes too (DAT-1914).
+    // Certified since, with its widget unbound: the restore moves that widget, so it revokes too.
     await certify(B, BD);
     const dry = await mod.restoreUnboundWidgetConnections({ dryRun: true });
     expect(dry).toEqual({
@@ -428,7 +428,7 @@ ${extra}    account: acme-xy12345
       widgets: 9,
     });
     expect(dry.orgs).toHaveLength(6);
-    expect(log).toHaveBeenCalledWith(`[dashboards] Org ${K}: skipped by the unbind, would no longer be revisited (DAT-1752)`);
+    expect(log).toHaveBeenCalledWith(`[dashboards] Org ${K}: skipped by the unbind, would no longer be revisited`);
     expect(await stored()).toEqual(unbound);
     expect(await steps()).toEqual(listed);
     expect(await certified(BD)).toBe(true);
@@ -446,7 +446,7 @@ ${extra}    account: acme-xy12345
     });
     expect(result.orgs).toHaveLength(6);
     expect(log).toHaveBeenCalledWith(`[dashboards] Org ${A}: restored 5 widget(s) to the connection they had before the unbind, 0 left (deleted, or their connection changed since)`);
-    expect(log).toHaveBeenCalledWith(`[dashboards] Org ${K}: skipped by the unbind, no longer revisited (DAT-1752)`);
+    expect(log).toHaveBeenCalledWith(`[dashboards] Org ${K}: skipped by the unbind, no longer revisited`);
     const restoredNow = { ...connections(before), 'E foreign': ['warehouse', null], 'G foreign': ['b_only', null], 'H own': ['h_main', null], 'K foreign': ['b_only', null] };
     expect(connections(await stored())).toEqual(restoredNow);
     expect((await records()).filter((r) => !r.restored).map((r) => r.title)).toEqual(['C foreign', 'E foreign']);
@@ -473,13 +473,13 @@ ${extra}    account: acme-xy12345
     expect(await mod.unbindForeignWidgetConnections()).toEqual({ status: 'already-done' });
     expect(connections(await stored())).toEqual(restoredNow);
 
-    // K listed, as a restore by a build before DAT-1752 leaves the row this build wrote: the restored records show it, so K isn't revisited.
+    // K listed, as a restore by an older build leaves the row this build wrote: the restored records show it, so K isn't revisited.
     await q(`UPDATE app.data_steps SET result = $1`, [JSON.stringify({ orgs: 4, widgets: 8, skippedOrgs: 2, skippedOrgIds: [K] })]);
     expect(await mod.unbindForeignWidgetConnections({ dryRun: true })).toEqual({ status: 'dry-run', orgs: [], widgets: 0, skippedOrgs: [], revisitedOrgs: [] });
-    expect(log).toHaveBeenCalledWith(`[dashboards] Org ${K}: skipped by the unbind, would no longer be revisited: a build before DAT-1752 restored the step (DAT-1752)`);
+    expect(log).toHaveBeenCalledWith(`[dashboards] Org ${K}: skipped by the unbind, would no longer be revisited: an older build restored the step`);
     expect((await steps())[0].result).toMatchObject({ skippedOrgIds: [K] });
     expect(await mod.unbindForeignWidgetConnections()).toEqual({ status: 'unbound', orgs: [], widgets: 0, skippedOrgs: [], revisitedOrgs: [] });
-    expect(log).toHaveBeenCalledWith(`[dashboards] Org ${K}: skipped by the unbind, no longer revisited: a build before DAT-1752 restored the step (DAT-1752)`);
+    expect(log).toHaveBeenCalledWith(`[dashboards] Org ${K}: skipped by the unbind, no longer revisited: an older build restored the step`);
     expect(await steps()).toEqual([{
       name: mod.UNBIND_FOREIGN_CONNECTIONS_STEP,
       result: { orgs: 4, widgets: 8, skippedOrgs: 2, skippedOrgIds: [], revisitedOrgs: 0, revisitedWidgets: 0 },
@@ -487,10 +487,10 @@ ${extra}    account: acme-xy12345
     expect(await mod.unbindForeignWidgetConnections()).toEqual({ status: 'already-done' });
     expect(connections(await stored())).toEqual(restoredNow);
 
-    // A row written before DAT-1752 (a count, no ids) whose step a build before DAT-1752 restored: the records show it, so K isn't looked for.
+    // A row written before skipped ids were recorded (a count, no ids) whose step an older build restored: the records show it, so K isn't looked for.
     await q(`UPDATE app.data_steps SET result = '{"orgs": 4, "widgets": 8, "skippedOrgs": 2}'`);
     expect(await mod.unbindForeignWidgetConnections()).toEqual({ status: 'unbound', orgs: [], widgets: 0, skippedOrgs: [], revisitedOrgs: [] });
-    expect(log).toHaveBeenCalledWith('[dashboards] The one-time unbind (DAT-1711) recorded 2 skipped org(s) but not which, and was restored since: none looked for');
+    expect(log).toHaveBeenCalledWith('[dashboards] The one-time unbind recorded 2 skipped org(s) but not which, and was restored since: none looked for');
     expect(await steps()).toEqual([{
       name: mod.UNBIND_FOREIGN_CONNECTIONS_STEP,
       result: { orgs: 4, widgets: 8, skippedOrgs: 2, skippedOrgIds: [], revisitedOrgs: 0, revisitedWidgets: 0 },
@@ -501,14 +501,14 @@ ${extra}    account: acme-xy12345
     // The same row, restored by this build: it writes the empty list, so the row itself says no org is left to revisit.
     await q(`UPDATE app.data_steps SET result = '{"orgs": 4, "widgets": 8, "skippedOrgs": 2}'`);
     await mod.restoreUnboundWidgetConnections();
-    expect(log).toHaveBeenCalledWith('[dashboards] The 2 org(s) the unbind skipped are no longer looked for again and revisited (DAT-1752)');
+    expect(log).toHaveBeenCalledWith('[dashboards] The 2 org(s) the unbind skipped are no longer looked for again and revisited');
     expect(await steps()).toEqual([{ name: mod.UNBIND_FOREIGN_CONNECTIONS_STEP, result: { orgs: 4, widgets: 8, skippedOrgs: 2, skippedOrgIds: [] } }]);
     expect(await mod.unbindForeignWidgetConnections()).toEqual({ status: 'already-done' });
     expect(connections(await stored())).toEqual(restoredNow);
     vi.restoreAllMocks();
   });
 
-  it("tells an org's admins the unbind waits on it only while its row lists the org (DAT-1757)", async () => {
+  it("tells an org's admins the unbind waits on it only while its row lists the org", async () => {
     // The row the earlier cases left, if any: this case also runs alone (-t).
     const ran = (await steps()).find((s) => s.name === mod.UNBIND_FOREIGN_CONNECTIONS_STEP);
     const setResult = (result: unknown) =>
@@ -517,7 +517,7 @@ ${extra}    account: acme-xy12345
         JSON.stringify(result),
       ]);
     try {
-      // A row from before DAT-1752: a count, no ids.
+      // A row from before skipped ids were recorded: a count, no ids.
       await setResult({ orgs: 4, widgets: 8, skippedOrgs: 1 });
       expect(await mod.unbindAwaitsOrg(C)).toBe(false);
       await setResult({ orgs: 4, widgets: 8, skippedOrgs: 1, skippedOrgIds: [C] });
@@ -535,7 +535,7 @@ ${extra}    account: acme-xy12345
     }
   });
 
-  it("revisits a listed org when a save makes its connections read, in the save's transaction, once (DAT-1815)", async () => {
+  it("revisits a listed org when a save makes its connections read, in the save's transaction, once", async () => {
     const { getLatestOrgConfigVersion, saveOrgConfigIfLatest } = await import('@/lib/org-config/store');
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     // The row and the restore marks the earlier cases left, if any: this case also runs alone (-t).
@@ -564,7 +564,7 @@ ${extra}    account: acme-xy12345
     try {
       expect(await mod.unbindAwaitsOrg(M)).toBe(true);
 
-      // A restored record beside the list: a build before DAT-1752 rolled the step back. The save leaves the org for the next start to drop.
+      // A restored record beside the list: an older build rolled the step back. The save leaves the org for the next start to drop.
       await q(
         `INSERT INTO app.widget_connection_unbinds (step, org_id, widget_id, dashboard_id, refused_connection_id, stored_in, restored_at)
          SELECT $1, $2, w.id, w.dashboard_id, 'x', '{connection_id}', now() FROM app.dashboard_widgets w WHERE w.title = 'M own'`,
@@ -591,9 +591,9 @@ ${extra}    account: acme-xy12345
       expect((await audits()).filter((e) => e.org_id === M)).toMatchObject([
         { actor_email: mod.UNBIND_FOREIGN_CONNECTIONS_ACTOR, metadata: { step: mod.UNBIND_FOREIGN_CONNECTIONS_STEP, foreign: 1, revisit: true, certificationRevoked: [m.dashboardId] } },
       ]);
-      // In the save's transaction (DAT-1914).
+      // In the save's transaction.
       expect(await certified(m.dashboardId)).toBe(false);
-      expect(log).toHaveBeenCalledWith(`[dashboards] Org ${M}: revisited by the unbind on saving its config (DAT-1815), unbound 1 widget(s) on an id it has no connection for`);
+      expect(log).toHaveBeenCalledWith(`[dashboards] Org ${M}: revisited by the unbind on saving its config, unbound 1 widget(s) on an id it has no connection for`);
 
       // Once: a later save leaves a widget put back on b_only since.
       await q(`UPDATE app.dashboard_widgets SET connection_id = 'b_only' WHERE title = 'M foreign'`);

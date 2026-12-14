@@ -1,6 +1,6 @@
 import type { ConnectionType } from '@/lib/warehouse/settings/spec';
 
-// Shapes shared by the onboarding drafter (DAT-1251), its storage
+// Shapes shared by the onboarding drafter, its storage
 // (app.org_config_drafts) and the review UI that reads a draft.
 
 /** What a drafted item was read from. */
@@ -145,7 +145,7 @@ export interface DimensionProfile {
 }
 
 export interface WarehouseMetadata {
-  /** The engine read; absent for Snowflake, whose snapshot predates it (DAT-1720). */
+  /** The engine read; absent for Snowflake, whose snapshot predates it. */
   engine?: ConnectionType;
   database: string;
   /** The connection's current schema, when it has one. */

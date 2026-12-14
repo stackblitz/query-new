@@ -21,8 +21,8 @@ export function semanticViewConnection(connections: readonly RunConnection[]): R
 }
 
 /**
- * The connection `cube`'s semantic view is on, among `connections` (an org's runConnectionList): the one it names
- * (DAT-1612), else semanticViewConnection's. Undefined when it names none and none is determined, so it may be on any
+ * The connection `cube`'s semantic view is on, among `connections` (an org's runConnectionList): the one it names,
+ * else semanticViewConnection's. Undefined when it names none and none is determined, so it may be on any
  * Snowflake connection; null when it names one `connections` doesn't have (disabled since), so it is on none of them.
  */
 export function cubeConnection(cube: Pick<Cube, 'connection'>, connections: readonly RunConnection[]): RunConnection | null | undefined {
@@ -32,7 +32,7 @@ export function cubeConnection(cube: Pick<Cube, 'connection'>, connections: read
 
 /**
  * Whether the prompts' cubes (promptCubes) may be on `connection`, one of `cfg`'s: a Snowflake connection one of them
- * is on, or any Snowflake connection when one's isn't determined. Only there do its hints teach SEMANTIC_VIEW (DAT-1794).
+ * is on, or any Snowflake connection when one's isn't determined. Only there do its hints teach SEMANTIC_VIEW.
  */
 export function semanticViewsOn(cfg: PromptConfig, connection: Pick<RunConnection, 'id' | 'type'>): boolean {
   if (!cfg || connection.type !== 'snowflake') return false;
@@ -46,7 +46,7 @@ export function semanticViewsOn(cfg: PromptConfig, connection: Pick<RunConnectio
 /**
  * The cubes the prompts describe: semantic views live in Snowflake, so none without a Snowflake connection. In a
  * conversation limited to picks (withPickedConnections), none when the org's connection with one of them
- * (cubeConnection) isn't picked, or, with none determined, when a Snowflake connection it may be on isn't (DAT-1812):
+ * (cubeConnection) isn't picked, or, with none determined, when a Snowflake connection it may be on isn't:
  * the narrowed view would put it on another Snowflake pick.
  */
 function promptCubes(cfg: PromptConfig): Cube[] {
@@ -128,7 +128,7 @@ export function hasCubes(cfg: PromptConfig): boolean {
   return promptCubes(cfg).length > 0;
 }
 
-/** Whether the org has cubes a conversation limited to picks doesn't see (promptCubes), so neither does it see their metrics (DAT-1812). */
+/** Whether the org has cubes a conversation limited to picks doesn't see (promptCubes), so neither does it see their metrics. */
 export function cubesNotPicked(cfg: PromptConfig): boolean {
   return cfg !== undefined && !hasCubes(cfg) && hasCubes({ ...cfg, org: orgBeforePicks(cfg.org) });
 }

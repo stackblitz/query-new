@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * A drill-down chat's follow-up SQL is in the engine of the source widget's
- * connection (DAT-1648): the drill-down route keeps that connection
+ * connection: the drill-down route keeps that connection
  * (resolveConnectionId(orgId, source.connectionId)) and records it on the seed
  * artifact, so the prompt names the seed's, then the live widget's when the seed
  * has no re-runnable artifact, and the default's only when neither records one.

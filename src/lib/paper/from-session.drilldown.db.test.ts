@@ -7,7 +7,7 @@ vi.mock('@/lib/db/pg-notify', async (importOriginal) => ({
 }));
 
 /**
- * A drill-down's paper against a real, migrated Postgres (DAT-1917): the seed
+ * A drill-down's paper against a real, migrated Postgres: the seed
  * the widget-chat route writes (its message, with the drill-down source in
  * metadata, and its chart artifact at QUERY_MAX_LIMIT) is read with raw SQL
  * (the metadata's source, the chart's row count) that the unit tests mock.

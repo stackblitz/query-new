@@ -5,7 +5,7 @@ import type { DeckRole } from '@/lib/deck/access';
 import { queries } from '@/test-utils/query-recorder';
 
 /**
- * PATCH /api/decks/[id] (DAT-1829): the body must be a JSON object and a given
+ * PATCH /api/decks/[id]: the body must be a JSON object and a given
  * title a non-empty string, as on POST /api/decks. A JSON null body threw on
  * body.title as a 500, a blank title was saved and a non-string one silently
  * dropped. Checked against Postgres in ../source-session.db.test.ts.
@@ -63,7 +63,7 @@ describe('PATCH /api/decks/[id] body', () => {
     },
   );
 
-  // DAT-1830: decks.title had no limit.
+  // decks.title had no limit.
   it('refuses a title over DECK_TITLE_MAX with a 400 and writes nothing', async () => {
     const res = await patchRaw(JSON.stringify({ title: 'x'.repeat(DECK_TITLE_MAX + 1) }));
     expect(res.status).toBe(400);
@@ -91,7 +91,7 @@ describe('PATCH /api/decks/[id] body', () => {
     expect(updates[0]).not.toHaveProperty('title');
   });
 
-  // DAT-1858: decks.subtitle had no limit.
+  // decks.subtitle had no limit.
   it('refuses a subtitle over DECK_SUBTITLE_MAX with a 400 and writes nothing', async () => {
     const res = await patchRaw(JSON.stringify({ subtitle: 's'.repeat(DECK_SUBTITLE_MAX + 1) }));
     expect(res.status).toBe(400);
@@ -108,7 +108,7 @@ describe('PATCH /api/decks/[id] body', () => {
 });
 
 /**
- * GET /api/decks/[id] (DAT-1931): an editor gets each slide's query, connection
+ * GET /api/decks/[id]: an editor gets each slide's query, connection
  * label and speaker notes; a viewer gets the public DTO, which has none of them,
  * not even a SQL key stored inside a slide's config. Checked against Postgres in
  * src/lib/deck/connection-label.db.test.ts, which CI doesn't run.

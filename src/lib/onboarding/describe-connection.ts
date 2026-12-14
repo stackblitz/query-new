@@ -7,7 +7,7 @@ import { draftFromMetadata } from './draft';
 import { buildDigest } from './llm';
 import { snapshotConnection, type DraftActor } from './run';
 
-// Settings → Databases' "Draft from schema" (DAT-1663): the onboarding
+// Settings → Databases' "Draft from schema": the onboarding
 // drafter's snapshot and digest of one saved connection, and one LLM call that
 // turns them into the connection's description, the text the agent picks a
 // database by. The answer goes back to the form only: nothing is stored, and

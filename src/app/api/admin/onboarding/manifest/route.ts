@@ -9,7 +9,7 @@ import type { DraftKind } from '@/lib/onboarding/types';
 import { cappedStream } from '@/lib/read-capped';
 import { isWarehouseConfigured } from '@/lib/warehouse/adapters/snowflake/resolve';
 
-// A dbt manifest uploaded for the drafter (DAT-1298), for orgs whose dbt repo
+// A dbt manifest uploaded for the drafter, for orgs whose dbt repo
 // isn't connected or doesn't commit target/. It is parsed in this request and
 // handed to the draft it starts; neither the file nor its text is stored, only
 // its name and size (the draft's source). Admin-only. src/proxy.ts skips this

@@ -18,8 +18,8 @@ export const maxDuration = 900;
 const ACCESS_RECHECK_MS = 30_000;
 /**
  * A recheck that hasn't answered by then fails, closing the stream (fails
- * closed), as the paper stream's does (DAT-1852); the server cancels the
- * statement it was waiting on then (DAT-1875).
+ * closed), as the paper stream's does; the server cancels the
+ * statement it was waiting on then.
  */
 const ACCESS_RECHECK_TIMEOUT_MS = 10_000;
 
@@ -66,13 +66,13 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   }
   // getSessionAccess doesn't check org membership (org-visible sessions grant
   // view to any caller in orgId); streamAccessHolds asks what a fresh request
-  // would (DAT-1798): a user who left the org, whose org was suspended, who
+  // would: a user who left the org, whose org was suspended, who
   // switched orgs, whose account was disabled or whose sign-in domain was
   // removed, or whose impersonation no longer holds stops here.
   // Bounded for every caller (the timer and the relay's cached check): a hung
   // database would otherwise keep the stream on its last answer, and hold a
   // connection, for the pool's 60 s statement_timeout per statement. withTimeout
-  // stops waiting; the deadline has the server cancel the statement (DAT-1897).
+  // stops waiting; the deadline has the server cancel the statement.
   const holds = () =>
     withTimeout(
       withStatementDeadline(
@@ -130,8 +130,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       // not missed — the relay dedupes by seq.
       const subscription = subscribeToSessionEvents(sessionId, async (runId, _notifiedSeq) => {
         // The queue changed, or a user edited the plan (src/lib/plans/notify.ts);
-        // clients reload it. Gated and failing closed like presence below
-        // (DAT-1825): no content, but it still tells when the session moves.
+        // clients reload it. Gated and failing closed like presence below:
+        // no content, but it still tells when the session moves.
         if (runId === '__queue__' || runId === '__plan__') {
           if (!(await canView().catch(() => false))) {
             close();
@@ -157,8 +157,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       }, () => void initialCatchUp.then(resync));
       unsubscribe = subscription;
 
-      // pg_notify was down, so queue, plan and run notifies may have been lost
-      // (DAT-1446). Re-sends the queue and plan nudges and replays whatever
+      // pg_notify was down, so queue, plan and run notifies may have been lost.
+      // Re-sends the queue and plan nudges and replays whatever
       // runs moved meanwhile; the relay's cursors keep that from resending
       // events the client already has.
       async function resync() {
@@ -188,7 +188,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         }
       }
 
-      // Someone started or stopped viewing the session (DAT-981); clients
+      // Someone started or stopped viewing the session; clients
       // re-read who through POST /presence, which checks access itself. Gated
       // like run events: otherwise someone who lost access would keep learning
       // when viewers come and go for as long as the stream lives.

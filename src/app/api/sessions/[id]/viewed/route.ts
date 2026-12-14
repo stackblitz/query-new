@@ -10,8 +10,8 @@ type RouteParams = { params: Promise<{ id: string }> };
 
 /**
  * POST /api/sessions/[id]/viewed — the caller has seen the session as it is
- * now, which clears its "new result" in their history list and mutes a failure
- * (DAT-1417). Per user: other people the session is shared with are unaffected.
+ * now, which clears its "new result" in their history list and mutes a failure.
+ * Per user: other people the session is shared with are unaffected.
  */
 export async function POST(_request: NextRequest, { params }: RouteParams) {
   const user = await getAuthenticatedUser();

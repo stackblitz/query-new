@@ -25,7 +25,7 @@ import {
 } from './legacy-profiles-core';
 
 // Runs the plan of legacy-profiles-core.ts against the database, for
-// scripts/merge-mixed-case-profiles.ts (DAT-1471). Profiles are global and a
+// scripts/merge-mixed-case-profiles.ts. Profiles are global and a
 // legacy profile's rows can be in any org, so every query here is cross-org.
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];

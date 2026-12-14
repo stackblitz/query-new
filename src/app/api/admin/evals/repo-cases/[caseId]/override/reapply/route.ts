@@ -6,7 +6,7 @@ import { overrideView } from '@/lib/evals/repo-cases';
 import { caseIdParam, caseNotFound, repoCatalogOr404 } from '../../../shared';
 
 /**
- * Re-applies a stale override (DAT-1537): ties it to the case's current
+ * Re-applies a stale override: ties it to the case's current
  * catalog hash, so it applies again as it is. Refused (400) when its patch no
  * longer fits the case, e.g. a field it edits is now written as code. A case
  * gone from the repo is a 404: discard its override instead.

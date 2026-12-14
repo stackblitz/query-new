@@ -107,7 +107,7 @@ export async function seedRun(opts: {
 
 /**
  * Delete a session; cascades to messages, runs, run_events, artifacts, dashboards.
- * Its runs' claude_calls outlive them (DAT-1448), so they go first: without a
+ * Its runs' claude_calls outlive them, so they go first: without a
  * run or an eval profile, the Usage page could no longer tell them from real spend.
  */
 export async function cleanupSession(sessionId: string): Promise<void> {

@@ -11,14 +11,14 @@ vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: async () => ({ id: sc
 vi.mock('@/lib/orgs/context', () => ({ resolveOrgId: async () => scope.orgId }));
 
 /**
- * POST /api/decks (DAT-1764) against a real, migrated Postgres: sourceSessionId
+ * POST /api/decks against a real, migrated Postgres: sourceSessionId
  * is stored only for a session of the caller's org they may read. Another
  * org's session, a private session of someone else's and a non-uuid are each
- * a 400 with no driver text, and no deck is written. DAT-1806: a null title
+ * a 400 with no driver text, and no deck is written. A null title
  * and a null body are a 400 too, not the NOT NULL / destructuring 500, and a
- * body without a title still creates 'Untitled deck'. DAT-1829: PATCH
+ * body without a title still creates 'Untitled deck'. PATCH
  * /api/decks/[id] refuses a blank or non-string title and a non-object body
- * the same way, leaving the stored title as it was. DAT-1830: a title over
+ * the same way, leaving the stored title as it was. A title over
  * DECK_TITLE_MAX is a 400 on both, with nothing written. Runs only with
  * DECK_SOURCE_SESSION_DB_TESTS=1 and a database (DATABASE_URL).
  */

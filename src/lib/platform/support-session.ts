@@ -13,14 +13,14 @@ import { endSupportSession, type SupportStop, supportSessionStatus } from './sup
 const END_WRITE_BUDGET_MS = 3_000;
 
 /**
- * The support session (DAT-1433) the request's cookie carries, or null: only
+ * The support session the request's cookie carries, or null: only
  * for a platform admin (the real session email) signed in as `authSessionId`
  * (the session's sid), with a token issued to them under that sign-in whose
  * session is still live (supportSessionLive). The token's org is the
  * only one it acts in. Also the admin's still-unexpired session that stopped
- * server-side (SupportStop: ended by one of its org's owners, DAT-1482; the org
- * suspended or deleted, its target removed or their account deleted, DAT-1489;
- * for good, DAT-1550; its target disabled, DAT-1821): `stopped` set. Its
+ * server-side (SupportStop: ended by one of its org's owners; the org
+ * suspended or deleted, its target removed or their account deleted;
+ * for good; its target disabled): `stopped` set. Its
  * requests are refused rather than run as the admin in their own org, until
  * they leave it. Null outside a request (no cookies); throws when a cookie is
  * there but can't be checked (no AUTH_SECRET, the DB failing).
@@ -41,7 +41,7 @@ export async function supportCookieState(
   const token = verifySupportToken(raw, realEmail);
   // Only in the sign-in that started it: a session that ended without a
   // sign-out event (expired, or refused by the jwt callback) leaves the cookie
-  // behind (DAT-1895). Before the DB: one stopped since doesn't refuse the new sign-in.
+  // behind. Before the DB: one stopped since doesn't refuse the new sign-in.
   if (!token || token.sid !== authSessionId) return null;
   const check = await checkSupportSession(token);
   if (check.stopped) return { token, stopped: check.stopped };
@@ -64,7 +64,7 @@ export async function supportSessionLive(token: SupportToken, nowMs: number = Da
  * clears the cookie, as leaving it does (DELETE
  * /api/platform/orgs/[id]/support-session), in whatever org it is. For
  * sign-out (src/auth.ts), after which the next sign-in within its hour would
- * otherwise resume it (DAT-1872). With no cookie does nothing; never throws on
+ * otherwise resume it. With no cookie does nothing; never throws on
  * a failed write.
  */
 export async function leaveSupportSession(adminEmail: string): Promise<void> {
@@ -73,7 +73,7 @@ export async function leaveSupportSession(adminEmail: string): Promise<void> {
   if (!raw) return;
   try {
     const token = verifySupportToken(raw, adminEmail);
-    // One already ended or stopped (by one of the org's owners, DAT-1482) gets no second end row.
+    // One already ended or stopped (by one of the org's owners) gets no second end row.
     if (token) {
       await withTimeout(
         (async () => {
@@ -98,7 +98,7 @@ async function checkSupportSession(
   const status = await supportSessionStatus(token, new Date(nowMs));
   if (!status.active) return { live: false, stopped: status.stopped };
   if (!(await runWithOrg(token.orgId, () => isOrgMemberEmail(token.target, token.orgId)))) return { live: false, stopped: { why: 'member-removed' } };
-  // Disabling is per account and keeps its memberships in other orgs (DAT-1821).
+  // Disabling is per account and keeps its memberships in other orgs.
   if (await isDisabled(token.target)) return { live: false, stopped: { why: 'account-disabled' } };
   return { live: true, stopped: null };
 }

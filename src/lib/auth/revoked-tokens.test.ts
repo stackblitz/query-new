@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * Sign-out revocation (DAT-1837): each sign-in gets an sid, sign-out records
+ * Sign-out revocation: each sign-in gets an sid, sign-out records
  * it, and streams ask whether theirs is recorded. The DB is mocked: inserts
  * land in `revoked`, a select answers from it.
  */
@@ -65,7 +65,7 @@ describe('withSessionId', () => {
     expect(withSessionId(first!, true)?.sid).not.toBe(first!.sid);
   });
 
-  it('ends a token without one, rather than make one up that sign-out could not name (DAT-1870)', () => {
+  it('ends a token without one, rather than make one up that sign-out could not name', () => {
     expect(withSessionId({ email: 'a@acme.com' }, false)).toBeNull();
     expect(withSessionId({ email: 'a@acme.com', sid: '' }, false)).toBeNull();
   });
@@ -123,7 +123,7 @@ describe('recordSignOut / sessionSignedOut', () => {
     }
   });
 
-  it('retries a failed write, so other replicas see the sign-out (DAT-1869)', async () => {
+  it('retries a failed write, so other replicas see the sign-out', async () => {
     dbCalls.failInserts = 1;
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     await expect(recordSignOut({ sid: 'sid-1' })).resolves.toBeUndefined();
@@ -133,7 +133,7 @@ describe('recordSignOut / sessionSignedOut', () => {
     error.mockRestore();
   });
 
-  it('gives up on a hung write within its budget, starting no try after (DAT-1869)', async () => {
+  it('gives up on a hung write within its budget, starting no try after', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     dbCalls.hangInsert = true;
     const recording = expect(recordSignOut({ sid: 'sid-1' })).rejects.toThrow('timed out after 3000ms');
@@ -144,7 +144,7 @@ describe('recordSignOut / sessionSignedOut', () => {
     expect(await sessionSignedOut('sid-1')).toBe(true);
   });
 
-  it('starts no retry when the first try fails after the budget is spent (DAT-1869)', async () => {
+  it('starts no retry when the first try fails after the budget is spent', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     dbCalls.nextInserts.push(() => new Promise<void>((_, reject) => setTimeout(() => reject(new Error('db down')), 3_500)));
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -157,7 +157,7 @@ describe('recordSignOut / sessionSignedOut', () => {
     error.mockRestore();
   });
 
-  it('gives up at the budget when the first try fails and the retry hangs (DAT-1869)', async () => {
+  it('gives up at the budget when the first try fails and the retry hangs', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     dbCalls.nextInserts.push(
       async () => {

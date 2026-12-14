@@ -14,7 +14,7 @@ const QUERY_NAME = /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/;
 const PARAM_NAME = /^[a-zA-Z_][a-zA-Z0-9_]{0,63}$/;
 const PARAM_TYPES = new Set(['string', 'number', 'boolean', 'date', 'string[]']);
 
-/** Validates a query definition before it is stored, read-only by the rules of `dialect`, the connection's it runs on (DAT-1689). */
+/** Validates a query definition before it is stored, read-only by the rules of `dialect`, the connection's it runs on. */
 export function validateAppQueryDefinition(name: string, query: AppQuery, dialect: SqlDialect = 'snowflake'): string | null {
   if (!QUERY_NAME.test(name)) return `Query name "${name}" must be an identifier (letters, digits, _; starting with a letter)`;
   if (!query.sql?.trim()) return 'sql is required';
@@ -65,7 +65,7 @@ export function coerceParam(name: string, def: AppQueryParam, value: unknown): B
 /**
  * Binds a stored query with caller params. Unknown params are rejected so a
  * typo surfaces instead of silently using the default. With a `dialect` (the
- * connection's, when it isn't Snowflake: DAT-1668), its placeholders and its
+ * connection's, when it isn't Snowflake), its placeholders and its
  * read-only guard.
  */
 export function bindAppQuery(query: AppQuery, params?: Record<string, unknown>): { sql: string; binds: Bind[] } | { error: string };
@@ -99,7 +99,7 @@ export function bindAppQuery(
   return bound;
 }
 
-/** Strips SQL for viewers who may run an app but not read its queries; they still see the connection it runs on (DAT-1561). */
+/** Strips SQL for viewers who may run an app but not read its queries; they still see the connection it runs on. */
 export function publicQueryView(queries: AppQueries): AppQueries {
   const out: AppQueries = {};
   for (const [name, q] of Object.entries(queries)) {

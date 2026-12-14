@@ -14,7 +14,7 @@ interface SignUpPageProps {
 }
 
 /**
- * "Create an account" (DAT-1371): multi-tenant with sign-up open only
+ * "Create an account": multi-tenant with sign-up open only
  * (isSignUpOpen). The methods that can prove an address (signUpProviders);
  * signing in with them creates the account. Closed, multi-tenant, it sends
  * old links to sign-in.

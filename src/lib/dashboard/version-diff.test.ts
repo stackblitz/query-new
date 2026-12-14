@@ -272,7 +272,7 @@ describe('diffDashboardSnapshots', () => {
     ]);
   });
 
-  // DAT-1692: a stored 'sql' source (W.8) is read as refresh reads it.
+  // A stored 'sql' source (W.8) is read as refresh reads it.
   it("reads a 'sql' source's SQL and filter parameters", () => {
     const before = widget({ query: null, data_source: { kind: 'sql', connectionId: 'finance', query: 'select 1' } });
     const after = widget({ query: null, data_source: { kind: 'sql', connectionId: 'finance', query: 'select 2', queryParams: { region: 'region' } } });

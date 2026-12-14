@@ -58,7 +58,7 @@ describe('pending migrations', () => {
   });
 });
 
-// The desktop shell judges with migrate.mjs, the server with its copy (DAT-2093).
+// The desktop shell judges with migrate.mjs, the server with its copy.
 describe('schema status', () => {
   const migrations = [{ tag: 'a', when: 100 }, { tag: 'b', when: 200 }];
 
@@ -204,7 +204,7 @@ describe('per-statement migrations', () => {
     ).not.toThrow();
   });
 
-  it('builds the org_id indexes concurrently (DAT-1373)', () => {
+  it('builds the org_id indexes concurrently', () => {
     const migration = loadMigrations().find((m: { tag: string }) => m.tag === '0067_org_id_indexes');
     const statements = splitStatements(migration.sql);
     expect(isPerStatement(migration.sql)).toBe(true);
@@ -218,7 +218,7 @@ describe('per-statement migrations', () => {
     ]);
   });
 
-  it('builds the runs message_id index concurrently (DAT-1406)', () => {
+  it('builds the runs message_id index concurrently', () => {
     const migration = loadMigrations().find((m: { tag: string }) => m.tag === '0069_runs_message_id_index');
     const statements = splitStatements(migration.sql);
     expect(isPerStatement(migration.sql)).toBe(true);
@@ -227,7 +227,7 @@ describe('per-statement migrations', () => {
 
   // The dashboard PATCH writes dashboards then sessions in one transaction; one
   // migration transaction locking sessions then dashboards could deadlock it.
-  it('creates the deleted-profile triggers one table per statement (DAT-1584)', () => {
+  it('creates the deleted-profile triggers one table per statement', () => {
     const migration = loadMigrations().find((m: { tag: string }) => m.tag === '0095_refuse_deleted_profile_grants');
     expect(isPerStatement(migration.sql)).toBe(true);
     const tables = splitStatements(migration.sql)

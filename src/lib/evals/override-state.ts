@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-// Relative imports: the eval harness reads these (DAT-1538).
+// Relative imports: the eval harness reads these.
 import type { RepoCatalogEntry } from './catalog';
 import { columnPattern, factPattern, sqlPattern } from './matchers';
 import { OVERRIDE_FIELDS, OverridePatchSchema, repoPatchForm, type KpiPatch, type OverrideField, type OverridePatch } from './override-schema';

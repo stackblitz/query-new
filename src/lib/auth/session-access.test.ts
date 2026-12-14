@@ -20,7 +20,7 @@ vi.mock("@/lib/admin", () => ({
 }))
 // Profiles by normalised email (ensureProfile's real keying is ensure-profile's),
 // and those that have signed in (recordSignIn): only they are existing accounts
-// to sign-up (DAT-1477). An invite can create a profile that never signs in.
+// to sign-up. An invite can create a profile that never signs in.
 const accounts = new Set<string>()
 const signedIn = new Set<string>()
 const recordSignIn = vi.fn(async (profileId: string) => {
@@ -118,7 +118,7 @@ describe("allowSignIn", () => {
   })
 })
 
-describe("allowSignUp (open sign-up, DAT-1371)", () => {
+describe("allowSignUp (open sign-up)", () => {
   const google = (email: string, verified: unknown = true) => ({ user: { email }, profile: { email, email_verified: verified }, provider: "google" })
 
   it("creates one account for a verified email, joining no org and claiming nothing", async () => {
@@ -176,7 +176,7 @@ describe("allowSignUp (open sign-up, DAT-1371)", () => {
     expect(await allowSignUp(google("u0@gmail.com"), "192.0.2.1", true)).toBe(true)
   })
 
-  it("counts a profile that never signed in, e.g. one an invite created, as a new account (DAT-1477)", async () => {
+  it("counts a profile that never signed in, e.g. one an invite created, as a new account", async () => {
     for (let i = 0; i < SIGN_UPS_PER_IP; i++) accounts.add(`u${i}@gmail.com`)
     accounts.add("one-more@gmail.com")
     for (let i = 0; i < SIGN_UPS_PER_IP; i++) expect(await allowSignUp(google(`u${i}@gmail.com`), "192.0.2.1", true)).toBe(true)
@@ -184,7 +184,7 @@ describe("allowSignUp (open sign-up, DAT-1371)", () => {
   })
 })
 
-describe("allowSignUp, open, disposable domain (DAT-1473)", () => {
+describe("allowSignUp, open, disposable domain", () => {
   const methods = (email: string) => [
     { user: { email }, profile: { email, email_verified: true }, provider: "google" },
     { user: { email }, profile: { email, email_verified: "true" }, provider: "oidc" },
@@ -213,7 +213,7 @@ describe("allowSignUp, open, disposable domain (DAT-1473)", () => {
     expect(ensureProfile).not.toHaveBeenCalled()
   })
 
-  it("refuses a profile on the domain that never signed in, e.g. one a chat invite created (DAT-1477)", async () => {
+  it("refuses a profile on the domain that never signed in, e.g. one a chat invite created", async () => {
     accounts.add("typed@mailinator.com")
     for (const params of methods("typed@mailinator.com")) {
       expect(await allowSignUp(params, "192.0.2.1", true)).toBe("/signup?error=DisposableEmail")
@@ -253,7 +253,7 @@ describe("allowSignUp, open, disposable domain (DAT-1473)", () => {
   })
 })
 
-describe("allowSignUp, sign-up closed (DAT-1460)", () => {
+describe("allowSignUp, sign-up closed", () => {
   const google = (email: string, verified: unknown = true) => ({ user: { email }, profile: { email, email_verified: verified }, provider: "google" })
   const methods = (email: string) => [
     google(email),
@@ -350,7 +350,7 @@ describe("nextSessionToken", () => {
     expect(ensureProfile).toHaveBeenCalledWith({ email: "a@example.com" })
   })
 
-  it("records the sign-in on the profile, and not on a refresh (DAT-1477)", async () => {
+  it("records the sign-in on the profile, and not on a refresh", async () => {
     await nextSessionToken({}, { email: "a@example.com" }, DOMAINS)
     expect(recordSignIn).toHaveBeenCalledExactlyOnceWith("p-1")
     expect(signedIn).toEqual(new Set(["a@example.com"]))
@@ -401,7 +401,7 @@ describe("nextSessionToken", () => {
     expect(await nextSessionToken(token, undefined, DOMAINS)).toMatchObject({ email: "a@example.com" })
   })
 
-  it("ends a session signed out in another browser, so a copy of its cookie stops working (DAT-1853)", async () => {
+  it("ends a session signed out in another browser, so a copy of its cookie stops working", async () => {
     signedOut.add("sid-out")
     expect(await nextSessionToken({ ...token, sid: "sid-out" }, undefined, DOMAINS)).toBeNull()
     expect(sessionSignedOut).toHaveBeenLastCalledWith("sid-out")
@@ -420,7 +420,7 @@ describe("nextSessionToken", () => {
     expect(await nextSessionToken({ ...token, sid: "sid-1" }, undefined, DOMAINS)).toMatchObject({ sid: "sid-1" })
   })
 
-  it("still ends a disabled account's session when the sign-out check throws (DAT-1853)", async () => {
+  it("still ends a disabled account's session when the sign-out check throws", async () => {
     sessionSignedOut.mockRejectedValueOnce(new Error("db down"))
     vi.spyOn(console, "error").mockImplementationOnce(() => {})
     disabled.add("a@example.com")

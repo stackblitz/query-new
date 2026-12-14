@@ -57,7 +57,7 @@ describe('steerPlanRevision', () => {
     ]);
   });
 
-  // DAT-1975: the run's audit events name its acting user, so a steer from another real sender would act under their name.
+  // The run's audit events name its acting user, so a steer from another real sender would act under their name.
   it("does not steer a run whose real sender is another: an impersonating admin's edit into the member's run, or the reverse", async () => {
     selects.push([RUN]);
     expect(await steerPlanRevision('s1', 'org-a', 'u1', 'admin-1', 'x')).toBeNull();

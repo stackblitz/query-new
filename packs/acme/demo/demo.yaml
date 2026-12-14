@@ -14,7 +14,7 @@ slug: acme-freight
 # missing, replaced when the env value changes; never logged). A tenant org
 # reads no env itself (src/lib/orgs/platform.ts), so org.yaml names these as
 # secret: refs. Names carry ACME_DEMO_ because secret names are still unique
-# across all orgs until DAT-1541 step 2.
+# across all orgs until org_secrets drops its name-only primary key.
 secrets:
   # ACME_QUERY_SVC's ACME_QUERY_PAT programmatic access token, restricted to role
   # ACME_QUERY_RO (packs/acme/warehouse/README.md, step 3). Never a token of

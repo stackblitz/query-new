@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 
 /**
- * Queries per connection against a real, migrated Postgres (DAT-1665): query
+ * Queries per connection against a real, migrated Postgres: query
  * history and the purged daily totals are summed, from the window's start
  * only, in the org asked about only. The unit suite has no database, so this
  * runs only with CONNECTION_USAGE_DB_TESTS=1 and DATABASE_URL.
@@ -74,7 +74,7 @@ describe.runIf(process.env.CONNECTION_USAGE_DB_TESTS === '1')('connection usage 
     });
   });
 
-  // DAT-1960: the Usage page (one org) and the platform console (every org) show each connection's bytes where the engine reported them.
+  // The Usage page (one org) and the platform console (every org) show each connection's bytes where the engine reported them.
   it('sums bytes where reported, null for a connection none of whose queries reported any, per org across orgs', async () => {
     const [a, b] = [await org(), await org()];
     const since = new Date('2026-11-24T00:00:00Z');
@@ -103,7 +103,7 @@ describe.runIf(process.env.CONNECTION_USAGE_DB_TESTS === '1')('connection usage 
     expect(await runCrossOrg('test: no orgs', () => connectionUsageByOrg([], since))).toEqual(new Map());
   });
 
-  // DAT-1987: the purge leaves refusals out of the daily totals, so query history leaves them out too, or a count drops as they age out.
+  // The purge leaves refusals out of the daily totals, so query history leaves them out too, or a count drops as they age out.
   it('leaves refused queries out before and after the purge', async () => {
     const a = await org();
     const since = new Date('2026-11-24T00:00:00Z');

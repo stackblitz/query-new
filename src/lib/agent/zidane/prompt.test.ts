@@ -34,7 +34,7 @@ describe('buildHistoryTurns', () => {
     expect(after.slice(0, before.length)).toEqual(before);
   });
 
-  it("replays a paper draft's history whole: it is the conversation the draft is written from (DAT-1962)", () => {
+  it("replays a paper draft's history whole: it is the conversation the draft is written from", () => {
     const all = texts(buildHistoryTurns(conversation(60), { whole: true }));
     expect(all).toHaveLength(60);
     expect(all[0]).toBe('message 0');

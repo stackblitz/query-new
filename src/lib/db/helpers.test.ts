@@ -14,8 +14,8 @@ const ORG_A = '00000000-0000-0000-0000-0000000000a1';
 const ORG_B = '00000000-0000-0000-0000-0000000000b2';
 
 let sessionEmail: string | null = ADMIN;
-// The session's sid, which src/auth.ts's session callback copies (DAT-1837).
-// An impersonation token is bound to the one it was started under (DAT-1889).
+// The session's sid, which src/auth.ts's session callback copies.
+// An impersonation token is bound to the one it was started under.
 const SID = 'sid-1';
 let sessionSid: string | undefined;
 const jar = new Map<string, string>();
@@ -24,7 +24,7 @@ let activeOrg: string;
 const disabled = new Set<string>();
 // Emails with no profile (never signed in, or deleted); every other one has one.
 const noAccount = new Set<string>();
-// Roles in the org the admin acts in, by normalised email; anyone else is a member (DAT-1927).
+// Roles in the org the admin acts in, by normalised email; anyone else is a member.
 const roles = new Map<string, string>();
 
 vi.mock('@/auth', () => ({
@@ -51,10 +51,10 @@ vi.mock('@/lib/orgs/context', () => ({
 
 vi.mock('@/lib/orgs/membership', () => ({ isOrgMemberEmail: vi.fn(async (_email: string, _orgId: string) => true) }));
 
-// The single-tenant sign-in policy (DAT-1840): every email passes unless a case says otherwise.
+// The single-tenant sign-in policy: every email passes unless a case says otherwise.
 vi.mock('@/lib/orgs/stream-access', () => ({ signInAllowed: vi.fn(async (_email: string) => true) }));
 
-// Support sessions (DAT-1433): whether one is on, and its request audit, are the DB's.
+// Support sessions: whether one is on, and its request audit, are the DB's.
 const supportDb = vi.hoisted(() => ({
   supportSessionStatus: vi.fn(async (_token: unknown) => ({ active: true, stopped: null as import('@/lib/platform/support').SupportStop | null })),
   recordSupportRequest: vi.fn(async (_token: unknown, _method: string, _path: string) => {}),
@@ -64,13 +64,13 @@ let requestStamp: string | null = 'GET /';
 
 vi.mock('@/lib/roles/bootstrap', () => ({ bootstrapRoles: vi.fn(async () => 'initialised') }));
 
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),
 }));
 
-// Whether a start has a stop row (DAT-1799) is the DB's.
+// Whether a start has a stop row is the DB's.
 vi.mock('@/lib/impersonation-stop', () => ({ impersonationStopped: vi.fn(async (_token: unknown) => false) }));
 
 vi.mock('./ensure-profile', () => ({
@@ -130,14 +130,14 @@ afterEach(() => {
 });
 
 describe('getAuthenticatedUser', () => {
-  it("hands streams the session's sid, as the admin and while impersonating (DAT-1837)", async () => {
+  it("hands streams the session's sid, as the admin and while impersonating", async () => {
     sessionSid = 'sid-1';
     expect(await getAuthenticatedUser()).toEqual({ id: `id:${ADMIN}`, email: ADMIN, authSessionId: 'sid-1' });
     jar.set('admin-impersonate', signImpersonationToken({ target: TARGET, actor: ADMIN, orgId: SINGLE_ORG_ID, sid: SID }));
     expect(await getAuthenticatedUser()).toMatchObject({ email: TARGET, realEmail: ADMIN, authSessionId: 'sid-1' });
   });
 
-  it("refuses a copy of a signed-out session's cookie, as the admin and while impersonating (DAT-1853)", async () => {
+  it("refuses a copy of a signed-out session's cookie, as the admin and while impersonating", async () => {
     sessionSid = 'sid-out';
     vi.mocked(sessionSignedOut).mockImplementation(async (sid) => sid === 'sid-out');
     expect(await getAuthenticatedUser()).toBeNull();
@@ -161,21 +161,21 @@ describe('getAuthenticatedUser', () => {
     expect(await getAuthenticatedUser()).toMatchObject({ email: ADMIN, authSessionId: 'sid-1' });
   });
 
-  it('refuses a session without a sid, which nothing could sign out, without asking the DB (DAT-1902)', async () => {
+  it('refuses a session without a sid, which nothing could sign out, without asking the DB', async () => {
     sessionSid = undefined;
     expect(await getAuthenticatedUser()).toBeNull();
     expect(sessionSignedOut).not.toHaveBeenCalled();
     expect(ensureProfile).not.toHaveBeenCalled();
   });
 
-  it('never honours an impersonation cookie from an earlier sign-in (DAT-1889)', async () => {
+  it('never honours an impersonation cookie from an earlier sign-in', async () => {
     // Started under sid-1, whose cookie then expired or was refused by the jwt
     // callback: no sign-out event ran, so this cookie stayed behind.
     jar.set('admin-impersonate', signImpersonationToken({ target: TARGET, actor: ADMIN, orgId: SINGLE_ORG_ID, sid: SID }));
     expect(await getAuthenticatedUser()).toMatchObject({ email: TARGET, isImpersonating: true });
     sessionSid = 'sid-2';
     expect(await getAuthenticatedUser()).toEqual({ id: `id:${ADMIN}`, email: ADMIN, authSessionId: 'sid-2' });
-    // A session with no sid matches none, and is refused itself (DAT-1902).
+    // A session with no sid matches none, and is refused itself.
     sessionSid = undefined;
     expect(await getAuthenticatedUser()).toBeNull();
     // The sign-in that started it still does.
@@ -192,7 +192,7 @@ describe('getAuthenticatedUser', () => {
       realEmail: ADMIN,
       realUserId: `id:${ADMIN}`,
       actingOrgId: SINGLE_ORG_ID,
-      // Kept for streams to re-check (DAT-1492).
+      // Kept for streams to re-check.
       impersonationToken: { target: TARGET, actor: ADMIN, orgId: SINGLE_ORG_ID, sid: SID, startId: expect.any(String), exp: expect.any(Number) },
       authSessionId: SID,
     });
@@ -236,7 +236,7 @@ describe('getAuthenticatedUser', () => {
     expect(await getAuthenticatedUser()).toEqual({ id: `id:${ADMIN}`, email: ADMIN, authSessionId: SID });
   });
 
-  it('ignores the token once its target is disabled, as for a non-member (single-tenant removal, DAT-1809)', async () => {
+  it('ignores the token once its target is disabled, as for a non-member (single-tenant removal)', async () => {
     jar.set('admin-impersonate', signImpersonationToken({ target: 'Someone@Example.com', actor: ADMIN, orgId: SINGLE_ORG_ID, sid: SID }));
     expect(await getAuthenticatedUser()).toMatchObject({ email: TARGET, isImpersonating: true });
 
@@ -249,7 +249,7 @@ describe('getAuthenticatedUser', () => {
     expect(await getAuthenticatedUser()).toEqual({ id: `id:${ADMIN}`, email: ADMIN, authSessionId: SID });
   });
 
-  describe("never a role above the admin's own, asked on every request (DAT-1927)", () => {
+  describe("never a role above the admin's own, asked on every request", () => {
     it('runs the request as the admin once the target is promoted above them', async () => {
       roles.set(ADMIN, 'admin');
       roles.set(TARGET, 'admin');
@@ -296,7 +296,7 @@ describe('getAuthenticatedUser', () => {
     expect(await getAuthenticatedUser()).toEqual({ id: `id:${ADMIN}`, email: ADMIN, authSessionId: SID });
   });
 
-  it('ignores a token whose target has no account, and creates none for it (DAT-1822)', async () => {
+  it('ignores a token whose target has no account, and creates none for it', async () => {
     // A token from before POST checked for one, or a target deleted since (deletion clears the email).
     noAccount.add(TARGET);
     jar.set('admin-impersonate', signImpersonationToken({ target: 'Someone@Example.com', actor: ADMIN, orgId: SINGLE_ORG_ID, sid: SID }));
@@ -304,7 +304,7 @@ describe('getAuthenticatedUser', () => {
     expect(ensureProfile).not.toHaveBeenCalledWith({ email: expect.stringMatching(/someone/i) });
   });
 
-  it("runs the request as the admin once the sign-in policy no longer admits the target, single-tenant (DAT-1840)", async () => {
+  it("runs the request as the admin once the sign-in policy no longer admits the target, single-tenant", async () => {
     jar.set('admin-impersonate', signImpersonationToken({ target: TARGET, actor: ADMIN, orgId: SINGLE_ORG_ID, sid: SID }));
     expect(await getAuthenticatedUser()).toMatchObject({ email: TARGET, isImpersonating: true });
 
@@ -314,7 +314,7 @@ describe('getAuthenticatedUser', () => {
     expect(signInAllowed).toHaveBeenLastCalledWith(TARGET);
   });
 
-  it("runs the request as the admin, never the target, when the sign-in policy can't be read (DAT-1840)", async () => {
+  it("runs the request as the admin, never the target, when the sign-in policy can't be read", async () => {
     jar.set('admin-impersonate', signImpersonationToken({ target: TARGET, actor: ADMIN, orgId: SINGLE_ORG_ID, sid: SID }));
     vi.spyOn(console, 'error').mockImplementationOnce(() => {});
     vi.mocked(signInAllowed).mockRejectedValueOnce(new Error('Sign-in settings unavailable'));
@@ -338,7 +338,7 @@ describe('getAuthenticatedUser', () => {
     expect(getAccount).toHaveBeenLastCalledWith(TARGET, { fresh: true });
   });
 
-  it('runs a request whose token was stopped as the admin: Exit in another browser, or a switch (DAT-1823)', async () => {
+  it('runs a request whose token was stopped as the admin: Exit in another browser, or a switch', async () => {
     jar.set('admin-impersonate', signImpersonationToken({ target: TARGET, actor: ADMIN, orgId: SINGLE_ORG_ID, startId: 'start-copied', sid: SID }));
     vi.mocked(impersonationStopped).mockResolvedValue(true);
     expect(await getAuthenticatedUser()).toEqual({ id: `id:${ADMIN}`, email: ADMIN, authSessionId: SID });
@@ -365,7 +365,7 @@ describe('getAuthenticatedUser', () => {
     expect(impersonationStopped).toHaveBeenCalledTimes(3);
   });
 
-  it('refuses a start marked stopped on this replica at once, though its last check said not stopped (DAT-1823)', async () => {
+  it('refuses a start marked stopped on this replica at once, though its last check said not stopped', async () => {
     jar.set('admin-impersonate', signImpersonationToken({ target: TARGET, actor: ADMIN, orgId: SINGLE_ORG_ID, startId: 'start-exited-here', sid: SID }));
     expect(await getAuthenticatedUser()).toMatchObject({ email: TARGET, isImpersonating: true });
     // Exit, or a switch, on this replica wrote its stop row.
@@ -374,7 +374,7 @@ describe('getAuthenticatedUser', () => {
     expect(impersonationStopped).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps a local stop past the 30 s TTL until the token's exp, when no stop was recorded anywhere (DAT-1838)", async () => {
+  it("keeps a local stop past the 30 s TTL until the token's exp, when no stop was recorded anywhere", async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const cookie = signImpersonationToken({ target: TARGET, actor: ADMIN, orgId: SINGLE_ORG_ID, startId: 'start-unrecorded', sid: SID });
     jar.set('admin-impersonate', cookie);
@@ -419,7 +419,7 @@ describe('getAuthenticatedUser', () => {
     expect(impersonationStopped).toHaveBeenCalledTimes(2);
   });
 
-  it("logs a check that fails once, by its class and code only, never the query's params (DAT-1839)", async () => {
+  it("logs a check that fails once, by its class and code only, never the query's params", async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       jar.set('admin-impersonate', signImpersonationToken({ target: TARGET, actor: ADMIN, orgId: SINGLE_ORG_ID, sid: SID }));
@@ -490,7 +490,7 @@ describe('getAuthenticatedUser', () => {
   });
 });
 
-describe('getAuthenticatedUser: platform support sessions (DAT-1433)', () => {
+describe('getAuthenticatedUser: platform support sessions', () => {
   const OPS = 'ops@example.com';
   const MEMBER = 'member@acme.com';
   const support = (over: Partial<{ sessionId: string; target: string; actor: string; orgId: string; sid: string; exp: number }> = {}) =>
@@ -573,9 +573,9 @@ describe('getAuthenticatedUser: platform support sessions (DAT-1433)', () => {
   });
 
   it.each([
-    ['one of the org\'s owners ended it (DAT-1482)', { why: 'ended-by-org', by: 'owner@acme.com', reason: 'not expected' }],
-    ['the org was suspended (DAT-1489)', { why: 'org-suspended' }],
-    ['the org was deleted (DAT-1489)', { why: 'org-deleted' }],
+    ['one of the org\'s owners ended it', { why: 'ended-by-org', by: 'owner@acme.com', reason: 'not expected' }],
+    ['the org was suspended', { why: 'org-suspended' }],
+    ['the org was deleted', { why: 'org-deleted' }],
   ] as const)('refuses every request once %s, rather than run it as the admin, auditing none', async (_why, stopped) => {
     jar.set('platform-support', support());
     supportDb.supportSessionStatus.mockResolvedValue({ active: false, stopped });
@@ -607,7 +607,7 @@ describe('getAuthenticatedUser: platform support sessions (DAT-1433)', () => {
     expect(supportDb.supportSessionStatus).not.toHaveBeenCalled();
   });
 
-  it('never honours a support cookie from an earlier sign-in (DAT-1895)', async () => {
+  it('never honours a support cookie from an earlier sign-in', async () => {
     // Started under sid-1, whose cookie then expired or was refused by the jwt
     // callback: no sign-out event ran, so this cookie stayed behind.
     jar.set('platform-support', support());
@@ -620,7 +620,7 @@ describe('getAuthenticatedUser: platform support sessions (DAT-1433)', () => {
     expect(await getAuthenticatedUser()).toEqual({ id: `id:${OPS}`, email: OPS, authSessionId: 'sid-2' });
     expect(supportDb.supportSessionStatus).toHaveBeenCalledTimes(1);
     expect(supportDb.recordSupportRequest).not.toHaveBeenCalled();
-    // A session with no sid matches none, and is refused itself (DAT-1902).
+    // A session with no sid matches none, and is refused itself.
     sessionSid = undefined;
     expect(await getAuthenticatedUser()).toBeNull();
     // The sign-in that started it still does.
@@ -651,7 +651,7 @@ describe('getAuthenticatedUser: platform support sessions (DAT-1433)', () => {
     expect(supportDb.supportSessionStatus).not.toHaveBeenCalled();
   });
 
-  it('refuses every request once the member has left the org (DAT-1489), rather than run it as the admin', async () => {
+  it('refuses every request once the member has left the org, rather than run it as the admin', async () => {
     jar.set('platform-support', support());
     vi.mocked(isOrgMemberEmail).mockResolvedValue(false);
     try {
@@ -667,7 +667,7 @@ describe('getAuthenticatedUser: platform support sessions (DAT-1433)', () => {
     }
   });
 
-  it('refuses every request once the member is disabled, though still a member (DAT-1821), rather than run it as the admin', async () => {
+  it('refuses every request once the member is disabled, though still a member, rather than run it as the admin', async () => {
     jar.set('platform-support', support());
     expect(await getAuthenticatedUser()).toEqual(asSupport);
 
@@ -682,7 +682,7 @@ describe('getAuthenticatedUser: platform support sessions (DAT-1433)', () => {
     expect(await getAuthenticatedUser()).toEqual({ id: `id:${OPS}`, email: OPS, authSessionId: SID });
   });
 
-  it("refuses the request when the member's disabled check fails (DAT-1821), rather than run it as the member or the admin", async () => {
+  it("refuses the request when the member's disabled check fails, rather than run it as the member or the admin", async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     jar.set('platform-support', support());
     for (const stamp of ['GET /', 'POST /api/sessions']) {

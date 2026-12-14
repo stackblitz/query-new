@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
-// "Create paper" on a chat (DAT-1962): pick the questions that go in (all by
+// "Create paper" on a chat: pick the questions that go in (all by
 // default), say what to stress, and query drafts the paper from them in the
 // paper's own chat, which opens to show it writing.
 

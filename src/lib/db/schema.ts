@@ -79,13 +79,13 @@ export const profiles = appSchema.table(
     // also removed and disabled, email cleared, personal data gone. The row stays
     // as the pseudonymous author of what they wrote in their orgs.
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
-    // The org the user last switched to (DAT-1368); null = the deployment's own
+    // The org the user last switched to; null = the deployment's own
     // org. resolveOrgId (src/lib/orgs/context.ts) uses it only while they are
     // still a member and the org is active.
     activeOrgId: uuid('active_org_id').references((): AnyPgColumn => organizations.id, { onDelete: 'set null' }),
     // The last sign-in (src/lib/auth/session-access.ts nextSessionToken); null =
     // never signed in, e.g. a profile an invite created. Only a profile that has
-    // signed in is an existing account to open sign-up's checks (DAT-1477).
+    // signed in is an existing account to open sign-up's checks.
     signedInAt: timestamp('signed_in_at', { withTimezone: true }),
     // The person's notification setting: also email each new notification
     // (src/lib/notifications/email.ts), while the org has a sender.
@@ -104,12 +104,12 @@ export const profiles = appSchema.table(
 // ============================================================
 // organizations
 // ============================================================
-// The orgs of a deployment (Project 11, DAT-1261). A single-tenant install has
+// The orgs of a deployment (Project 11). A single-tenant install has
 // one, SINGLE_ORG_ID, seeded by migration 0058; every org_id column defaults to
 // it, so rows written by builds that don't know about orgs land there. Nothing
-// reads this table yet: requests are scoped by org from 11.3 (DAT-1263).
+// reads this table yet: requests are scoped by org from 11.3.
 export const SINGLE_ORG_ID = '00000000-0000-0000-0000-000000000001';
-// 'deleted': an owner deleted it (DAT-1303). Refused everywhere like a suspended
+// 'deleted': an owner deleted it. Refused everywhere like a suspended
 // org (every entry point admits only 'active'), restorable until the purge
 // (src/lib/orgs/deletion.ts) hard-deletes it ORG_DELETION_RETENTION_DAYS after deleted_at.
 export const ORG_STATUSES = ['active', 'suspended', 'deleted'] as const;
@@ -138,9 +138,9 @@ export const organizations = appSchema.table(
   ],
 );
 
-// org_id on a root table (DAT-1262): rows whose org isn't implied by a parent row.
+// org_id on a root table: rows whose org isn't implied by a parent row.
 // Defaults to SINGLE_ORG_ID so writes from builds that don't set it land in
-// the one org; requests are scoped by it from 11.3 (DAT-1263). Restrict: an org
+// the one org; requests are scoped by it from 11.3. Restrict: an org
 // is never deleted with its data still in it.
 function orgIdColumn() {
   return uuid('org_id')
@@ -155,7 +155,7 @@ function orgIdColumn() {
 // Who belongs to which org, with their role there: for every org but the
 // deployment's own, whose roles stay on profiles.role while older builds write
 // only that (src/lib/orgs/membership.ts). A profile may have no membership
-// (signed up, no org yet: DAT-1361).
+// (signed up, no org yet).
 export const orgMemberships = appSchema.table(
   'org_memberships',
   {
@@ -180,7 +180,7 @@ export const orgMemberships = appSchema.table(
 // ============================================================
 // platform_org_limits
 // ============================================================
-// Per-org caps set by platform admins (DAT-1427), over the org's own org.yaml
+// Per-org caps set by platform admins, over the org's own org.yaml
 // `limits`: the lower of the two applies (src/lib/orgs/platform-limits.ts).
 // Kept out of the org config so nothing an org's admins can save, import or
 // restore reaches it. `limits` has the org.yaml section's keys, so a key added
@@ -293,7 +293,7 @@ export const sessions = appSchema.table(
     index('idx_sessions_user_id').on(table.userId),
     index('idx_sessions_forked_from').on(table.forkedFrom),
     index('idx_sessions_workflow_id').on(table.workflowId),
-    // The org's session list (DAT-1373): its user-or-member OR rules out idx_sessions_user_id.
+    // The org's session list: its user-or-member OR rules out idx_sessions_user_id.
     // Ascending: scanned backward it gives the list's ORDER BY updated_at DESC
     // (NULLS FIRST, as updated_at is nullable) without a sort.
     index('idx_sessions_org_updated').on(table.orgId, table.updatedAt),
@@ -327,7 +327,7 @@ export const sessionPromptSnapshots = appSchema.table(
 // ============================================================
 // session_plans
 // ============================================================
-// The working plan of a multi-step analysis or build (DAT-1408): its purpose
+// The working plan of a multi-step analysis or build: its purpose
 // and steps with their status, written by the agent's plan tools and edited by
 // the session's editors (src/lib/plans). One per session. `version` is bumped
 // on every write so an edit made against an older copy is refused (409).
@@ -370,14 +370,14 @@ export const messages = appSchema.table(
     // On a steer: the admin who sent it while impersonating created_by_user_id
     // (getAuthenticatedUser's realUserId), else null. Only a run with the same
     // runs.acting_user_id takes it, and a requeued steer's run gets it as its
-    // acting_user_id (DAT-1975). Not in the message's metadata, which every
+    // acting_user_id. Not in the message's metadata, which every
     // viewer of the session is sent.
     actingUserId: uuid('acting_user_id').references(() => profiles.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
   },
   (table) => [
     index('idx_messages_session_id').on(table.sessionId),
-    // The history list's latest message per session, read backward with LIMIT 1 (DAT-1417).
+    // The history list's latest message per session, read backward with LIMIT 1.
     index('idx_messages_session_created').on(table.sessionId, table.createdAt),
     // Deleting a profile sets acting_user_id null by it. Partial: it is rarely set.
     index('idx_messages_acting_user').on(table.actingUserId).where(sql`acting_user_id IS NOT NULL`),
@@ -429,7 +429,7 @@ export const agentMemories = appSchema.table(
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow(),
   },
   (table) => [
-    // Per org (DAT-1367): the same user may keep the same path in two orgs.
+    // Per org: the same user may keep the same path in two orgs.
     uniqueIndex('agent_memories_user_org_path_key').on(table.userId, table.orgId, table.path),
     index('idx_agent_memories_user_id').on(table.userId),
   ],
@@ -503,7 +503,7 @@ export const sessionMembers = appSchema.table(
 // ============================================================
 // session_reads
 // ============================================================
-// When each user last looked at a session (DAT-1417): a run that finished
+// When each user last looked at a session: a run that finished
 // after it marks the session "new result" in that user's history list. Per
 // user, so viewing a shared session doesn't clear it for the others. The owner
 // has no session_members row, hence a table of its own.
@@ -569,7 +569,7 @@ export const runs = appSchema.table(
     // The admin who started the run while impersonating user_id
     // (getAuthenticatedUser's realUserId), else null. Attribution only: the
     // run acts as user_id. Its audit events name this admin as the actor and
-    // user_id's email as actingAs, like a web request's (DAT-1971).
+    // user_id's email as actingAs, like a web request's.
     actingUserId: uuid('acting_user_id').references(() => profiles.id, { onDelete: 'set null' }),
     messageId: uuid('message_id').references(() => messages.id),
     status: text('status').notNull().default('pending'), // pending | queued | running | completed | failed | cancelled
@@ -578,7 +578,7 @@ export const runs = appSchema.table(
     completedAt: timestamp('completed_at', { withTimezone: true }),
     // Set by the process executing the run, from its claim and then every
     // RUN_HEARTBEAT_MS: a stale one means no process is left to end the run's
-    // stream when it is cancelled (src/lib/agent/run-cancel.ts, DAT-1475).
+    // stream when it is cancelled (src/lib/agent/run-cancel.ts).
     heartbeatAt: timestamp('heartbeat_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
     inputTokens: integer('input_tokens').notNull().default(0),
@@ -586,7 +586,7 @@ export const runs = appSchema.table(
     cacheCreationTokens: integer('cache_creation_tokens').notNull().default(0),
     cacheReadTokens: integer('cache_read_tokens').notNull().default(0),
     // Mode context captured at enqueue time so queued runs execute in the same
-    // mode as immediate runs — startNextQueuedRun restores these (DAT-806 §0).
+    // mode as immediate runs — startNextQueuedRun restores these.
     // Plain uuids, no FK: a dashboard deleted while a run is queued is tolerated
     // downstream (loadDashboardState returns '' and widget tools degrade to
     // caught tool errors).
@@ -615,14 +615,14 @@ export const runs = appSchema.table(
     index('idx_runs_status').on(table.status),
     index('idx_runs_user_created').on(table.userId, table.createdAt),
     index('idx_runs_surface_created').on(table.surface, table.createdAt),
-    // The org's usage pages filter on created_at and its reliability page on completed_at (DAT-1373).
+    // The org's usage pages filter on created_at and its reliability page on completed_at.
     index('idx_runs_org_created').on(table.orgId, table.createdAt),
-    // The retention purge's eval sessions, one org's at a time (DAT-1525).
+    // The retention purge's eval sessions, one org's at a time.
     index('idx_runs_org_eval_created').on(table.orgId, table.createdAt).where(sql`surface = 'eval'`),
     index('idx_runs_org_completed').on(table.orgId, table.completedAt),
-    // Deleting a message unlinks its runs and re-checks runs_message_id_fkey, both by message_id (DAT-1406).
+    // Deleting a message unlinks its runs and re-checks runs_message_id_fkey, both by message_id.
     index('idx_runs_message_id').on(table.messageId),
-    // The history list's latest run per session, read backward with LIMIT 1 (DAT-1417).
+    // The history list's latest run per session, read backward with LIMIT 1.
     index('idx_runs_session_created').on(table.sessionId, table.createdAt),
     // Deleting a profile sets acting_user_id null by it. Partial: it is rarely set.
     index('idx_runs_acting_user').on(table.actingUserId).where(sql`acting_user_id IS NOT NULL`),
@@ -633,7 +633,7 @@ export const runs = appSchema.table(
 // ============================================================
 // session_monitors
 // ============================================================
-// A chat monitor (DAT-2077): a chat whose finding is looked at again at fixed
+// A chat monitor: a chat whose finding is looked at again at fixed
 // slots, each slot a 'monitor' run that reports into the chat as its owner.
 // One live (active or paused) monitor per chat.
 export const sessionMonitors = appSchema.table(
@@ -731,7 +731,7 @@ export const sessionMonitorSlots = appSchema.table(
 // the cumulative totals on `runs`. Stays consistent with `runs.input_tokens`
 // because both writes happen inside the same recordClaudeCall() transaction.
 // Outlives its run and user (SET NULL): the org's token budgets and spend sum
-// these rows, so deleting a conversation must not lower them (DAT-1448).
+// these rows, so deleting a conversation must not lower them.
 export const claudeCalls = appSchema.table(
   'claude_calls',
   {
@@ -741,7 +741,7 @@ export const claudeCalls = appSchema.table(
     runId: uuid('run_id').references(() => runs.id, { onDelete: 'set null' }),
     // The run's surface when the call was made; null for a call without a run.
     // Kept when the run is deleted, so Usage can still leave out the calls of
-    // eval runs the retention purge removed (DAT-1583).
+    // eval runs the retention purge removed.
     surface: text('surface').$type<RunSurface>(),
     // Free-text source label, e.g. 'main', 'review_analysis', 'deep_research',
     // 'memory_retriever', 'memory_extractor', 'route_prompt', 'slack_notification'.
@@ -769,7 +769,7 @@ export const claudeCalls = appSchema.table(
 // ============================================================
 // One row per run created, written by a trigger on runs (drizzle/0082), so the
 // org's maxRunsPerHour count (org-run-limits.ts) outlives the run: deleting a
-// conversation cascades its runs away, not their starts (DAT-1450). No FK to
+// conversation cascades its runs away, not their starts. No FK to
 // runs for that reason. The retention pass deletes rows older than a day.
 export const runStarts = appSchema.table(
   'run_starts',
@@ -927,7 +927,7 @@ export const scheduledQueries = appSchema.table(
 // ============================================================
 // scheduled_query_checks
 // ============================================================
-// A scheduled query's checks (DAT-1284): each its own SQL, threshold and
+// A scheduled query's checks: each its own SQL, threshold and
 // schedule, in its job's org. The job's own columns mirror check #1.
 export const scheduledQueryChecks = appSchema.table(
   'scheduled_query_checks',
@@ -1114,7 +1114,7 @@ export const slackThreadSessions = appSchema.table(
 // slack_event_claims
 // ============================================================
 // One row per Slack Events API event an org's app handed to a reply
-// (src/lib/slack/webhook.ts, DAT-1941): the insert that writes it is the claim,
+// (src/lib/slack/webhook.ts): the insert that writes it is the claim,
 // so a retried or replayed delivery of the same event_id starts no second run,
 // on any replica. Per org: a Slack Connect channel's event reaches every org's
 // app in it. The retention pass deletes rows older than a day: Slack's retries
@@ -1372,7 +1372,7 @@ export const dashboardWidgets = appSchema.table(
     // When a refresh last wrote the shared rows with nothing failing (refresh.ts
     // saveConfig), even identical ones; layout and title writes leave it, and so
     // does a partly failed refresh (the failed parts keep their old rows). Null:
-    // none since this column was added. Clears another tab's refresh flags (DAT-1891).
+    // none since this column was added. Clears another tab's refresh flags.
     dataUpdatedAt: timestamp('data_updated_at', { withTimezone: true }),
   },
   (table) => [
@@ -1626,7 +1626,7 @@ export const deckSlides = appSchema.table(
     speakerNotes: text('speaker_notes').notNull().default(''),
     sourceLabel: text('source_label'),
     query: text('query'),
-    // The connection `query` ran on, shown beside it (DAT-1657). Null on slides from before 0109.
+    // The connection `query` ran on, shown beside it. Null on slides from before 0109.
     connectionLabel: text('connection_label'),
     assetId: uuid('asset_id').references(() => deckAssets.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
@@ -1683,7 +1683,7 @@ export const deckThemes = appSchema.table(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
   },
   (table) => [
-    // Per org (DAT-1367).
+    // Per org.
     uniqueIndex('deck_themes_user_org_name_key').on(table.userId, table.orgId, table.name),
   ],
 );
@@ -1802,7 +1802,7 @@ export const dashboardLabels = appSchema.table(
 // Revocation is a soft delete: rows are kept with `revoked_at` set so the
 // audit log's token_id FK stays resolvable after a user revokes.
 //
-// An OAuth grant (src/lib/mcp-server/oauth/, DAT-2160) is a row here too, so
+// An OAuth grant (src/lib/mcp-server/oauth/) is a row here too, so
 // it shares resolveToken's checks, the audit trail and Settings' revoke
 // button. Its `oauth_client_*` columns are set, `token_hash` is the current
 // access token (it expires at `expires_at`), and `refresh_token_hash` the
@@ -1845,7 +1845,7 @@ export const apiTokens = appSchema.table(
 // oauth_refresh_token_history
 // ============================================================
 // Every refresh token an OAuth grant (api_tokens) has rotated away from, by
-// SHA-256 (DAT-2160). One presented again, past a short grace, means someone
+// SHA-256. One presented again, past a short grace, means someone
 // other than the client holds the grant, which is then revoked (RFC 9700
 // §4.14.2). All of them, not just the last: a thief who refreshed twice must
 // not push the stolen token out of view. Rows older than a refresh token's
@@ -1871,7 +1871,7 @@ export const oauthRefreshTokenHistory = appSchema.table(
 // ============================================================
 // oauth_authorization_codes
 // ============================================================
-// One row per approval on /oauth/authorize (DAT-2160): the code the MCP client
+// One row per approval on /oauth/authorize: the code the MCP client
 // exchanges at /api/oauth/token for a grant (an api_tokens row). Only the
 // code's SHA-256 is stored. Single use: `used_at` is set by the exchange, and
 // `token_id` names the grant it produced, so a replayed code revokes that
@@ -2015,7 +2015,7 @@ export const auditEvents = appSchema.table(
     target: text('target'),
     metadata: jsonb('metadata').$type<Record<string, unknown>>(),
     // An impersonation.stop row's metadata.startId, null on every other row, for
-    // impersonationStopped (DAT-1851). A column, not metadata->>'startId', because
+    // impersonationStopped. A column, not metadata->>'startId', because
     // ->> isn't leakproof: under enforced RLS no index on it can run ahead of the
     // org_isolation policy, and text = is.
     stopStartId: text('stop_start_id').generatedAlwaysAs(
@@ -2024,19 +2024,19 @@ export const auditEvents = appSchema.table(
   },
   (table) => [
     index('idx_audit_events_action_created').on(table.action, table.createdAt),
-    // Settings → Admin → Audit log: an org's rows newest first, keyset on (created_at, id) (DAT-1270).
+    // Settings → Admin → Audit log: an org's rows newest first, keyset on (created_at, id).
     index('idx_audit_events_org_created').on(table.orgId, table.createdAt, table.id),
-    // The audit log's actor and action filters, same order (DAT-1401).
+    // The audit log's actor and action filters, same order.
     index('idx_audit_events_org_actor_created').on(table.orgId, table.actorEmail, table.createdAt, table.id),
     index('idx_audit_events_org_action_created').on(table.orgId, table.action, table.createdAt, table.id),
-    // 0110's lookup index on metadata->>'startId' (DAT-1839). This build no longer reads it, but builds
+    // 0110's lookup index on metadata->>'startId'. This build no longer reads it, but builds
     // without stop_start_id (preview's shared database, a prod rollback) still do: kept until a later
-    // cleanup migration drops it (DAT-1851).
+    // cleanup migration drops it.
     index('idx_audit_events_stop_start_id')
       .on(sql`(${table.metadata}->>'startId')`)
       .where(sql`${table.action} = 'impersonation.stop'`),
-    // impersonationStopped: an impersonation's stop row by its startId, on every impersonated request (DAT-1839),
-    // also under enforced RLS (DAT-1851). Partial: stop rows are a sliver of the table.
+    // impersonationStopped: an impersonation's stop row by its startId, on every impersonated request,
+    // also under enforced RLS. Partial: stop rows are a sliver of the table.
     index('idx_audit_events_stop_start_id_col').on(table.stopStartId).where(sql`${table.stopStartId} IS NOT NULL`),
   ],
 );
@@ -2044,7 +2044,7 @@ export const auditEvents = appSchema.table(
 // ============================================================
 // warehouse_query_log
 // ============================================================
-// One row per user-meaningful warehouse query (DAT-1270): who ran what, from
+// One row per user-meaningful warehouse query: who ran what, from
 // where, how long it took and how it ended. Holds the FULL SQL text, readable
 // by the org's admins only (Settings → Admin → Query history); logs elsewhere
 // carry sql_digest, never the text. Written best-effort by
@@ -2067,7 +2067,7 @@ export const warehouseQueryLog = appSchema.table(
     scheduledQueryId: uuid('scheduled_query_id'),
     workflowId: uuid('workflow_id'),
     /**
-     * The org connection the query ran on (DAT-1628, W.8): the id resolved when it
+     * The org connection the query ran on (W.8): the id resolved when it
      * ran, so a later default change doesn't move it. Null on rows logged before
      * the column existed (not backfilled, see drizzle/0100) or by an older build.
      */
@@ -2082,7 +2082,7 @@ export const warehouseQueryLog = appSchema.table(
     durationMs: integer('duration_ms').notNull(),
     /**
      * Bytes the engine says the query processed (QueryUsage.bytesProcessed:
-     * BigQuery, ClickHouse, DAT-1960); null for engines that don't report it,
+     * BigQuery, ClickHouse); null for engines that don't report it,
      * failed queries, and rows logged before the column existed (drizzle/0125).
      */
     bytesProcessed: bigint('bytes_processed', { mode: 'number' }),
@@ -2093,7 +2093,7 @@ export const warehouseQueryLog = appSchema.table(
   (table) => [
     index('idx_warehouse_query_log_org_created').on(table.orgId, table.createdAt, table.id),
     index('idx_warehouse_query_log_org_user_created').on(table.orgId, table.userId, table.createdAt, table.id),
-    // The purpose filter (DAT-1401).
+    // The purpose filter.
     index('idx_warehouse_query_log_org_purpose_created').on(table.orgId, table.purpose, table.createdAt, table.id),
     // History's connection filter (W.11) and usage per connection (W.12).
     index('idx_warehouse_query_log_org_connection_created').on(table.orgId, table.connectionId, table.createdAt, table.id),
@@ -2110,7 +2110,7 @@ export const warehouseQueryLog = appSchema.table(
 // warehouse_query_daily_usage
 // ============================================================
 // The query history rows the retention purge has deleted, summed per org and
-// UTC day (DAT-1429): the purge moves a batch's queries here in the statement
+// UTC day: the purge moves a batch's queries here in the statement
 // that deletes them (src/lib/scheduler/retention-purge.ts), so each query is
 // counted in exactly one of the two tables and the monthly warehouse budget
 // (warehouse-limits.ts) sums both. Only queries that ran: refusals aren't
@@ -2123,16 +2123,16 @@ export const warehouseQueryDailyUsage = appSchema.table(
       .references(() => organizations.id, { onDelete: 'cascade' }),
     day: date('day', { mode: 'string' }).notNull(),
     /**
-     * The connection of the purged rows (DAT-1654), for usage per connection
+     * The connection of the purged rows, for usage per connection
      * (W.12). '' stands for query history's null: rows logged before connections
-     * were recorded (DAT-1628), and totals summed before this column existed.
+     * were recorded, and totals summed before this column existed.
      * Not null so it is in the primary key, which publications need as the
      * replica identity for UPDATE and DELETE. Connection ids are never ''.
      */
     connectionId: text('connection_id').notNull().default(''),
     queryCount: integer('query_count').notNull(),
     durationMs: bigint('duration_ms', { mode: 'number' }).notNull(),
-    /** The purged rows' bytes_processed summed (DAT-1960); null when none of them reported bytes. */
+    /** The purged rows' bytes_processed summed; null when none of them reported bytes. */
     bytesProcessed: bigint('bytes_processed', { mode: 'number' }),
   },
   (table) => [primaryKey({ columns: [table.orgId, table.day, table.connectionId] })],
@@ -2150,7 +2150,7 @@ export const orgConfigVersions = appSchema.table(
   'org_config_versions',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    // Every version is SINGLE_ORG_ID's until 11.3 (DAT-1263) scopes reads by
+    // Every version is SINGLE_ORG_ID's until 11.3 scopes reads by
     // org. The unique key stays on version alone until then: builds still
     // running against a shared database number versions globally. Restrict, not
     // cascade: deleting an org must not silently drop its config history.
@@ -2183,15 +2183,15 @@ export const orgConfigVersions = appSchema.table(
 // another name. v2 also binds the org. v1 doesn't: it is under the one
 // deployment-wide key with the name alone, so org_secrets_v1_name_key keeps v1
 // names unique across orgs even once step 2 lets names repeat, and a v1
-// ciphertext can't be copied into another org's row of the same name
-// (DAT-1542). key_version names the key derivation used, for rotation.
-// Names are unique per org: saves and lookups go by (org_id, name) (DAT-1541).
+// ciphertext can't be copied into another org's row of the same name.
+// key_version names the key derivation used, for rotation.
+// Names are unique per org: saves and lookups go by (org_id, name).
 // The name-only primary key stays while builds on the shared preview database
 // upsert on it (ON CONFLICT (name)); dropping it, which lets two orgs use the
-// same name, is step 2 (DAT-1541's follow-up). That migration must first
+// same name, is step 2, a follow-up. That migration must first
 // build org_secrets_v1_name_key unconditionally (0119 skips it where a v1 name
 // already repeats) or refuse while v1 rows exist; org-secrets-step2.test.ts
-// checks it (DAT-1542). Restrict, like
+// checks it. Restrict, like
 // org_config_versions: deleting an org must not silently drop its secrets.
 export const orgSecrets = appSchema.table(
   'org_secrets',
@@ -2223,7 +2223,7 @@ export const orgSecrets = appSchema.table(
 // wrapped by the master key named in master_key_id. One per org; rotating it
 // replaces the row and re-encrypts the org's secrets in one transaction.
 // Cascade, unlike org_secrets: dropping an org must destroy its key, which is
-// what makes its secrets unreadable (DAT-1303).
+// what makes its secrets unreadable.
 export const orgDataKeys = appSchema.table('org_data_keys', {
   id: uuid('id').primaryKey(),
   orgId: uuid('org_id')
@@ -2286,10 +2286,10 @@ export const authVerificationTokens = appSchema.table(
 // revoked_tokens
 // ============================================================
 // Tokens no longer honoured although they haven't expired, by kind and id
-// (src/lib/auth/revoked-tokens.ts): a signed-out Auth.js session's sid
-// (DAT-1837), which Auth.js only deletes from the browser that signed out, and
-// an Exit's startId when its impersonation.stop audit row couldn't be written
-// (DAT-1838). Streams opened under either elsewhere end at their next recheck. Deployment-level,
+// (src/lib/auth/revoked-tokens.ts): a signed-out Auth.js session's sid,
+// which Auth.js only deletes from the browser that signed out, and
+// an Exit's startId when its impersonation.stop audit row couldn't be written.
+// Streams opened under either elsewhere end at their next recheck. Deployment-level,
 // no org_id: a session isn't an org's, and sign-out runs in no org scope. A row
 // is swept once expired, by the next write.
 export const revokedTokens = appSchema.table(
@@ -2300,7 +2300,7 @@ export const revokedTokens = appSchema.table(
     tokenId: text('token_id').notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-    /** 'impersonation_stop' only: when the stop sweep last read it and left it in place (DAT-1899); null until then. */
+    /** 'impersonation_stop' only: when the stop sweep last read it and left it in place; null until then. */
     attemptedAt: timestamp('attempted_at', { withTimezone: true }),
   },
   (table) => [primaryKey({ columns: [table.kind, table.tokenId] }), index('idx_revoked_tokens_expires_at').on(table.expiresAt)],
@@ -2309,8 +2309,8 @@ export const revokedTokens = appSchema.table(
 // ============================================================
 // pending_audit_rewrites
 // ============================================================
-// An account deletion's audit log rewrite still to finish (DAT-1453,
-// src/lib/roles/account-deletion.ts): written in the deletion's transaction,
+// An account deletion's audit log rewrite still to finish
+// (src/lib/roles/account-deletion.ts): written in the deletion's transaction,
 // deleted once the rewrite completes, retried by the hourly sweep until then.
 // It holds the erased email, so it lives no longer than that. Deployment-level,
 // no org_id: its policy (drizzle/0084) admits only cross-org work. No FK to
@@ -2362,7 +2362,7 @@ export const orgConfigDrafts = appSchema.table(
     error: text('error'),
   },
   (table) => [
-    // One running draft per org (DAT-1367).
+    // One running draft per org.
     uniqueIndex('org_config_drafts_one_running_per_org').on(table.orgId, table.status).where(sql`status = 'running'`),
     index('idx_org_config_drafts_created').on(table.createdAt),
   ],
@@ -2416,7 +2416,7 @@ export const orgConfigProposals = appSchema.table(
 );
 
 // ============================================================
-// In-app eval runs (DAT-1519): an admin runs the cases of the org's evals.yaml
+// In-app eval runs: an admin runs the cases of the org's evals.yaml
 // (org_config_versions.evals_yaml at config_version) as agent runs with
 // surface 'eval', graded by src/lib/evals. Purged with query history's
 // retention (retention-purge.ts); the results go with their run.
@@ -2503,11 +2503,11 @@ export const evalCaseResults = appSchema.table(
 );
 
 // ============================================================
-// Edits of a repo eval pack's cases made on the Evals page (DAT-1537): the
+// Edits of a repo eval pack's cases made on the Evals page: the
 // repo (packs/<pack>/evals/catalog.json) is the source, and an override holds
 // the edited fields, tied to the case's catalog hash when it was saved. It
 // applies only while that hash is current (src/lib/evals/override-state.ts);
-// the nightly harness reads them (DAT-1538). One per org, pack and case; a
+// the nightly harness reads them. One per org, pack and case; a
 // dashboard mirror's is its chat case's.
 export const evalCaseOverrides = appSchema.table(
   'eval_case_overrides',
@@ -2540,7 +2540,7 @@ export const evalCaseOverrides = appSchema.table(
 // connection_state
 // ============================================================
 // What an org's connections last did, kept out of org.yaml because it isn't
-// config (DAT-1613, W.6): the last "Test connection", the last schema refresh
+// config (W.6): the last "Test connection", the last schema refresh
 // and health. One row per org and connection id, written best-effort by
 // src/lib/warehouse/connection-state.ts. A row whose connection is no longer
 // in org.yaml is left as is and never read: connection ids are fixed once
@@ -2560,14 +2560,14 @@ export const connectionState = appSchema.table(
     lastTestError: text('last_test_error'),
     // The connection's fingerprint (connectionFingerprint) when the test, refresh
     // or health was recorded: each is read only while it matches the current
-    // settings (DAT-1686). Null: recorded before fingerprints, never matches.
+    // settings. Null: recorded before fingerprints, never matches.
     lastTestFingerprint: text('last_test_fingerprint'),
     lastSchemaRefreshAt: timestamp('last_schema_refresh_at', { withTimezone: true }),
     lastSchemaRefreshOk: boolean('last_schema_refresh_ok'),
     /** Secrets and hosts redacted. */
     lastSchemaRefreshError: text('last_schema_refresh_error'),
     lastSchemaRefreshFingerprint: text('last_schema_refresh_fingerprint'),
-    /** How many tables the last refresh listed, for Settings → Databases (DAT-1665); null when it failed or didn't count them. */
+    /** How many tables the last refresh listed, for Settings → Databases; null when it failed or didn't count them. */
     lastSchemaTableCount: integer('last_schema_table_count'),
     // Health from query outcomes (W.12): failing after N consecutive auth or
     // network errors, admins notified once per failure.
@@ -2743,7 +2743,7 @@ export const dataSteps = appSchema.table('data_steps', {
 // ============================================================
 // widget_connection_unbinds
 // ============================================================
-// What the one-time unbind (DAT-1711, src/lib/dashboards/unbind-foreign-connections.ts)
+// What the one-time unbind (src/lib/dashboards/unbind-foreign-connections.ts)
 // changed, one row per widget, written in the same transaction as the change:
 // the connection reference each field held before and holds after, so
 // `scripts/unbind-foreign-widget-connections.ts --restore --apply` can put it

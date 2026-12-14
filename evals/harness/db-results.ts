@@ -6,8 +6,8 @@ import { packName } from './slack-report';
 import type { CaseResult, RepeatRunSummary, SuiteResult } from './types';
 
 /**
- * The run's results in the app's eval_runs / eval_case_results (DAT-1522,
- * absorbs DAT-1242), as a 'harness' run of the deployment's org labelled with
+ * The run's results in the app's eval_runs / eval_case_results, as a 'harness'
+ * run of the deployment's org labelled with
  * the pack, for the Evals page. Off unless EVAL_RESULTS_TO_DB=1; the JSONL
  * results file and the Slack summary are unchanged either way.
  */

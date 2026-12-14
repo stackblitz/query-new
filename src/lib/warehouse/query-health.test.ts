@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * Which query outcomes reach a connection's health (W.12, DAT-1694), and when
+ * Which query outcomes reach a connection's health (W.12), and when
  * the fingerprint is read: the writer itself is connection-state.db.test.ts's.
  */
 
@@ -58,7 +58,7 @@ describe('countsAgainstHealth', () => {
 });
 
 describe('trackQueryHealth', () => {
-  it("asks for the admins' notice once a counted failure is recorded, as the fingerprint it was recorded as (DAT-1562)", async () => {
+  it("asks for the admins' notice once a counted failure is recorded, as the fingerprint it was recorded as", async () => {
     await trackQueryHealth(org, 'app_db')({ ok: false, error: AUTH });
     expect(notice.notifyConnectionFailing).toHaveBeenCalledExactlyOnceWith(org, 'app_db', 'fp-1');
   });

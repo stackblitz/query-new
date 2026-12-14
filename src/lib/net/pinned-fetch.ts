@@ -17,7 +17,7 @@ const IDLE_SOCKET_MS = 5000;
 export const HEADERS_TIMEOUT_MS = 300_000;
 export const BODY_TIMEOUT_MS = 300_000;
 /**
- * The most body any answer may have, decoded or sent as is (DAT-1741): a few
+ * The most body any answer may have, decoded or sent as is: a few
  * hundred compressed bytes can inflate to GiBs, and a host can send them plain.
  *
  * The largest legitimate answer is a Databricks INLINE result. Its docs cap one
@@ -60,7 +60,7 @@ function capped(limit: number): Transform {
     // A destroyed stream still hands out what it holds while flowing, and
     // Readable.toWeb enqueues that into a cancelled stream: an uncaught
     // ERR_INVALID_STATE. A plain body's first bytes are here before the caller
-    // can cancel, as the SDKs do before a retry (DAT-1747). Pausing isn't
+    // can cancel, as the SDKs do before a retry. Pausing isn't
     // enough: a read after an abort pulls, and toWeb's pull resumes the cap.
     destroy(error, callback) {
       this.pause();
@@ -166,7 +166,7 @@ function fetchFailed(cause: unknown): TypeError {
 /**
  * fetch over node:http(s) whose sockets resolve names only through `lookup`
  * (HostGuard.lookup), so the address the host policy checked is the one
- * connected to (DNS rebinding, DAT-1719). Global fetch takes no lookup (that
+ * connected to (DNS rebinding). Global fetch takes no lookup (that
  * needs undici's Agent, not a dependency) and resolves the name again itself.
  * IP literals skip lookup: check those first (HostGuard.check).
  *
@@ -182,8 +182,8 @@ function fetchFailed(cause: unknown): TypeError {
  *
  * The host is whatever an org admin typed, so every answer settles the
  * request: one that can't be made a Response (a control byte in the status
- * line), an upgrade or 101, or a socket closed before the head all reject
- * (DAT-1741), as do more content codings than fetch takes. A body past
+ * line), an upgrade or 101, or a socket closed before the head all reject,
+ * as do more content codings than fetch takes. A body past
  * MAX_BODY_BYTES, decoded or not, errors with a BodyTooLargeError, as does
  * any one layer of stacked codings decoding past it.
  *
@@ -200,7 +200,7 @@ export function pinnedFetch(lookup: LookupFunction): FetchLike {
   return async (input, init) => {
     const request = new Request(input, init);
     // The caller's own signal, not request.signal: that copy follows it only
-    // weakly, so once the socket is gone a GC can drop the abort (DAT-1741).
+    // weakly, so once the socket is gone a GC can drop the abort.
     // An input Request's signal is such a copy too, whose controller only that
     // Request holds: the listeners below read the signal through its owner, so
     // they keep the Request, and the abort, for as long as they listen.

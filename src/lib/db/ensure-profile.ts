@@ -6,7 +6,7 @@ import { normalizeEmail } from '@/lib/auth/validation';
 /**
  * Whether `email` (normalised first, as ensureProfile does) is an account that
  * has signed in. A profile alone isn't one: invites create profiles for
- * addresses that never signed in (DAT-1477).
+ * addresses that never signed in.
  */
 export async function hasSignedIn(email: string): Promise<boolean> {
   const [row] = await db

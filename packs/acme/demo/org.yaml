@@ -9,7 +9,7 @@
 # - warehouse.auth.secretRef and llm.apiKeyRef are secret: refs, filled from the
 #   deployment env by demo.yaml. Only the deployment's own org may read the env
 #   (src/lib/orgs/platform.ts); a save with an env: ref is refused here.
-# - llm: a tenant org gets no LLM from the deployment (DAT-1420).
+# - llm: a tenant org gets no LLM from the deployment.
 # - auth: only the trusted header. Sign-in always uses the deployment org's
 #   policy (src/auth.ts), so this lets nobody in; it is here so an admin's later
 #   save of this file passes the self-lockout check (src/lib/auth/lockout.ts),

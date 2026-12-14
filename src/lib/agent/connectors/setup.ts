@@ -11,7 +11,7 @@ import type { ConnectorSections, ConnectorSetup, ConnectorType, RuntimeToolsCont
  * The connectors set up under `stored` (see Connector.health): with a stored
  * config, those its `integrations` enable; with none, those whose env vars are
  * set. Built-in connectors are always on. So are the SQL tools, until
- * warehouse setup (GA plan 3.3, DAT-1226) hides them without a connection.
+ * warehouse setup (GA plan 3.3) hides them without a connection.
  * `deploymentEnv` false: only `stored` decides (see Connector.health).
  */
 export async function enabledConnectors(stored: ConnectorSections | undefined, deploymentEnv: boolean): Promise<Set<ConnectorType>> {

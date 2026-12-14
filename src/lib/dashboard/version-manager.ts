@@ -337,12 +337,12 @@ async function unsetSqlConnectionAt(tx: ConfigReader, orgId: string, versionId?:
   return { version: files.version, ranOn: unsetSqlConnection(orgId, { orgYaml: files.orgYaml, semanticYaml: '', knowledgeMd: '', schemaVersion: files.schemaVersion }) };
 }
 
-/** Whether the version `versionId` was taken after the one-time pin of unset saved SQL (DAT-1739) completed. */
+/** Whether the version `versionId` was taken after the one-time pin of unset saved SQL completed. */
 async function takenAfterOneTimePin(tx: ConfigReader, versionId: string): Promise<boolean> {
   // Imported on use, as connectWarehouse does.
   const { PIN_OFF_SNOWFLAKE_DEFAULTS_STEP } = await import('@/lib/warehouse/pin-off-snowflake-defaults');
   // completed_at is the step's now(), before it commits: a snapshot taken while it ran reads as after it.
-  const { rows } = await runCrossOrg('data_steps is deployment-level (DAT-1739)', () =>
+  const { rows } = await runCrossOrg('data_steps is deployment-level', () =>
     // org-scope: the version's id was checked against the dashboard, of the caller's org, before this.
     tx.execute<{ after: boolean }>(sql`
       SELECT EXISTS (
@@ -358,7 +358,7 @@ async function takenAfterOneTimePin(tx: ConfigReader, versionId: string): Promis
  * Where saved SQL with no connection in the version `versionId` ran, id and engine; null when that is
  * a Snowflake default no record names; undefined when unknown (no default then, or a version this
  * build can't read). The default under the org's version of then, unless that was another engine and
- * the version predates the one-time pin (DAT-1739): until DAT-1668, unset SQL was always Snowflake
+ * the version predates the one-time pin: unset SQL was then always Snowflake
  * SQL, which main refused there, so it last ran on the org's newest Snowflake default before it, as
  * the step reads it (legacyUnsetSqlPinTarget).
  */
@@ -440,7 +440,7 @@ export async function restoreDashboardVersion(
 
   // The restore puts each widget back under its snapshot id, which snapshotsEqual and the
   // version diff key on. If another dashboard holds one of those ids, the insert fails on
-  // dashboard_widgets_pkey on every try (DAT-1832), so refuse before writing anything. A new id
+  // dashboard_widgets_pkey on every try, so refuse before writing anything. A new id
   // would leave the live state unequal to the version marked active. The dashboard's own
   // widgets are replaced in the swap, so only another dashboard's count.
   const takenWidgetNames = async (): Promise<string[]> => {
@@ -458,7 +458,7 @@ export async function restoreDashboardVersion(
   if (takenBefore.length > 0) throw new VersionWidgetsTakenError(target.versionNumber, takenBefore);
 
   // A snapshot may name a connection the org has since disabled or removed, or another org's one
-  // a pre-W.8 import stored: only an enabled one of this org stays bound (DAT-1658). A config
+  // a pre-W.8 import stored: only an enabled one of this org stays bound. A config
   // that doesn't validate binds nothing, as an import; restoring again after it's fixed rebinds.
   // Any other failure (DB, secret store) refuses before anything is written: an unbound widget
   // stays unbound once the read recovers.
@@ -490,7 +490,7 @@ export async function restoreDashboardVersion(
 
     if (liveSnapshot && activeSnapshot && !snapshotsEqual(liveSnapshot, activeSnapshot)) {
       // A restore that failed after its capture leaves the live state as it was:
-      // a retry finds it already saved rather than adding a copy each time (DAT-1842).
+      // a retry finds it already saved rather than adding a copy each time.
       const [lastSafety] = await db
         .select({ id: dashboardVersions.id, snapshot: dashboardVersions.snapshot })
         .from(dashboardVersions)
@@ -521,14 +521,14 @@ export async function restoreDashboardVersion(
   // A snapshot an older build took, or of widgets a manifest imported naming none, may store no
   // connection for a widget with SQL: it ran on the default of then. A save that moves the default
   // pins live rows to the outgoing one (pinUnsetSavedSql), not snapshots, so restored as null it
-  // would run on the new default, maybe another engine (DAT-1701).
+  // would run on the new default, maybe another engine.
   const unsetSql = targetSnapshot.widgets.map(snapshotHasUnsetSql);
 
   // Replace live widgets + dashboard fields with the target snapshot, in one
   // transaction: a write failing midway (a dropped connection, another replica
   // taking a widget id since the check above) must not leave the dashboard empty
   // with activeVersionId unchanged, which a later restore would read as nothing
-  // to capture (DAT-1808).
+  // to capture.
   let activeVersionId = targetVersionId;
   await db.transaction(async (tx) => {
     let pinned = false;

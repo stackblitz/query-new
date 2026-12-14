@@ -4,7 +4,7 @@ import { SINGLE_ORG_ID } from '@/lib/db/schema';
 
 /** Starting and listing onboarding drafts: admin-only, needs a warehouse, one at a time. */
 
-// Whether a session has signed out (revoked_tokens, DAT-1853) is the DB's.
+// Whether a session has signed out (revoked_tokens) is the DB's.
 vi.mock('@/lib/auth/revoked-tokens', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth/revoked-tokens')>()),
   sessionSignedOut: vi.fn(async (_sid: string) => false),

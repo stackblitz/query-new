@@ -7,7 +7,7 @@ import type { OnToolCall } from '../tools/mcp-tools';
 // server can't tell whose run created or published something. Each call to
 // one is recorded in the org's audit log: the run's user, the run, the tool
 // and whether it succeeded. In a run an admin started while impersonating, the
-// admin is the actor and metadata.actingAs the run's user (DAT-1971). Never its
+// admin is the actor and metadata.actingAs the run's user. Never its
 // arguments or result, which can hold warehouse rows or secrets.
 
 export const WRITE_TOOL_CALL_ACTION = 'connector.write_tool_call';

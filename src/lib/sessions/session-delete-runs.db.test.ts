@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 /**
- * DAT-1461 against a real, migrated Postgres: deleting a conversation stops its
+ * Against a real, migrated Postgres: deleting a conversation stops its
  * active runs. They are cancelled first (closing a certification review the
  * cascade would otherwise strand as 'running'), and a running run's checkpoint
  * reads its deleted row as a reason to stop, while a live row in the run's own

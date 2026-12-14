@@ -7,7 +7,7 @@ import { toolInfrastructureCode, ToolApiError } from '@/lib/dashboards/data-sour
 import type { ConnectorSettings } from '../connectors/types';
 import { DEFAULT_SENTRY_API_URL, executeSearchSentry, sentryTarget, sentryTools } from './sentry';
 
-// Requests go to the global fetch stubbed below, after the guard's lookup (DAT-1738).
+// Requests go to the global fetch stubbed below, after the guard's lookup.
 vi.mock('@/lib/net/pinned-fetch', () => import('@/lib/net/__fixtures__/pinned-fetch'));
 
 afterEach(() => {
@@ -29,7 +29,7 @@ describe('Sentry credentials', () => {
   });
 });
 
-// DAT-1887: an outage reaches tool-failure as a status, so a tool widget reports it as the tool's, not the warehouse's.
+// An outage reaches tool-failure as a status, so a tool widget reports it as the tool's, not the warehouse's.
 describe('Sentry API failures', () => {
   it("throws a 503 with its status, read as the infrastructure's", async () => {
     vi.stubEnv('SENTRY_PAT', 'pat');
@@ -110,7 +110,7 @@ describe('Sentry organization and API', () => {
   });
 });
 
-describe('Sentry apiUrl host policy (DAT-1591)', () => {
+describe('Sentry apiUrl host policy', () => {
   const TENANT = '00000000-0000-0000-0000-0000000000b2';
   const at = (orgId: string): Extract<ConnectorSettings<'sentry'>, { source: 'org-config' }> => ({
     source: 'org-config',

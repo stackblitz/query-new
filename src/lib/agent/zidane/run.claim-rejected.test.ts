@@ -2,7 +2,7 @@ import { getTableName, type Table } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * A queued run whose claim is refused (DAT-1479): the claim holds one running
+ * A queued run whose claim is refused: the claim holds one running
  * run per session and only takes an active org's run, so the refusal is read
  * from the row, not inferred. An active org's run is never failed as an
  * inactive one's: it stays queued behind the session's running run or, when

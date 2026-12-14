@@ -11,7 +11,7 @@ import { SERVER_TIMEOUT_MARGIN_MS, type QueryDeadline } from '../../deadlines';
 snowflake.configure({ logLevel: 'ERROR', ocspFailOpen: true });
 
 // The secret values each connection logged in with, so a client of a pooled
-// connection redacts them from its errors too (adapters/snowflake.ts, DAT-1718).
+// connection redacts them from its errors too (adapters/snowflake.ts).
 const loginSecrets = new WeakMap<snowflake.Connection, readonly string[]>();
 
 /** The password, private key or token `connection` logged in with; none for one this module didn't open. */
@@ -115,7 +115,7 @@ function sessionStatementTimeout(connection: snowflake.Connection): Promise<numb
 /**
  * The statement parameter that has Snowflake stop a statement the client
  * cancels at `timeoutMs` itself, SERVER_TIMEOUT_MARGIN_MS later, for when this
- * process is gone by then (DAT-1675). A statement parameter, not ALTER
+ * process is gone by then. A statement parameter, not ALTER
  * SESSION: a pooled connection's session is left as it was for its next use.
  * It overrides the session, user and account values, so it is never above the
  * session's own: a lower limit the customer set still wins (a warehouse's
@@ -209,7 +209,7 @@ export function withStatementDeadline<T>(
 /**
  * Snowflake's own statement timeout (000630, SQLSTATE 57014) as ours: a lower
  * session, user or warehouse STATEMENT_TIMEOUT_IN_SECONDS than the deadline's
- * (statementTimeoutParameters) stops the statement first (DAT-1742). Every
+ * (statementTimeoutParameters) stops the statement first. Every
  * path that runs a statement maps it, so run_sql, saved charts, workflow apps,
  * downloads and dashboards report the same timeout.
  */

@@ -46,7 +46,7 @@ function sameCredentials(a: DecryptedCredentials, b: DecryptedCredentials): bool
 /**
  * `login`, or a failure after POOLED_LOGIN_TIMEOUT_MS, or sooner at the
  * caller's deadline (a QueryTimeoutError, as its query would end) or when its
- * signal aborts (DAT-1740). The login itself goes on for the other callers.
+ * signal aborts. The login itself goes on for the other callers.
  */
 function waitForLogin(login: Promise<snowflake.Connection>, deadline: Partial<QueryDeadline> = {}): Promise<snowflake.Connection> {
   const { timeoutMs, signal } = deadline;
@@ -236,7 +236,7 @@ function cleanupStaleConnections(): void {
   runCrossOrg('stale run reaper', () => cleanupStaleRuns()).catch((error) => {
     console.error('Error cleaning up stale runs:', error);
   });
-  // And eval runs whose process went away (DAT-1519): their agent runs are the sweep's above.
+  // And eval runs whose process went away: their agent runs are the sweep's above.
   runCrossOrg('stale eval run reaper', () => failStaleEvalRuns()).catch((error) => {
     console.error('Error failing stale eval runs:', error);
   });

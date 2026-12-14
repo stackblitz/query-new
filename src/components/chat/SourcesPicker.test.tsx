@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { useState } from 'react';
 import { resetOrgConnectionsCache, type OrgConnectionInfo } from '@/hooks/useOrgConnections';
 
-/** The composer's Sources picker (DAT-1956) over a fake GET /api/connections. */
+/** The composer's Sources picker over a fake GET /api/connections. */
 
 vi.mock('@/hooks/useModelMode', () => ({
   useModelMode: () => ({ model: 'default', setModel: vi.fn(), available: ['default'] }),

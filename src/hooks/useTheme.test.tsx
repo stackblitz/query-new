@@ -4,7 +4,7 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { ThemeProvider, useTheme } from './useTheme';
 
-/** The 'system' theme follows the OS appearance, live (DAT-1981). */
+/** The 'system' theme follows the OS appearance, live. */
 
 let systemDark = false;
 const listeners = new Set<() => void>();

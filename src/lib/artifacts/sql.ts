@@ -62,7 +62,7 @@ export function createRunQueryLog() {
     /**
      * The connection the run's SQL ran on, as run_sql's results named it (W.9):
      * `fallback` (the run's) when it ran none, null when it ran on two or more,
-     * which one reply-level connection can't name (per statement: DAT-1679).
+     * which one reply-level connection can't name (statements record their own).
      */
     connection(fallback: string | undefined): string | null | undefined {
       const ids = new Set(queries.map((q) => q.connectionId ?? fallback));
@@ -72,7 +72,7 @@ export function createRunQueryLog() {
     /**
      * For a reply whose SQL ran on two or more (connection() null): each of
      * `shown`, the statements the reply shows, with the connection run_sql ran
-     * it on, so its Download CSV posts that one (DAT-1679). A statement that
+     * it on, so its Download CSV posts that one. A statement that
      * ran on two connections, that no run_sql ran, or whose connection is
      * unknown is left out: its download takes the reply's.
      */
@@ -93,7 +93,7 @@ export function createRunQueryLog() {
     /**
      * Each connection the run's SQL ran on, in the order first used, with how
      * many distinct statements (by statementKey) ran there: the answer's
-     * Sources line (DAT-1561, W.11). Every statement run_sql ran, shown in the
+     * Sources line (W.11). Every statement run_sql ran, shown in the
      * reply or not. One whose connection is unknown is left out.
      */
     sources(fallback: string | undefined): QuerySource[] {
@@ -116,7 +116,7 @@ export function statementKey(sql: string): string {
   return sql.replace(/\s+/g, ' ').trim().replace(/;+$/, '').trimEnd();
 }
 
-/** The connection `sql`, a statement of an answer, ran on, when the answer recorded it (DAT-1679). */
+/** The connection `sql`, a statement of an answer, ran on, when the answer recorded it. */
 export function statementConnection(statements: StatementConnection[] | undefined, sql: string): string | undefined {
   const key = statementKey(sql);
   return statements?.find((s) => s.sql === key)?.connection;

@@ -1,4 +1,4 @@
-// A table pattern of org config's tableAccess (DAT-2132): DATABASE.SCHEMA.TABLE,
+// A table pattern of org config's tableAccess: DATABASE.SCHEMA.TABLE,
 // SCHEMA.TABLE or TABLE. Each part is a name with * wildcards, or a "quoted" name
 // matched exactly as written. A part left out on the left matches anything.
 // No imports: schema.ts validates with it, and the org config docs generator

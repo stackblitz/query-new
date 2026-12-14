@@ -6,7 +6,7 @@ import type { SQL } from 'drizzle-orm';
 /**
  * PATCH /api/dashboards/[id]/widgets/[widgetId] records the org's default
  * connection on a widget it writes SQL to when the widget names none yet
- * (DAT-1630, W.8), and never moves one that names a connection. The DB is
+ * (W.8), and never moves one that names a connection. The DB is
  * mocked: each select resolves to the next queued rows (the dashboard, then
  * the widget), and the update's values are recorded.
  */
@@ -80,7 +80,7 @@ beforeEach(() => {
   defaultConnection.id = 'finance';
 });
 
-describe('PATCH /api/dashboards/[id]/widgets/[widgetId] (DAT-1630)', () => {
+describe('PATCH /api/dashboards/[id]/widgets/[widgetId]', () => {
   it("records the default connection's id when it writes SQL to a widget that names none, keeping one written since", async () => {
     expect(await patch({ query: 'SELECT 1' })).toMatchObject({ sql: 'coalesce("app"."dashboard_widgets"."connection_id", $1)', params: ['finance'] });
   });
@@ -129,8 +129,8 @@ describe('PATCH /api/dashboards/[id]/widgets/[widgetId] (DAT-1630)', () => {
   });
 });
 
-// DAT-1900: the body was written as sent, so an out-of-range sort_order failed the int4 column as a 500.
-describe('PATCH /api/dashboards/[id]/widgets/[widgetId] body (DAT-1900)', () => {
+// The body was written as sent, so an out-of-range sort_order failed the int4 column as a 500.
+describe('PATCH /api/dashboards/[id]/widgets/[widgetId] body', () => {
   /** PATCHes a raw body; returns the status and error, having checked nothing was written. */
   async function refused(body: string) {
     selectResults.push([dashboard]);

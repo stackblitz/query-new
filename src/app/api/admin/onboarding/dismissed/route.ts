@@ -6,7 +6,7 @@ import { ORG_CONFIG_SCHEMA_VERSION } from '@/lib/org-config/schema';
 import { getLatestOrgConfigVersion, saveOrgConfigIfLatest } from '@/lib/org-config/store';
 import { bringBackChanges, dismissedChanges } from '@/lib/onboarding/refresh';
 
-// Settings → Draft org config → Dismissed proposals (DAT-1336): GET lists the
+// Settings → Draft org config → Dismissed proposals: GET lists the
 // refresh proposals an admin left out when saving a refresh
 // (org.yaml's onboarding.dismissedChanges); POST brings some back, saving the
 // next version without them, so the next refresh proposes them again.

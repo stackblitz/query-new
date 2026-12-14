@@ -76,7 +76,7 @@ describe('switchActiveOrg', () => {
     expect(selects).toHaveLength(1);
   });
 
-  it("refuses the deployment's own org to an account its sign-in policy doesn't admit (DAT-1371)", async () => {
+  it("refuses the deployment's own org to an account its sign-in policy doesn't admit", async () => {
     isDeploymentMemberEmail.mockResolvedValue(false);
     expect(await switchActiveOrg(USER, SINGLE_ORG_ID)).toBe(false);
     expect(updates).toEqual([]);
@@ -132,7 +132,7 @@ describe('listMyOrgs', () => {
     expect(resolveOrgId).toHaveBeenCalledTimes(1);
   });
 
-  it("lists neither the deployment's org nor an active one for an account in no org (DAT-1371)", async () => {
+  it("lists neither the deployment's org nor an active one for an account in no org", async () => {
     isDeploymentMemberEmail.mockResolvedValue(false);
     vi.mocked(resolveOrgId).mockRejectedValueOnce(new NoOrgError());
     // Only the memberships query runs.
