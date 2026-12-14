@@ -326,9 +326,14 @@ const SUMMARY_RE = /<summary\b[^>]*>([\s\S]*?)<\/summary>/i;
 
 const ENTITIES: Record<string, string> = { '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>' };
 
-// Entities in one pass: decoding &amp; before &lt; would turn the text "&amp;lt;" into "<".
+// Drops tags, then any "<" left over: one pass leaves "<script>" of "<<b>script>". A literal "<" in the
+// text is "&lt;", decoded after. Entities in one pass: decoding &amp; before &lt; would turn "&amp;lt;" into "<".
 function stripTags(html: string): string {
-  return html.replace(/<[^>]+>/g, '').replace(/&(?:nbsp|amp|lt|gt);/g, (entity) => ENTITIES[entity]).trim();
+  return html
+    .replace(/<[^<>]*>/g, '')
+    .replace(/</g, '')
+    .replace(/&(?:nbsp|amp|lt|gt);/g, (entity) => ENTITIES[entity])
+    .trim();
 }
 
 const LEADING_EMOJI_RE = /^(\p{Extended_Pictographic}\uFE0F?)\s*/u;

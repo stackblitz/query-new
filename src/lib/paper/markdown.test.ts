@@ -18,6 +18,13 @@ describe('paper Markdown', () => {
     expect(md).toBe('<details>\n<summary>Method</summary>\n\nWe used **ARR**.\n\n</details>');
   });
 
+  // One pass of tag stripping leaves "<script>" of "<<b>script>"; a literal "<" arrives as "&lt;".
+  it('leaves no tag-like text in a toggle summary, and keeps an escaped "<"', () => {
+    const summaryOf = (html: string) => markdownToBlocks(`<details><summary>${html}</summary>\n\nBody.\n\n</details>`)[0].content![0].content?.[0].text;
+    expect(summaryOf('<<b>script>alert(1)<</b>/script>')).toBe('script>alert(1)/script>');
+    expect(summaryOf('Rows &lt; 10 &amp; <i>fast</i>')).toBe('Rows < 10 & fast');
+  });
+
   // Code takes no other mark: a paste of it with one failed check() and landed as raw Markdown, and the server stored it.
   it('gives inline code its code mark alone, inside bold or a link', () => {
     const marksOf = (md: string) => markdownToBlocks(md)[0].content!.find((t) => t.text === 'x')!.marks;
