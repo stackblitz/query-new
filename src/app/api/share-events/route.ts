@@ -14,7 +14,9 @@ const NOTE_LABEL = '*Note:*\n';
 
 function sanitizeNote(raw: string): string {
   return raw
-    .replace(/<!(?:channel|here|everyone)[^>]*>/gi, '')
+    // [^<>], not [^>]: on "<!here<!here…" with no ">" every match attempt ran
+    // to the end of the note, quadratic in its length. A mention holds no "<".
+    .replace(/<!(?:channel|here|everyone)[^<>]*>/gi, '')
     .trim()
     .slice(0, 2500);
 }

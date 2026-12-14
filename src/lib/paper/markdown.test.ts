@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { markdownToBlocks, paperToMarkdown } from './markdown';
+import type { PMNode } from './types';
 import { docFromUpdate, docToJSON, fragmentOf, jsonToUpdate, paperSchema, plainText } from './ydoc';
 
 const roundTrip = (markdown: string) => docToJSON(docFromUpdate(jsonToUpdate({ type: 'doc', content: markdownToBlocks(markdown) })));
@@ -27,6 +28,20 @@ describe('paper Markdown', () => {
 
   it('keeps the text of other HTML and drops the tags', () => {
     expect(markdownToBlocks('<div align="center"><b>Note</b></div>')).toEqual([{ type: 'paragraph', content: [{ type: 'text', text: 'Note' }] }]);
+  });
+
+  // "&amp;lt;" is the text "&lt;": decoding &amp; before &lt; made it "<".
+  it('decodes the entities in HTML text once', () => {
+    expect(markdownToBlocks('<div>&amp;lt;b&amp;gt; is &lt;b&gt;, a&amp;b&nbsp;c</div>')).toEqual([{ type: 'paragraph', content: [{ type: 'text', text: '&lt;b&gt; is <b>, a&b c' }] }]);
+  });
+
+  // Text escapes its own pipes; escaping them again wrote "a\\|b", which split the cell.
+  it('keeps a table cell whole when its text or code holds a pipe or a backslash', () => {
+    const cells: PMNode[][] = [[{ type: 'text', text: 'a|b' }], [{ type: 'text', text: 'a\\|b' }], [{ type: 'text', text: 'C:\\' }], [{ type: 'text', text: 'x|y', marks: [{ type: 'code' }] }], [{ type: 'text', text: 'plain' }]];
+    const row = (content: PMNode[][]) => ({ type: 'tableRow', content: content.map((c) => ({ type: 'tableCell', content: [{ type: 'paragraph', content: c }] })) });
+    const doc = { type: 'doc', content: [{ type: 'table', content: [row(cells.map((_, i) => [{ type: 'text', text: `h${i}` }])), row(cells)] }] };
+    const [table] = markdownToBlocks(paperToMarkdown(doc));
+    expect(table.content![1].content!.map((cell) => cell.content![0].content)).toEqual(cells);
   });
 
   it('right-aligns figure columns and keeps declared alignment', () => {
@@ -124,6 +139,15 @@ describe('paper Markdown images and data blocks', () => {
       const doc = { type: 'doc', content: [{ type: 'dataBlock', attrs: { kind, payload, sql: 'select 1' } }] };
       expect(paperToMarkdown(doc)).toContain('_[unreadable block]_');
     }
+  });
+
+  // Only the pipe was escaped, so a value's own "\\|" became "\\\\|": an escaped backslash, then a cell break.
+  it('escapes the backslashes in a data cell so its pipes stay in it', () => {
+    const values = ['a\\|b', 'C:\\temp\\', 'x|y', 'plain'];
+    const columns = values.map((_, i) => `c${i}`);
+    const payload = { columns, rows: [Object.fromEntries(columns.map((c, i) => [c, values[i]]))], rowCount: 1 };
+    const [table] = markdownToBlocks(paperToMarkdown({ type: 'doc', content: [{ type: 'dataBlock', attrs: { kind: 'table', payload } }] }));
+    expect(table.content![1].content!.map((cell) => cell.content![0].content![0].text)).toEqual(values);
   });
 
   it('still serializes a well-formed story block', () => {
