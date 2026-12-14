@@ -330,11 +330,13 @@ const ENTITIES: Record<string, string> = { '&nbsp;': ' ', '&amp;': '&', '&lt;': 
 // before a space, "=" or ">" is text ("p < 0.05", "<=", "<>"; escapeText writes "<" as is), so it stays.
 // Entities in one pass: decoding &amp; before &lt; would turn "&amp;lt;" into "<".
 function stripTags(html: string): string {
-  return html
-    .replace(/<[^<>]+>/g, '')
-    .replace(/<(?=[A-Za-z/!?])/g, '')
-    .replace(/&(?:nbsp|amp|lt|gt);/g, (entity) => ENTITIES[entity])
-    .trim();
+  let out = html;
+  let prev: string;
+  do {
+    prev = out;
+    out = out.replace(/<[^<>]+>/g, '').replace(/<(?=[A-Za-z/!?])/g, '');
+  } while (out !== prev);
+  return out.replace(/&(?:nbsp|amp|lt|gt);/g, (entity) => ENTITIES[entity]).trim();
 }
 
 const LEADING_EMOJI_RE = /^(\p{Extended_Pictographic}\uFE0F?)\s*/u;
