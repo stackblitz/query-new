@@ -17,7 +17,7 @@
 
 ## What it is
 
-query.new is an analytics agent. Connect your warehouse and ask a question
+Query is an analytics agent. Connect your warehouse and ask a question
 the way you would ask a colleague. The agent finds the right tables, writes
 and runs read-only SQL, and answers with numbers, charts and tables. Every
 answer shows the query behind it, so you can check it.
@@ -252,5 +252,5 @@ third-party datasets; their credits and licenses are in
 [src/lib/ghost-typer/README.md](src/lib/ghost-typer/README.md). Third-party
 software with notable license terms is listed in [NOTICE](NOTICE).
 
-query.new, Query and the Query logos are trademarks of StackBlitz, Inc. The MIT
+Query and the Query logos are trademarks of StackBlitz, Inc. The MIT
 License covers the code; it grants no rights to these marks.
