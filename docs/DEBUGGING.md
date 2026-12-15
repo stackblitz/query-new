@@ -1,6 +1,6 @@
 # Debugging a deployment
 
-Where to look when a query.new deployment misbehaves, what the usual causes
+Where to look when a Query deployment misbehaves, what the usual causes
 are, and how to reproduce them locally. Commands are given for Docker Compose
 ([SELF_HOST.md](SELF_HOST.md)) and Kubernetes; any setup that shows the app's
 stdout and lets you reach its port and database works the same way.
@@ -93,7 +93,7 @@ cached for 30 s, so wait 30 s before re-checking after a fix outside the app
 
 ## 3. Sentry
 
-query.new does **not** report its own errors to Sentry: `package.json` has no
+Query does **not** report its own errors to Sentry: `package.json` has no
 `@sentry/*` SDK, and the server log is the only record of a server error. The
 `SENTRY_PAT`, `SENTRY_ORG_SLUG` and `SENTRY_API_URL` settings belong to the
 agent's `search_sentry` tool (`src/lib/agent/tools/sentry.ts`), which

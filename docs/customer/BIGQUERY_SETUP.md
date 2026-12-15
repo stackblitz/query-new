@@ -1,10 +1,10 @@
 # BigQuery setup: public datasets
 
-This page connects query.new to BigQuery and points it at one of Google's
+This page connects Query to BigQuery and points it at one of Google's
 public datasets, such as `bigquery-public-data.samples`. The same steps work
 for your own datasets: list them instead.
 
-query.new signs in to BigQuery as one service account, for every user and
+Query signs in to BigQuery as one service account, for every user and
 every run. It runs each query as a job in your **billing project**, which pays
 for the bytes the query scans. The public data lives in another project,
 `bigquery-public-data`, which Google lets any signed-in account read.
@@ -28,7 +28,7 @@ can use the BigQuery sandbox, which has a free monthly allowance and no card.
 As a project owner, with gcloud:
 
 ```sh
-gcloud iam service-accounts create qn-reader --project=acme-analytics --display-name="query.new (read-only)"
+gcloud iam service-accounts create qn-reader --project=acme-analytics --display-name="Query (read-only)"
 
 # BigQuery Job User: run queries as jobs in the billing project.
 gcloud projects add-iam-policy-binding acme-analytics \
@@ -56,8 +56,8 @@ Editor and Owner roles, can all write.
 ### Query time limits
 
 Each query job carries its own time limit (`jobTimeoutMs`), so BigQuery stops
-it even if query.new's server goes away first. A job's own limit overrides the
-project's or organization's `default_query_job_timeout_ms`. So query.new reads
+it even if Query's server goes away first. A job's own limit overrides the
+project's or organization's `default_query_job_timeout_ms`. So Query reads
 that default first, once per connection, from
 ``region-<location>.INFORMATION_SCHEMA.EFFECTIVE_PROJECT_OPTIONS``, and never
 sends a longer limit than yours.
@@ -67,8 +67,8 @@ Reading it needs the `bigquery.config.get` permission on the billing project.
 `bigquery.config.get`. Without it, queries still run and still never get a
 longer limit than yours: a job with a deadline of 5 minutes or less (the
 lowest default BigQuery allows) carries it, and a longer one carries none, so
-your default applies to it. query.new still cancels that job at its deadline,
-but if query.new's server goes away first, only your default (or BigQuery's
+your default applies to it. Query still cancels that job at its deadline,
+but if Query's server goes away first, only your default (or BigQuery's
 own maximum, when you have none) stops it. The server logs this once per
 connection.
 
@@ -93,11 +93,11 @@ gcloud iam service-accounts keys create qn-reader-key.json \
   --iam-account=qn-reader@acme-analytics.iam.gserviceaccount.com
 ```
 
-In query.new, open **Settings → Admin → Secrets** and save the whole JSON
+In Query, open **Settings → Admin → Secrets** and save the whole JSON
 file as a secret, for example `BIGQUERY_KEY`. Then delete the local file.
 
 Some organizations block key creation (`iam.disableServiceAccountKeyCreation`).
-They need Workload Identity Federation, which query.new doesn't support yet.
+They need Workload Identity Federation, which Query doesn't support yet.
 
 ## 4. The connection
 

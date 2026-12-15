@@ -10,12 +10,12 @@ issue, discussion or pull request for it.
 Include what you can of:
 
 - the version or commit,
-- how query.new runs (Docker Compose self-host or local development),
+- how Query runs (Docker Compose self-host or local development),
 - steps to reproduce, and the impact you expect.
 
 ## What to expect
 
-A small team maintains query.new. We aim to acknowledge a report within five
+A small team maintains Query. We aim to acknowledge a report within five
 business days, keep you updated while we work on a fix, and agree on a
 disclosure date with you. We credit reporters in the published advisory
 unless you'd rather not be named.

@@ -1,10 +1,10 @@
-# Contributing to query.new
+# Contributing to Query
 
-Thanks for helping. query.new is maintained by a small team alongside other
+Thanks for helping. Query is maintained by a small team alongside other
 work, so a small, focused pull request that follows this guide gets reviewed
 fastest.
 
-query.new is [MIT licensed](LICENSE); by contributing, you agree your
+Query is [MIT licensed](LICENSE); by contributing, you agree your
 contribution is licensed the same way.
 
 ## Before you start

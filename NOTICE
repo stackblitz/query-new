@@ -1,8 +1,8 @@
-query.new
+Query
 Copyright (c) 2026 StackBlitz, Inc.
 Licensed under the MIT License (see LICENSE).
 
-query.new, Query and the Query logos are trademarks of StackBlitz, Inc. The
+Query and the Query logos are trademarks of StackBlitz, Inc. The
 MIT License covers this repository's code; it grants no rights to these marks.
 
 This repository depends on third-party software, installed from npm under its

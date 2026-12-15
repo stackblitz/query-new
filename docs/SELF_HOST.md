@@ -1,6 +1,6 @@
 # Self-hosting
 
-`selfhost/` runs query.new with Docker Compose: the app, Postgres 16, and
+`selfhost/` runs Query with Docker Compose: the app, Postgres 16, and
 optionally Caddy for HTTPS. The app image is the `runner` target of the root
 `Dockerfile`, built locally.
 

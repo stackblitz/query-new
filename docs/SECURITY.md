@@ -1,6 +1,6 @@
 # Security model
 
-How query.new protects the data it reaches: who is trusted with what, how
+How Query protects the data it reaches: who is trusted with what, how
 secrets are stored, who can sign in, and which hosts the server connects to.
 To report a vulnerability, see [SECURITY.md](../SECURITY.md).
 
@@ -173,7 +173,7 @@ to the admin asking.
 - **Connection hosts.** The database adapters beyond Snowflake
   (`src/lib/warehouse/adapters/`: Postgres, Redshift, MotherDuck, MySQL,
   ClickHouse, Databricks) connect to a host an org admin types in, so
-  "Test connection" could otherwise probe the network query.new runs in. The
+  "Test connection" could otherwise probe the network Query runs in. The
   policy (`src/lib/net/host-policy.ts`):
   - **Always refused, in every install and org:** loopback (127.0.0.0/8,
     `::1`), link-local (169.254.0.0/16, which includes the cloud metadata
@@ -216,7 +216,7 @@ to the admin asking.
     specific reason.
 - **Other hosts an admin picks.** The same policy, with the
   org's `hostPolicyForOrg`, covers every other org-config field that names a
-  host query.new sends requests to. A save is refused when the name alone is
+  host Query sends requests to. A save is refused when the name alone is
   (`parseOrgConfigForSave`, naming the field), and every request checks the
   resolved addresses:
   - `llm.baseUrl` (Anthropic, Bedrock and Bolt clients): checked when a
@@ -255,7 +255,7 @@ to the admin asking.
     through the guard (`guardedSocket`, `src/lib/net/host-policy.ts`)
     connects only to checked addresses. Tenants
     may not set `sslcert`, `sslkey` or `sslrootcert`, which pg reads as files
-    on query.new's own disk. pg gets only the URL's host, port, user,
+    on Query's own disk. pg gets only the URL's host, port, user,
     password, database, TLS (`ssl`, `sslmode`, `sslnegotiation`, read as pg
     reads them), `application_name` and `options`, never the URL itself; a
     URL setting anything else (a nested `connectionString` would be parsed
@@ -272,7 +272,7 @@ to the admin asking.
     node-postgres `sslmode=require` verifies too) and `ssl=0` or
     `sslmode=disable` (no TLS). A connector's env fallback is the
     operator's and isn't checked.
-  - Credentials for these hosts are never filled from query.new's server:
+  - Credentials for these hosts are never filled from Query's server:
     pg sends `PGPASSWORD`, or a match from `~/.pgpass`, when a
     connection has no password. `pgConfigFromUrl` and the Postgres, Redshift
     and MotherDuck adapters always give pg an explicit password (empty when

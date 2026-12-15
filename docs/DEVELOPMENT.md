@@ -1,6 +1,6 @@
 # Development
 
-Working on query.new itself: local setup, scripts, environment variables and
+Working on Query itself: local setup, scripts, environment variables and
 how the code is laid out. This was the README until the README became the
 open-source front page; checks to run before a PR are in the README's
 [Contributing](../README.md#contributing) section, agent-facing notes in

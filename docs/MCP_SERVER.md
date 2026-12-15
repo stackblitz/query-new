@@ -1,6 +1,6 @@
 # Remote MCP Server
 
-query.new exposes its analysis engine to Claude as a remote [MCP](https://modelcontextprotocol.io)
+Query exposes its analysis engine to Claude as a remote [MCP](https://modelcontextprotocol.io)
 server, so you can run analyses from a Claude conversation instead of copy-pasting
 between Claude and the website.
 
@@ -13,7 +13,7 @@ between Claude and the website.
 ### 1. Claude web / desktop / mobile: sign in
 
 Settings → Connectors → **Add custom connector** → URL `https://<your-domain>/mcp`,
-with **no** header. Select **Connect**: Claude opens query.new, you sign in (if
+with **no** header. Select **Connect**: Claude opens Query, you sign in (if
 you aren't already) and approve, and the connector then acts as you.
 
 Each person connects with their own account. Don't share a connector that was
@@ -22,7 +22,7 @@ runs as the token's owner, with their connections, memory and history, and is
 audited as them.
 
 How it works: `/mcp`'s 401 names its protected resource metadata (RFC 9728),
-which names query.new as the authorization server (RFC 8414). The client
+which names Query as the authorization server (RFC 8414). The client
 registers itself (RFC 7591), sends you to `/oauth/authorize` with PKCE (S256),
 and exchanges the code at `/api/oauth/token`. See [OAuth](#oauth).
 
@@ -179,7 +179,7 @@ These tools let a client publish an analysis as a [paper](PAPERS.md): a document
 
 ## OAuth
 
-query.new is its own authorization server: the code is in
+Query is its own authorization server: the code is in
 `src/lib/mcp-server/oauth/`.
 
 | Endpoint | Purpose |

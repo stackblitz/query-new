@@ -32,7 +32,7 @@ The semantic view `MARTS.CUBE_REVENUE_DAILY` has a required filter: every row ex
 
 You can also load the generator's CSVs another way (dbt seeds, for instance) as long as it builds the same database, schemas, tables, views and semantic view, and the same role and user.
 
-query.new's service user can't do this: a read-only role has no `CREATE DATABASE`, `CREATE ROLE` or `MANAGE GRANTS`. Run it as a user with **SYSADMIN** and **SECURITYADMIN** (or ACCOUNTADMIN). You need Node 20+ and the [Snowflake CLI](https://docs.snowflake.com/developer-guide/snowflake-cli/index) (`snow`) or SnowSQL: Snowsight worksheets can't `PUT` local files.
+Query's service user can't do this: a read-only role has no `CREATE DATABASE`, `CREATE ROLE` or `MANAGE GRANTS`. Run it as a user with **SYSADMIN** and **SECURITYADMIN** (or ACCOUNTADMIN). You need Node 20+ and the [Snowflake CLI](https://docs.snowflake.com/developer-guide/snowflake-cli/index) (`snow`) or SnowSQL: Snowsight worksheets can't `PUT` local files.
 
 1. Generate the data and check it matches what the repo pins:
 
@@ -50,13 +50,13 @@ query.new's service user can't do this: a read-only role has no `CREATE DATABASE
 
    It is safe to rerun. The database, the schemas and the role are created only if they are missing. The tables, views, stage and semantic view are replaced, and the data is reloaded.
 
-3. Create the Acme warehouse and query.new's Acme user, give it the role, and make a token limited to it. `ACME_QUERY_WH`, `ACME_QUERY_SVC` and `ACME_QUERY_PAT` are placeholders: pick your own names (and put the user and warehouse in `org.yaml` and `demo/org.yaml`) and use your own network policy:
+3. Create the Acme warehouse and Query's Acme user, give it the role, and make a token limited to it. `ACME_QUERY_WH`, `ACME_QUERY_SVC` and `ACME_QUERY_PAT` are placeholders: pick your own names (and put the user and warehouse in `org.yaml` and `demo/org.yaml`) and use your own network policy:
 
    ```sql
    USE ROLE SYSADMIN;
    CREATE WAREHOUSE IF NOT EXISTS ACME_QUERY_WH
      WAREHOUSE_SIZE = XSMALL AUTO_SUSPEND = 60 AUTO_RESUME = TRUE INITIALLY_SUSPENDED = TRUE
-     COMMENT = 'query.new Acme Freight demo only (ACME_QUERY_RO)';
+     COMMENT = 'Query Acme Freight demo only (ACME_QUERY_RO)';
    USE ROLE SECURITYADMIN;
    GRANT USAGE ON WAREHOUSE ACME_QUERY_WH TO ROLE ACME_QUERY_RO;
    CREATE USER IF NOT EXISTS ACME_QUERY_SVC
@@ -64,15 +64,15 @@ query.new's service user can't do this: a read-only role has no `CREATE DATABASE
      DEFAULT_ROLE = ACME_QUERY_RO
      DEFAULT_WAREHOUSE = ACME_QUERY_WH
      DEFAULT_SECONDARY_ROLES = ()
-     COMMENT = 'query.new Acme Freight demo org and evals (packs/acme). Holds ACME_QUERY_RO only.';
+     COMMENT = 'Query Acme Freight demo org and evals (packs/acme). Holds ACME_QUERY_RO only.';
    GRANT ROLE ACME_QUERY_RO TO USER ACME_QUERY_SVC;
-   -- A token needs a network policy on the user first, e.g. the one your other query.new service users have.
+   -- A token needs a network policy on the user first, e.g. the one your other Query service users have.
    ALTER USER ACME_QUERY_SVC SET NETWORK_POLICY = <that policy>;
    -- The token_secret in the result is shown once.
    ALTER USER ACME_QUERY_SVC ADD PROGRAMMATIC ACCESS TOKEN ACME_QUERY_PAT
      ROLE_RESTRICTION = 'ACME_QUERY_RO'
      DAYS_TO_EXPIRY = 365
-     COMMENT = 'query.new Acme Freight demo org and evals (packs/acme)';
+     COMMENT = 'Query Acme Freight demo org and evals (packs/acme)';
    ```
 
    **A user of its own: never reuse another org's service user.** If that user's default secondary roles are `ALL`, any role granted to it is active in every one of that org's sessions. Granted `ACME_QUERY_RO`, that org's agent would read this fictional data too, including a `CUBE_REVENUE_DAILY` that may be named like its real one. `ACME_QUERY_SVC` holds `ACME_QUERY_RO` and nothing else, with no secondary roles, so the two orgs never share a session. The role restriction keeps the token to `ACME_FREIGHT` even if the user ever gains another role.
@@ -87,7 +87,7 @@ query.new's service user can't do this: a read-only role has no `CREATE DATABASE
    snow sql -c <admin-connection> -f verify.sql     # every row: OK = TRUE
    ```
 
-   `verify.sql` runs `USE SECONDARY ROLES NONE` and then `USE ROLE ACME_QUERY_RO` (SYSADMIN inherits it). Without the first, an admin whose default secondary roles are `ALL` would keep SYSADMIN's privileges, and the checks would pass even with a grant missing. In query.new with `ORG_CONFIG_PACK=acme`, **Settings → Admin → Databases → Edit → Test connection** should report the role as read-only.
+   `verify.sql` runs `USE SECONDARY ROLES NONE` and then `USE ROLE ACME_QUERY_RO` (SYSADMIN inherits it). Without the first, an admin whose default secondary roles are `ALL` would keep SYSADMIN's privileges, and the checks would pass even with a grant missing. In Query with `ORG_CONFIG_PACK=acme`, **Settings → Admin → Databases → Edit → Test connection** should report the role as read-only.
 
 To remove it all:
 

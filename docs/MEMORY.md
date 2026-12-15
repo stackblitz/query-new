@@ -1,6 +1,6 @@
 # Memory
 
-query.new has two independent memory systems. They don't share storage or code paths — don't conflate them when debugging.
+Query has two independent memory systems. They don't share storage or code paths — don't conflate them when debugging.
 
 ## 1. Session memory — automatic, per-session, short-term
 

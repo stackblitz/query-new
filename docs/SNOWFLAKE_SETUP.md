@@ -1,6 +1,6 @@
 # Snowflake setup
 
-query.new connects to Snowflake as one service user, for every user and every
+Query connects to Snowflake as one service user, for every user and every
 run. Give that user a role that can only read the data the agent should answer
 from. The app refuses SQL that isn't a single read-only statement
 (`validateReadOnlyQuery`, `src/lib/warehouse/adapters/snowflake/queries.ts`), but that check is
@@ -92,7 +92,7 @@ CREATE USER IF NOT EXISTS QUERY_NEW_USER
 GRANT ROLE QUERY_NEW_READER TO USER QUERY_NEW_USER;
 ```
 
-query.new takes the private key as PEM (PKCS#8 or PKCS#1, line breaks kept),
+Query takes the private key as PEM (PKCS#8 or PKCS#1, line breaks kept),
 and its passphrase as a second secret when the key is encrypted. Rotate with
 `RSA_PUBLIC_KEY_2`: set the new key there, switch the app's secret, then
 unset the old one.
@@ -120,7 +120,7 @@ needs `TYPE = LEGACY_SERVICE`, which Snowflake is phasing out.
 
 ## 4. Network policy
 
-Allow only the addresses query.new connects from (your server's egress IPs):
+Allow only the addresses Query connects from (your server's egress IPs):
 
 ```sql
 USE ROLE SECURITYADMIN;
@@ -133,7 +133,7 @@ Required for a token, recommended for every method: a leaked key or token is
 then useless from anywhere else. Sign-in from another address fails with
 Snowflake error 390422, which the connection test reports in plain words.
 
-## 5. Connect query.new
+## 5. Connect Query
 
 As an admin, open **Settings → Admin → Databases**, **Add database**, and pick
 Snowflake: fill in the account (`orgname-accountname`), user, role, warehouse,
