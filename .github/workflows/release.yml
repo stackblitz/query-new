@@ -24,9 +24,10 @@ concurrency:
 
 jobs:
   github-release:
-    # Not on forks: a fork's main would otherwise tag and release there. The
-    # internal stackblitz/query keeps releasing until it is archived.
-    if: (github.repository == 'stackblitz/query' || github.repository == 'stackblitz/query-new') && github.ref == 'refs/heads/main'
+    # Only the public repository releases: a fork's main would otherwise tag
+    # and release there, and a private deployment copy would publish its own
+    # packs in the image.
+    if: github.repository == 'stackblitz/query-new' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write # the tag and the release
