@@ -48,6 +48,8 @@ vi.mock('@/lib/sessions/access', () => ({ getSessionAccess }));
 
 const withdrawPendingSteer = vi.fn();
 vi.mock('@/lib/agent/run-steering', () => ({ withdrawPendingSteer }));
+const inviteChatMentions = vi.fn(async () => {});
+vi.mock('@/lib/sessions/chat-mentions', () => ({ inviteChatMentions }));
 
 const { POST } = await import('./route');
 
@@ -70,6 +72,7 @@ beforeEach(() => {
   inserted.length = 0;
   getSessionAccess.mockReset().mockResolvedValue({ role: 'owner', viewAccess: 'private' });
   withdrawPendingSteer.mockReset();
+  inviteChatMentions.mockClear();
 });
 
 describe('POST /api/runs/[runId]/steer', () => {
@@ -189,6 +192,17 @@ describe('POST /api/runs/[runId]/steer', () => {
     selects.push([RUN], [{ metadata: null }], [{ id: RUN.id }]);
     await steer({ message: 'only EMEA' });
     expect(inserted[0].metadata).not.toHaveProperty('connection_ids');
+  });
+
+  // As POST /api/chat: only the composer's sends (mentionInvites) may invite.
+  it("invites from the owner's @mentions only when sent from the composer", async () => {
+    selects.push([RUN], [{ metadata: null }], [{ id: RUN.id }]);
+    await steer({ message: 'loop in @member@acme.com' });
+    expect(inviteChatMentions).not.toHaveBeenCalled();
+
+    selects.push([RUN], [{ metadata: null }], [{ id: RUN.id }]);
+    await steer({ message: 'loop in @member@acme.com', mentionInvites: true });
+    expect(inviteChatMentions).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ sessionId: 's1', messageId: 'msg-1', content: 'loop in @member@acme.com' }));
   });
 
   it('takes the steer back when the run ended between the check and the insert', async () => {

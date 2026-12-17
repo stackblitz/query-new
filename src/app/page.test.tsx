@@ -141,6 +141,14 @@ describe('Home', () => {
     expect(chatPanelProps.current?.onMembersChange).toBe(setMembers);
   });
 
+  // Home stays mounted after its first message: the @ list must not wait for a reload.
+  it('offers @mention invites once its conversation has a session', () => {
+    render(<Home />);
+    expect(chatPanelProps.current?.mentionInvites).toBe(true);
+    act(() => chat.hook!.setSessionId(null));
+    expect(chatPanelProps.current?.mentionInvites).toBe(false);
+  });
+
   // A refused first message (an org with no LLM set up; an org limit)
   // drops back to the landing page, which must say why.
   it('shows why a first message was refused on the landing page', () => {

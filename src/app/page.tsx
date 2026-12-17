@@ -299,7 +299,7 @@ export default function Home() {
     message: string,
     images?: ImageAttachment[],
     files?: FileAttachment[],
-    sendOptions?: { notifyOnComplete?: boolean },
+    sendOptions?: { notifyOnComplete?: boolean; mentionInvites?: boolean },
   ) => {
     resetDismissed();
     sendMessage(message, images, files, sendOptions);
@@ -464,6 +464,8 @@ export default function Home() {
             members={members}
             onMembersChange={setMembers}
             isOwner={true}
+            // Home stays mounted once its conversation starts (the URL is only replaced), so as on /chat/[id].
+            mentionInvites={!!sessionId}
             canEdit={canEdit}
             canDownload={canDownload}
             onDeleteMessage={deleteMessage}

@@ -1097,7 +1097,8 @@ export function useChat(options: UseChatOptions = {}) {
       images?: ImageAttachment[],
       files?: FileAttachment[],
       // connectionIds: this message's Sources instead of the session's (a handoff's first message).
-      sendOptions?: { notifyOnComplete?: boolean; connectionIds?: string[] },
+      // mentionInvites: sent from the composer, whose @mentions may invite (POST /api/chat).
+      sendOptions?: { notifyOnComplete?: boolean; connectionIds?: string[]; mentionInvites?: boolean },
     ) => {
       const picked = sendOptions?.connectionIds ?? connectionIds;
       return startRun(
@@ -1116,6 +1117,7 @@ export function useChat(options: UseChatOptions = {}) {
               ...(options.dashboardId ? { dashboardId: options.dashboardId } : {}),
               ...(options.paperId ? { paperId: options.paperId } : {}),
               ...(sendOptions?.notifyOnComplete ? { notifyOnComplete: true } : {}),
+              ...(sendOptions?.mentionInvites ? { mentionInvites: true } : {}),
               // The "Visual story" setting, read at send time; sent only when off (on is the default).
               ...(readStoryBlocksSetting() ? {} : { storyBlocks: false }),
               // As the Sources picker shows them; the list is the page's one cached request.
@@ -1148,7 +1150,7 @@ export function useChat(options: UseChatOptions = {}) {
   // behind. 'fallback' means there was nothing to steer —
   // the caller should send it as a normal message; 'failed' has set `error`.
   const steerMessage = useCallback(
-    async (content: string): Promise<SteerResult> => {
+    async (content: string, steerOptions?: { mentionInvites?: boolean }): Promise<SteerResult> => {
       // Shown in the running reply straight away, even while we wait for its id.
       const noteId = crypto.randomUUID();
       setMessages((prev) => addPendingNote(prev, { id: noteId, content, senderEmail: user?.email || undefined }));
@@ -1164,7 +1166,7 @@ export function useChat(options: UseChatOptions = {}) {
         const res = await fetch(`/api/runs/${runId}/steer`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: content }),
+          body: JSON.stringify({ message: content, ...(steerOptions?.mentionInvites ? { mentionInvites: true } : {}) }),
         });
         const data = (await res.json().catch(() => ({}))) as {
           status?: 'sent' | 'queued';

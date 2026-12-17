@@ -12,6 +12,8 @@ import { pickedConnectionIdsFromMetadata } from '@/lib/warehouse/run-connections
 import { resolveRequestedModel } from '@/lib/agent/model-access';
 import { tryGetLlmProviderConfig } from '@/lib/agent/provider-config';
 import type { MessageMetadata } from '@/types';
+import { inviteChatMentions } from '@/lib/sessions/chat-mentions';
+import { getTrustedRequestAppUrlFrom } from '@/lib/request-url';
 
 const MAX_STEER_CHARS = 50_000;
 const STEERABLE = ['pending', 'running'];
@@ -50,7 +52,7 @@ export async function POST(
   const orgId = await resolveOrgId(user);
 
   const { runId } = await params;
-  const body = (await request.json().catch(() => ({}))) as { message?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { message?: unknown; mentionInvites?: unknown };
   const content = typeof body.message === 'string' ? body.message.trim() : '';
   if (!content) {
     return NextResponse.json({ error: 'Message is required' }, { status: 400 });
@@ -126,6 +128,13 @@ export async function POST(
     })
     .returning({ id: messages.id });
 
+  // The owner's @mentions, as POST /api/chat does (from the composer only); only once
+  // the message is kept here, since a fallback is sent again through /api/chat.
+  const inviteMentions = () => {
+    if (access.role !== 'owner' || body.mentionInvites !== true) return;
+    void inviteChatMentions({ sessionId: run.sessionId, messageId: saved.id, content, author: user, orgId, appUrl: getTrustedRequestAppUrlFrom(request) });
+  };
+
   // The run may have ended between the check above and the insert, after its
   // end-of-run settling already looked for steers. Take a still-pending one back
   // so the client sends it normally; if settling got it first, it's queued.
@@ -142,8 +151,10 @@ export async function POST(
     if (steer?.status === 'discarded' && steer.reason) {
       return NextResponse.json({ error: steer.reason }, { status: 429 });
     }
+    inviteMentions();
     return NextResponse.json({ status: 'queued' });
   }
 
+  inviteMentions();
   return NextResponse.json({ status: 'sent', messageId: saved.id, senderEmail: user.email });
 }

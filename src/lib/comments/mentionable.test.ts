@@ -27,7 +27,7 @@ let viewers = new Set<string>();
 const getSessionAccess = vi.fn(async (_s: string, userId: string) => ({ canView: viewers.has(userId) }) as SessionAccess);
 vi.mock('@/lib/sessions/access', () => ({ getSessionAccess }));
 
-const { mentionSuggestions, MAX_MENTION_SUGGESTIONS } = await import('./mentionable');
+const { chatMentionSuggestions, mentionSuggestions, MAX_MENTION_SUGGESTIONS } = await import('./mentionable');
 const ORG = '00000000-0000-0000-0000-000000000001';
 const suggest = (query: string) => mentionSuggestions({ sessionId: 's1', orgId: ORG, userId: 'me', query });
 const whereSql = () => new PgDialect().sqlToQuery(wheres.at(-1)!);
@@ -83,5 +83,28 @@ describe('mentionSuggestions', () => {
     viewers = new Set(members.map((m) => m.id));
     expect(await suggest('')).toHaveLength(MAX_MENTION_SUGGESTIONS);
     expect(getSessionAccess).toHaveBeenCalledTimes(MAX_MENTION_SUGGESTIONS);
+  });
+});
+
+describe('chatMentionSuggestions', () => {
+  const suggestInChat = (query: string) => chatMentionSuggestions({ sessionId: 's1', orgId: ORG, userId: 'me', query });
+
+  it('offers members who cannot view the chat too, saying who can', async () => {
+    members = [{ id: 'th', email: 'theo@acme.com' }, { id: 'tl', email: 'tlindqvist@acme.com' }];
+    slackNames = new Map([['tlindqvist@acme.com', 'Thea Lindqvist']]);
+    viewers = new Set(['th']);
+    expect(await suggestInChat('th')).toEqual([
+      { email: 'theo@acme.com', name: null, hasAccess: true },
+      { email: 'tlindqvist@acme.com', name: 'Thea Lindqvist', hasAccess: false },
+    ]);
+  });
+
+  it(`reads only the org's members, never the caller, and checks at most ${MAX_MENTION_SUGGESTIONS}`, async () => {
+    members = Array.from({ length: 20 }, (_, i) => ({ id: `u${i}`, email: `u${i}@acme.com` }));
+    expect(await suggestInChat('u')).toHaveLength(MAX_MENTION_SUGGESTIONS);
+    expect(getSessionAccess).toHaveBeenCalledTimes(MAX_MENTION_SUGGESTIONS);
+    const { sql: text, params } = whereSql();
+    expect(text).toContain('is_member');
+    expect(params).toContain('me');
   });
 });

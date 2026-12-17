@@ -79,6 +79,12 @@ describe('toPublicShareDTO', () => {
     ]);
   });
 
+  it("shows a user message's picked @mention by name, without the teammate's email", () => {
+    const mentioned = { ...userMessage, content: 'cc @[Jane Doe](jane@acme.com) on this' };
+    const [shared] = toPublicShareDTO(session, [mentioned], []).messages;
+    expect(shared.content).toBe('cc @Jane Doe on this');
+  });
+
   it("keeps what the page draws of an artifact, not its SQL or connection", () => {
     expect(dto.artifacts).toEqual([
       { id: 'a1', message_id: 'm2', type: 'chart', title: 'Signups', data: artifact.data, created_at: CREATED },

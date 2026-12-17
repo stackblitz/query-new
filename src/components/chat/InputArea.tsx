@@ -23,6 +23,8 @@ import {
   COMPOSER_ACTION,
 } from '@/components/chat/Composer';
 import type { SteerResult } from '@/hooks/useChat';
+import { MentionField, type MentionTarget } from '@/components/document/MentionField';
+import { mentionsAsText } from '@/lib/comments/mentions';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -107,6 +109,11 @@ interface InputAreaProps {
   variant?: InputAreaVariant;
   /** The session's Sources (useChat's connectionIds); the picker shows only with two or more connections. */
   sources?: SourcesValue;
+  /**
+   * Offers an @ list of people to mention (MentionField). A message that
+   * mentions someone invites them to the conversation as a viewer (POST /api/chat).
+   */
+  mentionTarget?: MentionTarget;
 }
 
 export function InputArea({
@@ -121,6 +128,7 @@ export function InputArea({
   onInputChange,
   variant = 'default',
   sources,
+  mentionTarget,
 }: InputAreaProps) {
   const [input, setInput] = useState('');
   useEffect(() => {
@@ -155,7 +163,7 @@ export function InputArea({
   useEffect(() => {
     isLoadingRef.current = isLoading;
   }, [isLoading]);
-  const { suggestion, acceptNextWord, acceptAll, clearSuggestion } = useAutocomplete(input, autocompleteEnabled);
+  const { suggestion, acceptNextWord, acceptAll, clearSuggestion } = useAutocomplete(mentionTarget ? mentionsAsText(input) : input, autocompleteEnabled);
   const { isRecording, interimTranscript, toggleRecording, browserSupportsSpeechRecognition } =
     useSpeechInput({
       onAppend: (text) => setInput((prev) => prev + text),
@@ -581,31 +589,45 @@ export function InputArea({
     </Button>
   ) : null;
 
+  const fieldValue = isRecording && interimTranscript
+    ? input + (input.endsWith(' ') || input === '' ? '' : ' ') + interimTranscript
+    : input;
+  const fieldProps = {
+    ref: textareaRef,
+    className: FIELD_MIN_H[variant],
+    onKeyDown: handleKeyDown,
+    onPaste: handlePaste,
+    placeholder: isRecording ? 'Listening...' : placeholder,
+    readOnly: isRecording,
+    disabled: disabled || !!queuedMessage,
+    style: { caretColor: 'auto', background: 'transparent', position: 'relative', zIndex: 1 } as const,
+    rows: 1,
+  };
   const textField = (
   <div className="relative">
-    <ComposerField
-      ref={textareaRef}
-      className={FIELD_MIN_H[variant]}
-      value={
-        isRecording && interimTranscript
-          ? input + (input.endsWith(' ') || input === '' ? '' : ' ') + interimTranscript
-          : input
-      }
-      onChange={(e) => { if (!isRecording) setInput(e.target.value); }}
-      onKeyDown={handleKeyDown}
-      onPaste={handlePaste}
-      placeholder={isRecording ? 'Listening...' : placeholder}
-      readOnly={isRecording}
-      disabled={disabled || !!queuedMessage}
-      style={{ caretColor: 'auto', background: 'transparent', position: 'relative', zIndex: 1 }}
-      rows={1}
-    />
+    {mentionTarget ? (
+      // The box shows "@Jane Doe"; `input` holds the stored "@[Jane Doe](jane@acme.com)" that is sent.
+      <MentionField
+        {...fieldProps}
+        as={ComposerField}
+        target={mentionTarget}
+        value={fieldValue}
+        onValueChange={(v) => { if (!isRecording) setInput(v); }}
+        notifyHint={(names) => `Notifies ${names}, and invites anyone who can't see this chat yet as a viewer`}
+      />
+    ) : (
+      <ComposerField
+        {...fieldProps}
+        value={fieldValue}
+        onChange={(e) => { if (!isRecording) setInput(e.target.value); }}
+      />
+    )}
     <div
       ref={overlayRef}
       aria-hidden
       className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words box-border"
       style={{ zIndex: 0, visibility: suggestion ? 'visible' : 'hidden' }}
-    ><span className="invisible">{input}</span>{suggestion && <span className="text-placeholder">{suggestion}</span>}</div>
+    ><span className="invisible">{mentionTarget ? mentionsAsText(input) : input}</span>{suggestion && <span className="text-placeholder">{suggestion}</span>}</div>
   </div>
   );
 
@@ -778,7 +800,7 @@ export function InputArea({
               <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
             </svg>
             <span className="text-xs text-muted-foreground shrink-0">Queued</span>
-            <span className="text-sm text-foreground truncate flex-1">{queuedMessage.text}</span>
+            <span className="text-sm text-foreground truncate flex-1">{mentionsAsText(queuedMessage.text)}</span>
             <button
               onClick={handleEditQueued}
               // Padding is the touch target here; steps down at `md` like button.tsx.

@@ -20,6 +20,7 @@ import { ChatModeIndicator } from './ChatModeIndicator';
 import { SqlDownloadDialog } from './SqlDownloadDialog';
 import type { SteerResult } from '@/hooks/useChat';
 import type { SourcesValue } from './SourcesPicker';
+import { mentionsAsText } from '@/lib/comments/mentions';
 
 interface ChatPanelProps {
   messages: ChatMessage[];
@@ -30,11 +31,11 @@ interface ChatPanelProps {
     message: string,
     images?: ImageAttachment[],
     files?: FileAttachment[],
-    sendOptions?: { notifyOnComplete?: boolean },
+    sendOptions?: { notifyOnComplete?: boolean; mentionInvites?: boolean },
   ) => void;
   onStop: () => void;
   /** Send into the running analysis instead of queueing (useChat's steerMessage). */
-  onSteer?: (message: string) => Promise<SteerResult>;
+  onSteer?: (message: string, steerOptions?: { mentionInvites?: boolean }) => Promise<SteerResult>;
   /** Our own run is going and takes steers (useChat's canSteer). */
   canSteer?: boolean;
   className?: string;
@@ -74,6 +75,8 @@ interface ChatPanelProps {
   onFeedbackRemove?: (messageId: string) => void;
   /** The page's own actions (export, share…), at the end of the chat's bar. */
   headerActions?: React.ReactNode;
+  /** The owner may @mention people in the composer, inviting them as viewers (a conversation's own page). */
+  mentionInvites?: boolean;
 }
 
 export function ChatPanel({
@@ -110,9 +113,10 @@ export function ChatPanel({
   onFeedbackSubmit,
   onFeedbackRemove,
   headerActions,
+  mentionInvites = false,
 }: ChatPanelProps) {
   // Grounds the viewer in what the conversation is about.
-  const headline = title?.trim() || messages.find((m) => m.role === 'user')?.content.trim().split('\n', 1)[0] || '';
+  const headline = title?.trim() || mentionsAsText(messages.find((m) => m.role === 'user')?.content ?? '').trim().split('\n', 1)[0] || '';
   const latestConnectionId = messages.findLast((m) => m.role === 'assistant' && m.connectionId)?.connectionId ?? undefined;
   const [showInviteModal, setShowInviteModal] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -128,13 +132,14 @@ export function ChatPanel({
     message: string,
     images?: ImageAttachment[],
     files?: FileAttachment[],
-    sendOptions?: { notifyOnComplete?: boolean },
+    sendOptions?: { notifyOnComplete?: boolean; mentionInvites?: boolean },
   ) => {
     scrollToBottom();
     onSend(message, images, files, sendOptions);
   }, [scrollToBottom, onSend]);
 
   const hasMultipleParticipants = members.length > 1;
+  const mentionTarget = mentionInvites && isOwner && sessionId ? { sessionId } : undefined;
 
   return (
     <div className={cn('flex flex-col h-full overflow-hidden', className)}>
@@ -223,14 +228,17 @@ export function ChatPanel({
       <div className="flex-shrink-0">
         <InputArea
           variant="chat"
-          onSend={handleSend}
+          // Only what the owner sends from this composer may invite: a question card's
+          // answer (handleSend above) quotes the agent's text, which mustn't grant access.
+          onSend={mentionTarget ? (message, images, files, sendOptions) => handleSend(message, images, files, { ...sendOptions, mentionInvites: true }) : handleSend}
           onStop={onStop}
-          onSteer={onSteer}
+          onSteer={onSteer && mentionTarget ? (message) => onSteer(message, { mentionInvites: true }) : onSteer}
           canSteer={!!onSteer && canSteer}
           isLoading={isLoading || isQueued}
           disabled={isInputDisabled}
           draft={inputDraft}
           sources={sources}
+          mentionTarget={mentionTarget}
           placeholder={
             disabled
               ? (inputPlaceholder ?? 'Fork this conversation to continue...')

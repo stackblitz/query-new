@@ -181,7 +181,7 @@ export default function ChatSessionPage() {
     message: string,
     images?: ImageAttachment[],
     files?: FileAttachment[],
-    sendOptions?: { notifyOnComplete?: boolean },
+    sendOptions?: { notifyOnComplete?: boolean; mentionInvites?: boolean },
   ) => {
     resetDismissed();
     sendMessage(message, images, files, sendOptions);
@@ -503,6 +503,9 @@ export default function ChatSessionPage() {
             onFeedbackSubmit={submitFeedback}
             onFeedbackRemove={removeFeedback}
             headerActions={headerActions}
+            // Once loaded: isOwner starts true, and the composer shouldn't swap fields under a non-owner.
+            // Not a dashboard's backing session: its people are shared from the dashboard (inviteChatMentions skips it).
+            mentionInvites={sessionLoaded && !backingDashboard}
           />
           </LinkedCommentContext.Provider>
         </div>
