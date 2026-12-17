@@ -2,6 +2,8 @@
 
 The Snowflake database `ACME_FREIGHT` that [packs/acme](../README.md) answers from: fictional data, generated with a fixed seed by [scripts/acme/generate.mjs](../../../scripts/acme/generate.mjs). Facts run from 2025-01-01 to 2026-09-30, so eval answers don't move with the calendar.
 
+No Snowflake? The `MARTS` tables load into PostgreSQL with `node scripts/sample-data/postgres.mjs --load <postgres-url>`: [Try it on sample data](../../../README.md#try-it-on-sample-data).
+
 | File | |
 |---|---|
 | `setup.sql` | Creates the database, the RAW, STAGING and MARTS schemas, the tables (with table and column comments), the staging views, the `CUBE_REVENUE_DAILY` semantic view and the read-only role `ACME_QUERY_RO`, and loads `data/`. Generated. |
