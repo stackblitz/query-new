@@ -6,8 +6,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 /** The list pages' headings, shared by each page and its loading state so the two never differ. */
 export const LIST_PAGES = {
   papers: { title: 'Papers', description: 'Docs you write together, with Query and your real data' },
-  dashboards: { title: 'Dashboards', description: 'Data dashboards built through conversation' },
-  apps: { title: 'Apps', description: 'Live data stories built through conversation' },
+  dashboards: { title: 'Dashboards', description: 'Create a custom dashboard to monitor company metrics' },
+  apps: { title: 'Apps', description: 'Create custom apps to share data and insights with others' },
 } as const;
 
 export type ListPage = keyof typeof LIST_PAGES;

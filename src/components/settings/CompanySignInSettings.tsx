@@ -59,7 +59,7 @@ const PROVIDER_TYPES: { type: string; label: string; fields: Field[] }[] = [
   },
   {
     type: 'oidc',
-    label: 'OpenID Connect (Okta, Auth0, ...)',
+    label: 'OpenID Connect (such as Okta or Auth0)',
     fields: [
       { key: 'name', label: 'Button label', placeholder: 'SSO', optional: true },
       { key: 'issuer', label: 'Issuer URL', placeholder: 'https://acme.okta.com' },

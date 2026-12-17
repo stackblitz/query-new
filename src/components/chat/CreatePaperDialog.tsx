@@ -90,7 +90,7 @@ export function CreatePaperDialog({ sessionId, onClose }: { sessionId: string; o
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Turn this conversation into a paper</DialogTitle>
-          <DialogDescription>Query drafts a short paper from it: a TL;DR, the main findings beside their charts, and the details tucked away. Its draft lands as suggestions you keep or change.</DialogDescription>
+          <DialogDescription>Query drafts a short paper from it: A summary, the main findings next to their charts, and the details in collapsible sections. The draft shows up as suggestions you can accept or change.</DialogDescription>
         </DialogHeader>
 
         {turns === null ? (

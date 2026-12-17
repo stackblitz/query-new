@@ -246,15 +246,15 @@ export function InputArea({
   const addImages = useCallback((imageFiles: File[]) => {
     for (const file of imageFiles) {
       if (images.length >= MAX_IMAGES) {
-        toast.error(`Maximum ${MAX_IMAGES} images per message.`);
+        toast.error(`You can attach up to ${MAX_IMAGES} images per message`);
         break;
       }
       if (file.size > MAX_IMAGE_SIZE) {
-        toast.error(`${file.name} exceeds 5MB limit.`);
+        toast.error(`${file.name} must be 5 MB or smaller`);
         continue;
       }
       if (!ACCEPTED_IMAGE_TYPES.includes(file.type as AcceptedMediaType)) {
-        toast.error(`${file.name}: unsupported type. Use JPEG, PNG, GIF, or WebP.`);
+        toast.error(`Can't attach ${file.name}. Use a JPEG, PNG, GIF, or WebP image.`);
         continue;
       }
 
@@ -280,21 +280,21 @@ export function InputArea({
   const addFiles = useCallback((docFiles: File[]) => {
     for (const file of docFiles) {
       if (files.length >= MAX_FILES) {
-        toast.error(`Maximum ${MAX_FILES} files per message.`);
+        toast.error(`You can attach up to ${MAX_FILES} files per message`);
         break;
       }
 
       const fileType = file.type || inferMimeType(file.name);
       if (!ACCEPTED_FILE_TYPES.includes(fileType as AcceptedFileType)) {
-        toast.error(`${file.name}: unsupported file type. Use PDF, TXT, or CSV.`);
+        toast.error(`Can't attach ${file.name}. Use a PDF, TXT, or CSV file.`);
         continue;
       }
 
       const isPdf = fileType === 'application/pdf';
       const maxSize = isPdf ? MAX_PDF_SIZE : MAX_TEXT_FILE_SIZE;
-      const maxLabel = isPdf ? '20MB' : '5MB';
+      const maxLabel = isPdf ? '20 MB' : '5 MB';
       if (file.size > maxSize) {
-        toast.error(`${file.name} exceeds ${maxLabel} limit.`);
+        toast.error(`${file.name} must be ${maxLabel} or smaller`);
         continue;
       }
 
@@ -431,7 +431,7 @@ export function InputArea({
     const text = input.trim();
     // Checked before the composer clears, so an oversized paste isn't lost.
     if (text.length > MAX_MESSAGE_LENGTH) {
-      toast.error(`Message is too long (max ${MAX_MESSAGE_LENGTH.toLocaleString()} characters).`);
+      toast.error(`Message must be ${MAX_MESSAGE_LENGTH.toLocaleString()} characters or fewer`);
       return;
     }
     const msgImages = images.length > 0 ? images : undefined;
@@ -640,7 +640,7 @@ export function InputArea({
               <kbd className="text-[10px] text-placeholder">⌥↵</kbd>
             </DropdownMenuItem>
             <p className="px-2 pb-1.5 text-[11px] leading-snug text-muted-foreground">
-              Enter adds your message to the running analysis — it&apos;s picked up at the next step.
+              Press Enter to add your message to the running analysis. The agent will read it at its next step.
             </p>
           </>
         )}

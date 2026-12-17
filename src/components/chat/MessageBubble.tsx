@@ -442,12 +442,7 @@ export function MessageBubble({ message, sessionId, enableCollaboration = false,
             <DialogTitle>Delete message</DialogTitle>
             <DialogDescription asChild>
               <div className="space-y-2 text-sm text-muted-foreground">
-                <p>This action is permanent and cannot be undone. Deleting this message will also remove:</p>
-                <ul className="list-disc pl-5 space-y-1">
-                  <li>Any reactions and comments on this message</li>
-                  <li>Links to any charts, tables, or other artifacts generated from this message</li>
-                </ul>
-                <p>There is no way to recover a deleted message.</p>
+                <p>If you continue, this message and its comments will be permanently deleted. Its charts and tables will also be unlinked. This can&apos;t be undone.</p>
               </div>
             </DialogDescription>
           </DialogHeader>

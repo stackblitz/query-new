@@ -156,7 +156,7 @@ export function ChatPanel({
       {/* Viewer banner */}
       {!canEdit && !disabled && (
         <div className="bg-muted border-b border-border px-4 py-2 text-sm text-muted-foreground flex-shrink-0">
-          You have view-only access to this session.
+          You can only view this conversation.
         </div>
       )}
 

@@ -86,7 +86,7 @@ export function DashboardVersionHistory({
           <SheetHeader>
             <SheetTitle>Version history</SheetTitle>
             <SheetDescription>
-              Every time the agent changes this dashboard a new version is saved. Restoring one will auto-save your current state first.
+              Each change the agent makes saves a new version. If you restore one, your current dashboard is saved first.
             </SheetDescription>
           </SheetHeader>
 
@@ -186,7 +186,7 @@ export function DashboardVersionHistory({
               Restore to version {confirmTarget?.version_number}?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Your current dashboard state will be auto-saved as a new version before the restore, so nothing is lost.
+              If you restore this version, your current dashboard will be saved as a new version, so nothing is lost.
               {confirmTarget?.certified && ' This version was certified, so restoring it also restores the certification.'}
             </AlertDialogDescription>
           </AlertDialogHeader>

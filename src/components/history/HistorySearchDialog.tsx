@@ -113,7 +113,7 @@ export function HistorySearchDialog({
         className="top-[18vh] translate-y-0 gap-0 overflow-hidden border-0 p-0 dark:border sm:max-w-[760px] sm:p-0"
       >
         <DialogTitle className="sr-only">Search conversations</DialogTitle>
-        <DialogDescription className="sr-only">Searches titles, message content and labels.</DialogDescription>
+        <DialogDescription className="sr-only">Searches titles, messages, and labels</DialogDescription>
         <div className="relative border-b">
           <Search aria-hidden className="pointer-events-none absolute left-5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
           {/* No focus ring: it would draw over the divider and darken it while typing. */}

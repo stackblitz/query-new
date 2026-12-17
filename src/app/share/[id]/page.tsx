@@ -94,7 +94,7 @@ export default function SharePage() {
       <div className="min-h-dvh flex items-center justify-center">
         <Card className="max-w-md">
           <CardContent className="pt-6 text-center">
-            <h2 className="text-xl font-semibold mb-2">Unable to Load</h2>
+            <h2 className="text-xl font-semibold mb-2">Couldn&apos;t load conversation</h2>
             <p className="text-muted-foreground">{error}</p>
           </CardContent>
         </Card>

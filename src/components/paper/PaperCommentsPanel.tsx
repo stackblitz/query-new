@@ -121,7 +121,7 @@ export function PaperCommentsPanel({ paperId, comments, currentUserId, canCommen
       toast.error(data.error ?? 'Could not post the comment');
       return null;
     }
-    if (data.agent?.runId) toast.success('Query is on it: watch the chat');
+    if (data.agent?.runId) toast.success('Query is working on it. Watch the chat.');
     else if (data.agent?.error) toast.error(data.agent.error);
     onChanged();
     return data.comment as PaperThreadComment;
@@ -129,7 +129,7 @@ export function PaperCommentsPanel({ paperId, comments, currentUserId, canCommen
 
   const act = async (url: string, method: string) => {
     const res = await fetch(url, { method });
-    if (!res.ok) toast.error('That didn’t work');
+    if (!res.ok) toast.error('Something went wrong. Try again.');
     onChanged();
   };
 

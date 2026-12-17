@@ -425,7 +425,7 @@ export function DashboardWidgetCard({ widget, rowHeight, readOnly = false, loadi
                     size="icon"
                     className="hidden md:inline-flex h-8 w-8 md:h-6 md:w-6"
                     onClick={cycleWidth}
-                    title={`Width: ${pos.w}/12 (click to cycle)`}
+                    title="Change width"
                   >
                     <ArrowLeftRight className="h-3 w-3" />
                   </Button>
@@ -434,7 +434,7 @@ export function DashboardWidgetCard({ widget, rowHeight, readOnly = false, loadi
                     size="icon"
                     className="hidden md:inline-flex h-8 w-8 md:h-6 md:w-6"
                     onClick={cycleHeight}
-                    title={`Height: ${pos.h} rows (click to cycle)`}
+                    title="Change height"
                   >
                     <ArrowUpDown className="h-3 w-3" />
                   </Button>
@@ -482,7 +482,7 @@ export function DashboardWidgetCard({ widget, rowHeight, readOnly = false, loadi
                 <AlertDialogHeader>
                   <AlertDialogTitle>Remove widget</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Are you sure you want to remove &quot;{widget.title ?? 'Untitled'}&quot; from the dashboard? This action cannot be undone.
+                    Remove &quot;{widget.title ?? 'Untitled'}&quot; from the dashboard? This can&apos;t be undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

@@ -74,7 +74,7 @@ export function PaperChatSidebar({ sessionId, paperId, prompt, onPromptConsumed,
           <Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-300" />
           <div className="min-w-0">
             <h2 className="text-sm font-medium">Ask Query</h2>
-            <p className="truncate text-xs text-muted-foreground">Edits land as suggestions you accept</p>
+            <p className="truncate text-xs text-muted-foreground">Edits show up as suggestions you can accept</p>
           </div>
         </div>
         <Button size="icon" variant="ghost" className="h-7 w-7" onClick={onClose} aria-label="Close chat"><X className="h-4 w-4" /></Button>

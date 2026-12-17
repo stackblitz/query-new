@@ -3,7 +3,6 @@
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -40,12 +39,9 @@ export function RoutingConfirmDialog({
 }: RoutingConfirmDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>How should we handle this?</DialogTitle>
-          <DialogDescription className="sr-only">
-            Choose whether to start a chat conversation or create a visual dashboard
-          </DialogDescription>
+          <DialogTitle>Start a chat or build a dashboard?</DialogTitle>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3 mt-4">
           {options.map((opt) => {

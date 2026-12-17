@@ -254,7 +254,7 @@ export function CertificationReviewCard({
               </Button>
             )}
             <p className="text-[11px] text-muted-foreground">
-              Fixes go into the message box for you to review and send. Click Certify again once they&apos;re applied.
+              Fixes go into the message box for you to review and send. After they&apos;re applied, select Certify again.
             </p>
           </section>
         )}

@@ -287,11 +287,11 @@ describe('ScheduledQueryModal', () => {
     expect(PatchBodySchema.safeParse(body).error?.issues).toBeUndefined();
     expect(body.reportSqlQuery).toBeNull();
     expect(body.checks).toEqual([
-      { id: CHECK_ID_1, label: 'Check 1', sqlQuery: 'SELECT 1', cronExpression: '0 9 * * *', scheduleLabel: 'Daily at 9am', timezone: 'UTC',
+      { id: CHECK_ID_1, label: 'Check 1', sqlQuery: 'SELECT 1', cronExpression: '0 9 * * *', scheduleLabel: 'Daily at 9 AM', timezone: 'UTC',
         thresholdEnabled: false, thresholdMetric: 'row_count', thresholdColumn: null, thresholdOperator: 'gt', thresholdValue: 0, alertMessage: null },
-      { id: CHECK_ID_2, label: 'Check 2', sqlQuery: 'SELECT 1', cronExpression: '0 * * * *', scheduleLabel: 'Every hour', timezone: 'UTC',
+      { id: CHECK_ID_2, label: 'Check 2', sqlQuery: 'SELECT 1', cronExpression: '0 * * * *', scheduleLabel: 'Hourly', timezone: 'UTC',
         thresholdEnabled: false, thresholdMetric: 'row_count', thresholdColumn: null, thresholdOperator: 'gt', thresholdValue: 0, alertMessage: null },
-      { label: 'Check 3', sqlQuery: 'SELECT 3', cronExpression: '0 9 * * *', scheduleLabel: 'Daily at 9am', timezone: 'UTC',
+      { label: 'Check 3', sqlQuery: 'SELECT 3', cronExpression: '0 9 * * *', scheduleLabel: 'Daily at 9 AM', timezone: 'UTC',
         thresholdEnabled: false, thresholdMetric: 'row_count', thresholdColumn: null, thresholdOperator: 'gt', thresholdValue: 0, alertMessage: null },
     ]);
   });

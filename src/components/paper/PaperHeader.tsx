@@ -156,7 +156,7 @@ export function PaperHeader(props: Props) {
         <div className={cn('flex items-center gap-2 border-t bg-violet-50 px-4 py-1.5 text-sm text-violet-900 dark:bg-violet-500/10 dark:text-violet-200')}>
           <Sparkles className="h-4 w-4" />
           <span className="flex-1">
-            {suggestionCount} suggestion{suggestionCount === 1 ? '' : 's'}. Click one to accept or reject it.
+            {suggestionCount} suggestion{suggestionCount === 1 ? '' : 's'}. Select one to accept or reject it.
           </span>
           {paper.can_edit && (
             <>

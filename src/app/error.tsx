@@ -23,8 +23,7 @@ export default function Error({
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground">
-            An unexpected error occurred. Please try again or contact support if the
-            problem persists.
+            Try again. If it keeps happening, contact your admin.
           </p>
           {error.message && (
             <pre className="mt-4 p-3 bg-muted rounded-md text-sm overflow-auto">

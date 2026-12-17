@@ -398,8 +398,8 @@ describe('DashboardWidgetCard resize, on a widget stored off the grid', () => {
   it('sends the stored position rounded to grid cells, with the next width or height step', () => {
     const onResize = vi.fn();
     render(<DashboardWidgetCard widget={{ ...KPI, position: { x: 0.4, y: 2.6, w: 3.7, h: 2.2 } }} rowHeight={80} readOnly={false} onRemove={() => {}} onResize={onResize} />);
-    fireEvent.click(screen.getByTitle(/^Width: /));
-    fireEvent.click(screen.getByTitle(/^Height: /));
+    fireEvent.click(screen.getByTitle('Change width'));
+    fireEvent.click(screen.getByTitle('Change height'));
     expect(onResize.mock.calls).toEqual([
       ['w1', { x: 0, y: 3, w: 6, h: 2 }],
       ['w1', { x: 0, y: 3, w: 4, h: 3 }],

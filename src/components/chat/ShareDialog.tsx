@@ -121,7 +121,6 @@ export function ShareDialog({ sessionId, open, onOpenChange }: ShareDialogProps)
           <CopyIcon className="h-4 w-4 text-muted-foreground shrink-0" />
           <div>
             <div className="text-sm font-medium">Copy link</div>
-            <div className="text-xs text-muted-foreground">Copy the conversation URL to your clipboard</div>
           </div>
         </button>
 

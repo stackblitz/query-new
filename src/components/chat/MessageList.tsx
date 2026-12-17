@@ -48,8 +48,7 @@ export function MessageList({ messages, sessionId, enableCollaboration, canEdit,
             {!logoUrl ? <QueryWordmark label={productName} className="mx-auto block h-10 w-auto" /> : productName}
           </h2>
           <p className="text-muted-foreground max-w-md mx-auto text-center">
-            Ask questions about your data, explore tables, run queries,
-            generate visualizations, and collaborate with others. Start by typing a message below.
+            Ask a question about your data to get started
           </p>
           <div className="flex flex-wrap justify-center gap-2 pt-4">
             <SuggestionChip text="What is the current ARR?" onClick={onSuggestionClick} />

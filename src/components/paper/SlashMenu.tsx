@@ -47,7 +47,7 @@ export interface SlashHandlers {
 export function slashItems(handlers: SlashHandlers): SlashItem[] {
   const chain = (editor: Editor, range: Range) => editor.chain().focus().deleteRange(range);
   return [
-    { title: 'Ask Query', description: 'Write, analyse or review with your data', keywords: ['ai', 'agent', 'ask', 'write', 'query', 'zidane'], icon: Sparkles, group: 'Query', run: (e, r) => { chain(e, r).run(); handlers.askQuery(e); } },
+    { title: 'Ask Query', description: 'Write, analyze, or review using your data', keywords: ['ai', 'agent', 'ask', 'write', 'query', 'zidane'], icon: Sparkles, group: 'Query', run: (e, r) => { chain(e, r).run(); handlers.askQuery(e); } },
     { title: 'Text', description: 'Plain paragraph', keywords: ['paragraph', 'p'], icon: Text, group: 'Basic', run: (e, r) => chain(e, r).setParagraph().run() },
     { title: 'Heading 1', description: 'Section title', keywords: ['h1', 'title'], icon: Heading1, group: 'Basic', run: (e, r) => chain(e, r).setHeading({ level: 1 }).run() },
     { title: 'Heading 2', description: 'Sub-section', keywords: ['h2'], icon: Heading2, group: 'Basic', run: (e, r) => chain(e, r).setHeading({ level: 2 }).run() },

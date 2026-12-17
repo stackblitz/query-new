@@ -60,11 +60,11 @@ interface Props {
 }
 
 const SCHEDULE_PRESETS = [
-  { label: 'Every hour', cron: '0 * * * *' },
-  { label: 'Daily at 9am', cron: '0 9 * * *' },
+  { label: 'Hourly', cron: '0 * * * *' },
+  { label: 'Daily at 9 AM', cron: '0 9 * * *' },
   { label: 'Daily at midnight', cron: '0 0 * * *' },
-  { label: 'Weekly (Mon 9am)', cron: '0 9 * * 1' },
-  { label: 'Monthly (1st, 9am)', cron: '0 9 1 * *' },
+  { label: 'Weekly on Mondays at 9 AM', cron: '0 9 * * 1' },
+  { label: 'Monthly on the 1st at 9 AM', cron: '0 9 1 * *' },
   { label: 'Custom', cron: '' },
 ];
 
@@ -572,7 +572,7 @@ export function ScheduledQueryModal({ open, onClose, onSaved, editing }: Props) 
                         id={`sq-alert-msg-${c.key}`}
                         value={c.alertMessage ?? ''}
                         onChange={(e) => updateCheck(c.key, { alertMessage: e.target.value })}
-                        placeholder="Revenue dropped below threshold!"
+                        placeholder="Revenue dropped below the threshold"
                       />
                     </div>
                   </>

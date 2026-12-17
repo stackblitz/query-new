@@ -180,7 +180,7 @@ export function MyDashboardsTab() {
           <LayoutDashboard className="h-12 w-12 mx-auto text-muted-foreground/40" />
           <p className="text-muted-foreground">No dashboards yet</p>
           <p className="text-sm text-muted-foreground/60">
-            Create your first dashboard and build it through conversation
+            Describe the data you want to see and your agent will build a dashboard for you.
           </p>
           <Button onClick={handleCreate} disabled={creating}>
             <Plus className="h-4 w-4" />

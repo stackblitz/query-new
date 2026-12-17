@@ -184,7 +184,7 @@ export function LabelPicker({
               />
               {atLimit && (
                 <p className="px-1 pt-1.5 text-[11px] text-red-600 dark:text-red-400">
-                  Limit reached — remove a label below to add another.
+                  You&apos;ve reached the label limit. Remove one to add another.
                 </p>
               )}
             </div>
@@ -192,7 +192,7 @@ export function LabelPicker({
             <div className="max-h-64 overflow-y-auto py-1">
               {filtered.length === 0 && exactMatch && (
                 <p className="px-3 py-4 text-center text-xs text-muted-foreground">
-                  No labels yet — type a name to create one.
+                  No labels yet. Type a name to create one.
                 </p>
               )}
 
@@ -272,7 +272,7 @@ export function LabelPicker({
             </div>
 
             <p className="border-t px-3 py-2 text-[11px] text-muted-foreground">
-              Labels are shared across everyone. Only the owner or an admin can rename one.
+              Labels are shared with everyone. Only the owner or an admin can rename one.
             </p>
           </PopoverContent>
         </Popover>
