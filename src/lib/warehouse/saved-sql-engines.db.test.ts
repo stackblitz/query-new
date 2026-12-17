@@ -185,6 +185,9 @@ connections:
     if (userId) await db.delete(profiles).where(eq(profiles.id, userId));
     if (admin) {
       await admin.query(`DROP SCHEMA IF EXISTS ${pgSchema} CASCADE`);
+      // DROP OWNED needs the reader's privileges, which a non-superuser that created it (CI's query_owner) lacks:
+      // revoke the one grant DROP SCHEMA leaves, or DROP ROLE fails and the role outlives the run.
+      await admin.query(`REVOKE CONNECT ON DATABASE ${pg.escapeIdentifier(database)} FROM ${reader}`).catch(() => {});
       await admin.query(`DROP OWNED BY ${reader}`).catch(() => {});
       await admin.query(`DROP ROLE IF EXISTS ${reader}`);
       await admin.end();

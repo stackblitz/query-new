@@ -3,11 +3,17 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 // Requires a migrated PostgreSQL database. The agent and warehouse are never started.
 const executeRun = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock('../run-manager', () => ({ executeRun }));
+// Starting a queued run reads org config and the sender's org access, which subscribe to their changes; no LISTEN in tests.
+vi.mock('@/lib/db/pg-notify', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/db/pg-notify')>()),
+  subscribeToOrgConfigChanges: () => () => {},
+  subscribeToProfileAccessChanges: () => () => {},
+}));
 vi.mock('@/lib/warehouse/adapters/snowflake/resolve', () => ({ resolveWarehouse: async () => null }));
 
 describe.runIf(process.env.RUN_QUEUE_ACCESS_DB_TESTS === '1' && !!process.env.DATABASE_URL)('queued run access against Postgres', async () => {
   const { db } = await import('@/lib/db');
-  const { dashboards, messages, organizations, profiles, runEvents, runs, sessionMembers, sessions } = await import('@/lib/db/schema');
+  const { dashboards, messages, orgMemberships, organizations, profiles, runEvents, runs, sessionMembers, sessions } = await import('@/lib/db/schema');
   const { startNextQueuedRun } = await import('./run');
   const { and, asc, eq } = await import('drizzle-orm');
   const suffix = crypto.randomUUID().slice(0, 8);
@@ -21,6 +27,8 @@ describe.runIf(process.env.RUN_QUEUE_ACCESS_DB_TESTS === '1' && !!process.env.DA
     [{ id: org }] = await db.insert(organizations).values({ slug: `queue-access-${suffix}`, name: 'Queue access' }).returning({ id: organizations.id });
     [{ id: owner }] = await db.insert(profiles).values({ email: `queue-owner-${suffix}@example.test`, activeOrgId: org }).returning({ id: profiles.id });
     [{ id: member }] = await db.insert(profiles).values({ email: `queue-member-${suffix}@example.test`, activeOrgId: org }).returning({ id: profiles.id });
+    // The org isn't SINGLE_ORG_ID: without a membership the sender has no org access, which fails the run on its own.
+    await db.insert(orgMemberships).values({ orgId: org, profileId: member, role: 'member' });
     [{ id: session }] = await db.insert(sessions).values({ orgId: org, userId: owner, title: 'Queued access' }).returning({ id: sessions.id });
     [{ id: dashboard }] = await db.insert(dashboards).values({ orgId: org, userId: owner, sessionId: session, title: 'Shared dashboard', editAccess: 'org' }).returning({ id: dashboards.id });
   });

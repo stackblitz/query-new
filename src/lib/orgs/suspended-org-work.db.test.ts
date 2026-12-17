@@ -9,10 +9,11 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
  * SUSPENDED_ORG_WORK_DB_TESTS=1 and DATABASE_URL.
  */
 
-// Reading org config subscribes to its changes; no LISTEN in tests.
+// Reading org config, or a queued run's sender's org access, subscribes to their changes; no LISTEN in tests.
 vi.mock('@/lib/db/pg-notify', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/db/pg-notify')>()),
   subscribeToOrgConfigChanges: () => () => {},
+  subscribeToProfileAccessChanges: () => () => {},
 }));
 const postMessage = vi.hoisted(() => vi.fn(async () => ({ ts: '2.0' })));
 const hasSlack = vi.hoisted(() => vi.fn(async (_orgId: string) => false));
@@ -37,7 +38,7 @@ describe.runIf(process.env.SUSPENDED_ORG_WORK_DB_TESTS === '1')('a suspended or 
   const { db } = await import('@/lib/db');
   const { eq, inArray } = await import('drizzle-orm');
   const schema = await import('@/lib/db/schema');
-  const { dashboards, messages, notifications, organizations, profiles, runEvents, runs, scheduledQueries, scheduledQueryRuns, sessions } = schema;
+  const { dashboards, messages, notifications, orgMemberships, organizations, profiles, runEvents, runs, scheduledQueries, scheduledQueryRuns, sessions } = schema;
   const { executeRunZidane, runStopReason, ORG_INACTIVE_RUN_ERROR } = await import('@/lib/agent/zidane/run');
   const { runInOrgScope } = await import('@/lib/db/org-context');
   const { postQueuedSlackReply } = await import('@/lib/slack/queued-reply');
@@ -64,6 +65,8 @@ describe.runIf(process.env.SUSPENDED_ORG_WORK_DB_TESTS === '1')('a suspended or 
   async function seed(orgId: string) {
     const [p] = await db.insert(profiles).values({ email: `sow-${crypto.randomUUID()}@example.test` }).returning({ id: profiles.id });
     created.users.push(p.id);
+    // A queued run starts only for a member of its org; a deleted org keeps its memberships until it is purged.
+    await db.insert(orgMemberships).values({ orgId, profileId: p.id, role: 'member' });
     const [s] = await db.insert(sessions).values({ userId: p.id, orgId }).returning({ id: sessions.id });
     created.sessions.push(s.id);
     return { userId: p.id, sessionId: s.id };
