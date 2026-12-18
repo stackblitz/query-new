@@ -19,7 +19,7 @@ export type { ConnectionType };
 /**
  * SQL dialects the read-only guard and the row-limit helper understand (dialects.ts).
  */
-export type SqlDialect = 'postgres' | 'redshift' | 'bigquery' | 'databricks' | 'clickhouse' | 'duckdb' | 'mysql' | 'mariadb' | 'snowflake';
+export type SqlDialect = 'postgres' | 'redshift' | 'bigquery' | 'databricks' | 'clickhouse' | 'duckdb' | 'sqlite' | 'mysql' | 'mariadb' | 'snowflake';
 
 /**
  * How SQL marks a bind parameter: `?` (question), `$1` (dollar), `@name`

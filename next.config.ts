@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
     '/**': [
       './packs/**',
       './node_modules/pyodide/**',
+      // The read-only spreadsheet worker imports SQLite and its wasm by path.
+      './src/lib/warehouse/adapters/spreadsheet-worker.mjs',
+      './node_modules/@sqlite.org/sqlite-wasm/**',
       './node_modules/zidane/dist/codemode-worker.js',
       './node_modules/quickjs-wasi/**',
     ],

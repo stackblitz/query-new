@@ -55,6 +55,20 @@ describe("the desktop app's setup screen", () => {
     expect(shown()).toEqual(['step-welcome']);
   });
 
+  it.each(['MacIntel', 'Win32', 'Linux x86_64'])('only warns about Keychain on macOS before asking main for access (%s)', (platform) => {
+    const mocked = vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform);
+    try {
+      document.documentElement.innerHTML = html.replace(/^<!doctype html>/i, '');
+      new Function(script)();
+      byId('start').click();
+      expect(byId('keychain-note').hidden).toBe(platform !== 'MacIntel');
+      expect(byId('keychain-note').textContent).toContain('only in the macOS dialog, never in Query');
+      expect(submit).not.toHaveBeenCalled();
+    } finally {
+      mocked.mockRestore();
+    }
+  });
+
   it('sends main what was typed, and nothing before the form is submitted', async () => {
     expect(submit).not.toHaveBeenCalled();
     await answer(' Ada  Lovelace ');

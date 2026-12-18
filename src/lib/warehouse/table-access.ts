@@ -776,6 +776,8 @@ export function connectionNames(org: Partial<Pick<OrgYaml, 'connections' | 'ware
     case 'postgres':
     case 'redshift':
       return names(connection.settings.database, undefined);
+    case 'spreadsheet':
+      return names(null, 'main');
     case 'motherduck':
       // attach_mode=single: the session is in the connection's database, schema main.
       return names(connection.settings.database, 'main');

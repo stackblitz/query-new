@@ -6,13 +6,14 @@ import { motherDuckAdapter } from './adapters/motherduck';
 import { mysqlAdapter } from './adapters/mysql';
 import { postgresAdapter } from './adapters/postgres';
 import { redshiftAdapter } from './adapters/redshift';
+import { spreadsheetAdapter } from './adapters/spreadsheet';
 import { snowflakeAdapter } from './adapters/snowflake';
 import { DIALECT_HINTS, connectionDialect, dialectHints, renderDialectHints } from './dialect-hints';
 import { DIALECTS } from './dialects';
 import { DIALECT_BIND_STYLE } from '@/lib/warehouse/parameterize';
 import type { SqlDialect } from './types';
 
-const ADAPTERS = [snowflakeAdapter, postgresAdapter, redshiftAdapter, bigqueryAdapter, databricksAdapter, clickhouseAdapter, motherDuckAdapter, mysqlAdapter];
+const ADAPTERS = [snowflakeAdapter, postgresAdapter, redshiftAdapter, bigqueryAdapter, databricksAdapter, clickhouseAdapter, motherDuckAdapter, mysqlAdapter, spreadsheetAdapter];
 const ALL = Object.keys(DIALECTS) as SqlDialect[];
 
 describe('dialect hints', () => {

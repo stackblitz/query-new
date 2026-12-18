@@ -58,7 +58,7 @@ export function DeleteDatabaseDialog({
   onCancel,
   onConfirm,
 }: {
-  connection: { id: string; label: string };
+  connection: { id: string; label: string; type?: string };
   onCancel: () => void;
   onConfirm: (options: { deleteSecrets: boolean }) => void;
 }) {
@@ -104,7 +104,7 @@ export function DeleteDatabaseDialog({
             <div className="flex items-start gap-2">
               <input id={`${uid}-secrets`} type="checkbox" className="mt-0.5" checked={deleteSecrets} onChange={(e) => setDeleteSecrets(e.target.checked)} />
               <label htmlFor={`${uid}-secrets`}>
-                Also delete the secrets saved for it: {secrets.map((name, i) => (
+                {connection.type === 'spreadsheet' ? 'Also delete the encrypted spreadsheet copy. Otherwise it stays under Secrets: ' : 'Also delete the secrets saved for it: '}{secrets.map((name, i) => (
                   <span key={name}>
                     {i > 0 && ', '}
                     <code>{name}</code>

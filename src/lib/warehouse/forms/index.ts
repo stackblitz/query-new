@@ -7,6 +7,7 @@ import { motherDuckForm } from './motherduck.ts';
 import { mysqlForm } from './mysql.ts';
 import { postgresForm } from './postgres.ts';
 import { redshiftForm } from './redshift.ts';
+import { spreadsheetForm } from './spreadsheet.ts';
 import { snowflakeForm } from './snowflake.ts';
 
 export * from './form.ts';
@@ -22,4 +23,5 @@ export const CONNECTION_FORMS = {
   clickhouse: clickHouseForm,
   motherduck: motherDuckForm,
   mysql: mysqlForm,
+  spreadsheet: spreadsheetForm,
 } as const satisfies { [T in ConnectionType]: ConnectionFormDefinition & { type: T } };

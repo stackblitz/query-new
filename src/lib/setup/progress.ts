@@ -1,4 +1,6 @@
 import { hasUsableLlm, providerConfigIssue, resolveLlmProviderConfig } from '@/lib/agent/provider-config';
+import { isLocalOnly } from '@/lib/app-url';
+import { getRequestAppUrl } from '@/lib/request-url';
 import { hasAppliedDraft } from '@/lib/onboarding/store';
 import { getOrgSection } from '@/lib/org-config/current';
 import { dbtRepo } from '@/lib/org-config/dbt';
@@ -32,10 +34,10 @@ import { hasBusinessFacts, SETUP_STEP_IDS, type SetupStep, type SetupStepId } fr
  * env are the deployment org's: another org sees its own steps
  * (src/lib/orgs/platform.ts).
  */
-export async function setupProgress(orgId: string, warehouse: boolean): Promise<SetupStep[] | null> {
+export async function setupProgress(orgId: string, warehouse: boolean): Promise<{ steps: SetupStep[]; spreadsheet: boolean } | null> {
   const deploymentEnv = usesDeploymentSettings(orgId);
   if (deploymentEnv && process.env.ORG_CONFIG_PACK?.trim()) return null;
-  const [org, catalog, llm, integrations, knowledge, applied, rated] = await Promise.allSettled([
+  const [org, catalog, llm, integrations, knowledge, applied, rated, connections] = await Promise.allSettled([
     getOrgSection(orgId, 'org'),
     getOrgSection(orgId, 'catalog'),
     getOrgSection(orgId, 'llm'),
@@ -43,6 +45,7 @@ export async function setupProgress(orgId: string, warehouse: boolean): Promise<
     getOrgSection(orgId, 'knowledge'),
     hasAppliedDraft(orgId),
     hasRatedAnswer(orgId),
+    warehouse ? getOrgSection(orgId, 'connections') : undefined,
   ]);
   const present = (read: PromiseSettledResult<unknown>) => read.status === 'rejected' || read.value !== undefined;
   const fulfilled = (read: PromiseSettledResult<boolean>) => read.status === 'fulfilled' && read.value;
@@ -59,8 +62,21 @@ export async function setupProgress(orgId: string, warehouse: boolean): Promise<
     extras: false,
     'first-question': fulfilled(rated),
   };
-  return SETUP_STEP_IDS.map((id) => ({ id, done: done[id] }));
+  // Display only. Never use the request host for access control. A saved
+  // sign-in on a loopback install needs no further onboarding.
+  const local = done.company && org.status === 'fulfilled' && isLocalOnly(await getRequestAppUrl());
+  const spreadsheet = connections.status === 'fulfilled' && Object.values(connections.value ?? {}).some((c) => c.enabled && c.default && c.type === 'spreadsheet');
+  const steps = SETUP_STEP_IDS
+    .filter((id) => !(local && id === 'company') && !(spreadsheet && (id === 'schemas' || id === 'dbt')))
+    .map((id) => ({ id, done: done[id] }));
+  return { steps, spreadsheet };
 }
+
+export const SHEET_QUESTIONS = [
+  'How many rows are in my spreadsheet, and what does each column contain?',
+  'Which values appear most often in my spreadsheet?',
+  'Are there any missing values or duplicate rows in my spreadsheet?',
+];
 
 /**
  * Whether the agent has an answer surface from the deployment env with no

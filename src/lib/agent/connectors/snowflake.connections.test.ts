@@ -48,7 +48,7 @@ const conn = (id: string, type: RunConnection['type'], isDefault = false): RunCo
   id,
   label: id.toUpperCase(),
   type,
-  dialect: type === 'motherduck' ? 'duckdb' : type === 'mysql' ? 'mysql' : type,
+  dialect: type === 'motherduck' ? 'duckdb' : type === 'spreadsheet' ? 'sqlite' : type,
   default: isDefault,
   scope: [],
 });

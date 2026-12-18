@@ -164,6 +164,7 @@ const connectionEntrySchema = (stored: boolean) =>
       entry(CONNECTION_SPECS.databricks, stored),
       entry(CONNECTION_SPECS.clickhouse, stored),
       entry(CONNECTION_SPECS.motherduck, stored),
+      entry(CONNECTION_SPECS.spreadsheet, stored),
       entry(CONNECTION_SPECS.mysql, stored),
     ],
     { error: (issue) => (issue.code === 'invalid_union' ? `Must be one of: ${CONNECTION_TYPES.join(', ')}` : undefined) },

@@ -14,6 +14,7 @@ export const ENGINE_ALIASES: Record<ConnectionType, readonly string[]> = {
   clickhouse: [],
   motherduck: [],
   mysql: ['MariaDB', 'PlanetScale'],
+  spreadsheet: ['CSV', 'Upload', 'Excel', 'XLSX', 'Google Sheets', 'Local file'],
 };
 
 export interface EngineMatch {

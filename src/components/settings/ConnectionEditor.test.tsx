@@ -103,7 +103,7 @@ describe('slugFromLabel', () => {
 });
 
 describe('ConnectionEditor', () => {
-  it.each(CONNECTION_TYPES)("renders %s's fields from its form definition alone", async (type) => {
+  it.each(CONNECTION_TYPES.filter((type) => type !== 'spreadsheet'))("renders %s's fields from its form definition alone", async (type) => {
     render(<ConnectionEditor initialType={type} />);
     await screen.findByRole('button', { name: /Test connection/ });
     const link = screen.getByRole('link', { name: / guide$/ }) as HTMLAnchorElement;
@@ -115,10 +115,67 @@ describe('ConnectionEditor', () => {
     for (const field of shown) expect(screen.getAllByText(field.label, { selector: 'label' }).length, field.key).toBeGreaterThan(0);
   });
 
+  it.each([true, false])('tests and saves a previewed sheet (guided: %s) without putting cells in config', async (guided) => {
+    listed.connections = [];
+    const done = vi.fn();
+    render(<ConnectionEditor initialType="spreadsheet" onSaved={guided ? done : undefined} />);
+    const picker = await screen.findByLabelText('Choose a CSV or Excel file');
+    const save = screen.getByRole('button', { name: 'Import spreadsheet' }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    expect(screen.queryByText('Save without a passing test')).toBeNull();
+    const file = { name: 'My Sales.csv', size: 22, arrayBuffer: async () => new TextEncoder().encode('City,Sales\nLondon,12.50').buffer };
+    fireEvent.change(picker, { target: { files: [file] } });
+    await screen.findByText('London');
+    expect(input('Name for this data').value).toBe('My Sales');
+    expect(tests()).toHaveLength(0);
+    testResponse = { status: 200, body: FAILING };
+    fireEvent.click(save);
+    await screen.findByText('reader can write to public.users.');
+    expect(saves()).toHaveLength(0);
+    testResponse = { status: 200, body: PASSING };
+    fireEvent.click(save);
+    await waitFor(() => expect(saves()).toHaveLength(1));
+    expect(tests()).toHaveLength(2);
+    const data = { values: {}, secrets: { sheetRef: JSON.stringify({ headers: ['City', 'Sales'], rows: [['London', '12.50']] }) } };
+    expect(tests()[1].body).toMatchObject(data);
+    expect(saves()[0].body).toMatchObject({ id: 'my_sales', label: 'My Sales', type: 'spreadsheet', ...data });
+    expect(done).toHaveBeenCalledTimes(guided ? 1 : 0);
+  });
+
+  it('discards a previous preview if another file cannot be read', async () => {
+    listed.connections = [];
+    render(<ConnectionEditor initialType="spreadsheet" />);
+    const picker = await screen.findByLabelText('Choose a CSV or Excel file');
+    const file = { name: 'Sales.csv', size: 12, arrayBuffer: async () => new TextEncoder().encode('City\nLondon').buffer };
+    fireEvent.change(picker, { target: { files: [file] } });
+    await screen.findByText('London');
+    fireEvent.change(picker, { target: { files: [{ ...file, name: 'Other.pdf' }] } });
+    await screen.findByRole('alert');
+    expect(screen.queryByText('London')).toBeNull();
+    expect((screen.getByRole('button', { name: 'Import spreadsheet' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('folds advanced fields but shows a weaker TLS mode pasted into guided setup', async () => {
+    listed.connections = [];
+    render(<ConnectionEditor initialType="postgres" onSaved={() => {}} />);
+    await screen.findByLabelText('Host');
+    expect(input('id').closest('details')?.open).toBe(false);
+    expect(input('Include in the health check').closest('details')?.open).toBe(false);
+    expect(input(/^CA certificate\s*\(optional\)/).closest('details')?.open).toBe(false);
+    expect(screen.queryByText('Save without a passing test')).toBeNull();
+    fireEvent.change(input('Paste a connection string, URL or key file'), { target: { value: 'postgres://reader@db.example.com/app?sslmode=require' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Fill in' }));
+    expect(input(/^TLS/).closest('details')?.open).toBe(true);
+    fireEvent.change(input('Host'), { target: { value: '127.0.0.1' } });
+    expect(screen.getByRole('note').textContent).toContain('Localhost is blocked');
+    fireEvent.click(screen.getByRole('button', { name: 'Upload spreadsheet' }));
+    expect(screen.getByLabelText('Choose a CSV or Excel file')).toBeTruthy();
+  });
+
   it('offers every engine before one is picked', async () => {
     render(<ConnectionEditor />);
     const engines = await screen.findByRole('list', { name: 'Engines' });
-    expect(within(engines).getAllByRole('button').map((b) => b.textContent)).toEqual(['Snowflake', 'PostgreSQL', 'Amazon Redshift', 'BigQuery', 'Databricks SQL', 'ClickHouse', 'MotherDuck', 'MySQL / MariaDB']);
+    expect(within(engines).getAllByRole('button').map((b) => b.textContent)).toEqual(['Snowflake', 'PostgreSQL', 'Amazon Redshift', 'BigQuery', 'Databricks SQL', 'ClickHouse', 'MotherDuck', 'MySQL / MariaDB', 'Upload spreadsheetCSV or Excel']);
     fireEvent.click(within(engines).getByRole('button', { name: 'PostgreSQL' }));
     await screen.findByLabelText('Host');
   });
@@ -515,7 +572,7 @@ describe('ConnectionEditor', () => {
 });
 
 describe('ConnectionEditor: the setup guide', () => {
-  it.each(CONNECTION_TYPES)("shows %s's guide from its adapter's guide function, beside the fields", async (type) => {
+  it.each(CONNECTION_TYPES.filter((type) => type !== 'spreadsheet'))("shows %s's guide from its adapter's guide function, beside the fields", async (type) => {
     render(<ConnectionEditor initialType={type} />);
     await screen.findByRole('button', { name: /Test connection/ });
     const expected = SETUP_GUIDES[type](guideSettings(type, initialFormValues(CONNECTION_FORMS[type])) as never);

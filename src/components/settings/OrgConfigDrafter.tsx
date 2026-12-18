@@ -52,7 +52,7 @@ async function fetchDraft(id: string): Promise<Draft> {
   return data.draft;
 }
 
-export function OrgConfigDrafter() {
+export function OrgConfigDrafter({ guided = false }: { guided?: boolean } = {}) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [starting, setStarting] = useState<DraftKind | 'upload' | null>(null);
@@ -123,48 +123,62 @@ export function OrgConfigDrafter() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <p className="text-sm text-muted-foreground">
-          {defaultConnection ? (
-            <>Reads the schemas, tables, comments and semantic views of the default connection, {defaultConnection.label}</>
-          ) : (
-            <>Reads {severalConnections ? 'the default database' : 'the warehouse'}&apos;s schemas, tables, comments and semantic views</>
-          )}{' '}
-          (and the dbt manifest, when the dbt integration is set up) and drafts org.yaml&apos;s catalog, semantic.yaml and knowledge.md. The live config is not changed.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Once a config is saved, Check for new tables re-reads them and proposes only what the config lacks: new cubes, dimensions,
-          metrics, routing rules and catalog entries, and changed descriptions.
-        </p>
+        {guided ? (
+          <p className="text-sm text-muted-foreground">
+            Create a draft, review the descriptions and apply them if they look right. Nothing changes until you apply it. You can also skip this step.
+          </p>
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">
+              {defaultConnection ? (
+                <>Reads the schemas, tables, comments and semantic views of the default connection, {defaultConnection.label}</>
+              ) : (
+                <>Reads {severalConnections ? 'the default database' : 'the warehouse'}&apos;s schemas, tables, comments and semantic views</>
+              )}{' '}
+              (and the dbt manifest, when the dbt integration is set up) and drafts org.yaml&apos;s catalog, semantic.yaml and knowledge.md. The live config is not changed.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Once a config is saved, Check for new tables re-reads them and proposes only what the config lacks: new cubes, dimensions,
+              metrics, routing rules and catalog entries, and changed descriptions.
+            </p>
+          </>
+        )}
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => void start('onboarding')} disabled={running}>
             {starting === 'onboarding' || (draft?.status === 'running' && !refresh) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-            Draft from warehouse
+            {guided ? 'Draft table descriptions' : 'Draft from warehouse'}
           </Button>
-          <Button variant="outline" onClick={() => void start('refresh')} disabled={running}>
-            {starting === 'refresh' || (draft?.status === 'running' && refresh) ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-            Check for new tables
-          </Button>
-          <Button variant="outline" onClick={() => fileInput.current?.click()} disabled={running}>
-            {starting === 'upload' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-            Upload dbt manifest
-          </Button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".json,.gz,application/json,application/gzip"
-            className="hidden"
-            data-testid="manifest-file"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              if (file) void start('upload', file);
-            }}
-          />
+          {!guided && (
+            <>
+              <Button variant="outline" onClick={() => void start('refresh')} disabled={running}>
+                {starting === 'refresh' || (draft?.status === 'running' && refresh) ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                Check for new tables
+              </Button>
+              <Button variant="outline" onClick={() => fileInput.current?.click()} disabled={running}>
+                {starting === 'upload' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                Upload dbt manifest
+              </Button>
+              <input
+                ref={fileInput}
+                type="file"
+                accept=".json,.gz,application/json,application/gzip"
+                className="hidden"
+                data-testid="manifest-file"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file) void start('upload', file);
+                }}
+              />
+            </>
+          )}
         </div>
-        <p className="text-xs text-muted-foreground">
-          Upload dbt manifest: drafts from a manifest.json (or .json.gz, up to 50 MB) instead of the dbt repo&apos;s, for its model, column and
-          metric descriptions. A refresh once a config is saved. It is read once and not stored.
-        </p>
+        {!guided && (
+          <p className="text-xs text-muted-foreground">
+            Upload dbt manifest: drafts from a manifest.json (or .json.gz, up to 50 MB) instead of the dbt repo&apos;s, for its model, column and
+            metric descriptions. A refresh once a config is saved. It is read once and not stored.
+          </p>
+        )}
       </div>
 
       {loadError && <p className="text-sm text-destructive">{loadError}</p>}
@@ -183,7 +197,7 @@ export function OrgConfigDrafter() {
             {refresh ? 'Refresh' : 'Draft'} started {formatDateTime(draft.createdAt)} by {draft.createdBy}:{' '}
             {draft.status === 'running' ? (draft.progress ?? 'Running') : draft.status}
           </p>
-          {manifestNote(draft.source) && <p className="text-xs text-muted-foreground" data-testid="draft-source">{manifestNote(draft.source)}</p>}
+          {!guided && manifestNote(draft.source) && <p className="text-xs text-muted-foreground" data-testid="draft-source">{manifestNote(draft.source)}</p>}
           {draft.status === 'failed' && draft.error && <p className="text-sm text-destructive">{draft.error}</p>}
 
           {draft.annotations && draft.annotations.notes.length > 0 && (
@@ -230,6 +244,7 @@ export function OrgConfigDrafter() {
           )}
 
           {draft.files &&
+            !guided &&
             !refresh &&
             FILES.map(({ key, name }) => (
               <section key={key} className="space-y-1">

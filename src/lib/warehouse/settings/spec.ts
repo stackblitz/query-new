@@ -7,7 +7,7 @@ import type { z } from 'zod';
 // schema.ts (the docs script and vitest.eval.config.ts load that chain as is).
 
 /** Engines with an adapter under src/lib/warehouse/adapters, in the order the docs list them. */
-export const CONNECTION_TYPES = ['snowflake', 'postgres', 'redshift', 'bigquery', 'databricks', 'clickhouse', 'motherduck', 'mysql'] as const;
+export const CONNECTION_TYPES = ['snowflake', 'postgres', 'redshift', 'bigquery', 'databricks', 'clickhouse', 'motherduck', 'mysql', 'spreadsheet'] as const;
 
 export type ConnectionType = (typeof CONNECTION_TYPES)[number];
 

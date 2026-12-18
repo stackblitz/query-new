@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/require-admin';
 import { getOrgSection } from '@/lib/org-config/current';
 import { latestAnswer, type LatestAnswer } from '@/lib/setup/first-answer';
-import { setupProgress } from '@/lib/setup/progress';
+import { setupProgress, SHEET_QUESTIONS } from '@/lib/setup/progress';
 import type { SetupStep } from '@/lib/setup/steps';
 import { isWarehouseConfigured } from '@/lib/warehouse/adapters/snowflake/resolve';
 
@@ -27,10 +27,11 @@ export async function GET() {
 
   // A check that throws reads as not connected: the step offers to connect one.
   const warehouse = await isWarehouseConfigured(orgId).catch(() => false);
-  const [steps, org, answer] = await Promise.all([
+  const [progress, org, answer] = await Promise.all([
     setupProgress(orgId, warehouse),
     getOrgSection(orgId, 'org').catch(() => undefined),
     latestAnswer(orgId, profileId),
   ]);
-  return NextResponse.json({ steps: steps ?? [], packManaged: steps === null, starterQuestions: org?.starterQuestions ?? [], answer } satisfies SetupState);
+  const starterQuestions = org?.starterQuestions?.length ? org.starterQuestions : progress?.spreadsheet ? SHEET_QUESTIONS : [];
+  return NextResponse.json({ steps: progress?.steps ?? [], packManaged: progress === null, starterQuestions, answer } satisfies SetupState);
 }

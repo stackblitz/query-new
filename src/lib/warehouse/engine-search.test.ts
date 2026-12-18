@@ -8,6 +8,10 @@ describe('searchEngines', () => {
   });
 
   it.each([
+    ['csv', 'spreadsheet', 'CSV'],
+    ['xlsx', 'spreadsheet', 'XLSX'],
+    ['excel', 'spreadsheet', 'Excel'],
+    ['google sheets', 'spreadsheet', 'Google Sheets'],
     ['Supabase', 'postgres', 'Supabase'],
     ['neon', 'postgres', 'Neon'],
     ['rds', 'postgres', 'RDS'],

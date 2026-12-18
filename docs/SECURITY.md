@@ -170,6 +170,7 @@ to the admin asking.
   of those names are refused, including the non-SQL `ts_rewrite` overload.
   Ordinary full-text search (`to_tsvector`, `to_tsquery`, `ts_rank`, `@@`)
   remains allowed. This is defence in depth, not a substitute for a read-only role.
+- **Uploaded spreadsheets.** An admin selects a CSV or an Excel tab in the browser. The reader doesn't run formulas or follow links. It includes hidden rows and columns of the selected tab. Testing and saving send its values (not the workbook) to the server. The saved copy is an encrypted org secret; only its reference goes into config history. The 2 MB snapshot allowance is restricted to validated spreadsheet saves, not general secret writes. Queries use a disposable in-memory SQLite WebAssembly worker with bound values, the shared read-only guard, SQLite authorization and query-only mode, row/byte limits and a termination deadline. They never run on the app's own Postgres. Normal source access, AI provider, answer-sharing, logging and backup policies apply to results. Remove the saved copy as well as the connection when deleting a source. See [first answer](GET_STARTED.md#csv-or-excel-no-database-needed).
 - **Connection hosts.** The database adapters beyond Snowflake
   (`src/lib/warehouse/adapters/`: Postgres, Redshift, MotherDuck, MySQL,
   ClickHouse, Databricks) connect to a host an org admin types in, so

@@ -174,7 +174,24 @@ describe('GET /api/landing on an install without a pack', () => {
     expect(await get()).toEqual({ starterQuestions: [], hints: [], setup: steps({ warehouse: true }) });
   });
 
+  it('keeps the home checklist and suggestions aligned with a local spreadsheet', async () => {
+    signIn('admin@acme.com');
+    vi.stubEnv('APP_URL', 'http://localhost:4317');
+    sections.org = org([]);
+    sections.connections = { orders: { type: 'spreadsheet', default: true, enabled: true } };
+    isWarehouseConfigured.mockResolvedValue(true);
+    const landing = await get();
+    expect(landing.setup.map((s: { id: string }) => s.id)).toEqual(['llm', 'warehouse', 'business', 'first-question']);
+    expect(landing.starterQuestions[0]).toContain('spreadsheet');
+    Object.assign(sections, { llm: LLM, knowledge: FACTS });
+    hasRatedAnswer.mockResolvedValue(true);
+    expect(await get()).toMatchObject({ setup: [], hints: [] });
+    sections.org = org(['Sales by day?']);
+    expect((await get()).starterQuestions).toEqual(['Sales by day?']);
+  });
+
   it('marks each step done once what it saves is there', async () => {
+    vi.stubEnv('APP_URL', 'https://reports.example.com');
     signIn('admin@acme.com');
     sections.org = OrgYamlSchema.parse({ org: { allowedEmailDomains: ['acme.com'] } }).org;
     expect((await get()).setup).toEqual(steps({ company: true }));

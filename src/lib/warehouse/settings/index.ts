@@ -6,6 +6,7 @@ import { motherDuckConnection } from './motherduck.ts';
 import { mysqlConnection } from './mysql.ts';
 import { postgresConnection } from './postgres.ts';
 import { redshiftConnection } from './redshift.ts';
+import { spreadsheetConnection } from './spreadsheet.ts';
 import { snowflakeConnection } from './snowflake.ts';
 import { CONNECTION_TYPES, type ConnectionSpec, type ConnectionType } from './spec.ts';
 
@@ -21,6 +22,7 @@ export const CONNECTION_SPECS = {
   clickhouse: clickHouseConnection,
   motherduck: motherDuckConnection,
   mysql: mysqlConnection,
+  spreadsheet: spreadsheetConnection,
 } as const satisfies { [T in ConnectionType]: ConnectionSpec & { type: T } };
 
 /** A connection's validated settings, by type. */

@@ -6,6 +6,7 @@ import { motherDuckAdapter } from '../adapters/motherduck';
 import { mysqlAdapter } from '../adapters/mysql';
 import { postgresAdapter } from '../adapters/postgres';
 import { redshiftAdapter } from '../adapters/redshift';
+import { spreadsheetAdapter } from '../adapters/spreadsheet';
 import { snowflakeAdapter } from '../adapters/snowflake';
 import { DIALECTS } from '../dialects';
 import { CONNECTION_FORMS, type FormValues, initialFormValues } from '../forms';
@@ -23,7 +24,7 @@ import { snowflakeSetupGuide } from './snowflake';
 // The setup guides the add form shows. A DBA pastes their SQL as
 // is, so every name the admin typed must reach it quoted for its engine.
 
-const ADAPTERS = [bigqueryAdapter, clickhouseAdapter, databricksAdapter, motherDuckAdapter, mysqlAdapter, postgresAdapter, redshiftAdapter, snowflakeAdapter];
+const ADAPTERS = [bigqueryAdapter, clickhouseAdapter, databricksAdapter, motherDuckAdapter, mysqlAdapter, postgresAdapter, redshiftAdapter, snowflakeAdapter, spreadsheetAdapter];
 const EVIL = 'x"; DROP TABLE t; --';
 
 /** The lines of the guide's code blocks. */
@@ -43,7 +44,7 @@ describe('SETUP_GUIDES', () => {
     for (const adapter of ADAPTERS) expect(adapter.setupGuide, adapter.type).toBe(SETUP_GUIDES[adapter.type]);
   });
 
-  it.each(CONNECTION_TYPES)('%s has SQL or commands to run, with nothing entered', (type) => {
+  it.each(CONNECTION_TYPES.filter((t) => t !== 'spreadsheet'))('%s has SQL or commands to run, with nothing entered', (type) => {
     expect(codeLines(setupGuideFor(type, initialFormValues(CONNECTION_FORMS[type]))).length).toBeGreaterThan(0);
   });
 });
@@ -130,7 +131,7 @@ describe('hostile names typed into the form, for every engine', () => {
   });
 
   it('covers every engine', () => {
-    expect(ENGINES.map((e) => e.type).sort()).toEqual([...CONNECTION_TYPES].sort());
+    expect(ENGINES.map((e) => e.type).sort()).toEqual(CONNECTION_TYPES.filter((t) => t !== 'spreadsheet').sort());
   });
 
   it.each(ENGINES.flatMap((engine) => HOSTILE.map((name) => [engine.type, name, engine] as const)))('%s: %s is in the guide only quoted', (_type, name, { type, fields, forms }) => {

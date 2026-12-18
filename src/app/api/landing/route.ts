@@ -7,7 +7,7 @@ import { dbtRepo } from '@/lib/org-config/dbt';
 import { getDeclaredPackConfig } from '@/lib/org-config/pack';
 import { resolveOrgId } from '@/lib/orgs/context';
 import { usesDeploymentSettings } from '@/lib/orgs/platform';
-import { setupProgress } from '@/lib/setup/progress';
+import { setupProgress, SHEET_QUESTIONS } from '@/lib/setup/progress';
 import { OPTIONAL_SETUP_STEPS, type SetupStep } from '@/lib/setup/steps';
 import { isWarehouseConfigured } from '@/lib/warehouse/adapters/snowflake/resolve';
 
@@ -41,9 +41,12 @@ export async function GET() {
   const orgId = await resolveOrgId(profile);
   const [starterQuestions, admin] = await Promise.all([readStarterQuestions(orgId), isAdmin(session.user.email, orgId)]);
   const warehouse = admin && (await warehouseConfigured(orgId));
-  const setup = admin ? await openSetup(orgId, warehouse) : [];
-  const hints = warehouse && setup.length === 0 ? await openSetupSteps(orgId) : [];
-  return NextResponse.json({ starterQuestions, hints, setup } satisfies LandingInfo);
+  const progress = admin ? await setupProgress(orgId, warehouse) : null;
+  const steps = progress?.steps.filter((s) => !OPTIONAL_SETUP_STEPS.has(s.id)) ?? [];
+  const setup = steps.every((s) => s.done) ? [] : steps;
+  const hints = warehouse && !progress?.spreadsheet && setup.length === 0 ? await openSetupSteps(orgId) : [];
+  const questions = progress?.spreadsheet && !starterQuestions.length ? SHEET_QUESTIONS : starterQuestions;
+  return NextResponse.json({ starterQuestions: questions, hints, setup } satisfies LandingInfo);
 }
 
 // An unreadable section shows nothing rather than failing the landing page.
@@ -65,12 +68,6 @@ async function warehouseConfigured(orgId: string): Promise<boolean> {
     console.warn(`[landing] warehouse status not read: ${error instanceof Error ? error.message : String(error)}`);
     return false;
   }
-}
-
-/** The guided setup's required steps while any is open (src/lib/setup/progress.ts); none for a pack install. */
-async function openSetup(orgId: string, warehouse: boolean): Promise<SetupStep[]> {
-  const steps = (await setupProgress(orgId, warehouse))?.filter((s) => !OPTIONAL_SETUP_STEPS.has(s.id)) ?? [];
-  return steps.every((s) => s.done) ? [] : steps;
 }
 
 // Each read as the agent reads it (the prompts' semantic layer, the dbt tools'

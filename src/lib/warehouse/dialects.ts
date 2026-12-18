@@ -12,7 +12,7 @@ import type { SqlDialect } from './types';
 export type Grammar = 'postgresql' | 'redshift' | 'bigquery' | 'mysql' | 'mariadb' | 'snowflake';
 
 /** sql-formatter's name for the dialect (the SQL panels format with it, W.11). */
-export type FormatterLanguage = 'postgresql' | 'redshift' | 'bigquery' | 'spark' | 'clickhouse' | 'duckdb' | 'mysql' | 'mariadb' | 'snowflake';
+export type FormatterLanguage = 'postgresql' | 'redshift' | 'bigquery' | 'spark' | 'clickhouse' | 'duckdb' | 'sqlite' | 'mysql' | 'mariadb' | 'snowflake';
 
 export interface RowLimitSyntax {
   /** `SELECT TOP n` (Redshift). */
@@ -335,6 +335,22 @@ const redshift: Dialect = {
   stringLiteral: (value) => quotedDoubling(value, 'Redshift'),
 };
 
+const sqlite: Dialect = {
+  name: 'sqlite',
+  label: 'SQLite',
+  formatter: 'sqlite',
+  lex: { ...BASE_LEX, identifier: POSTGRES_NAMES, identQuotes: '"`', questionBinds: true },
+  lexVariants: [],
+  allowedStarts: ['SELECT', 'WITH'],
+  blockedKeywords: [...COMMON_BLOCKED, 'PRAGMA', 'ATTACH', 'DETACH', 'VACUUM', 'REINDEX', 'ANALYZE'],
+  blockedPatterns: [],
+  blockedFunctions: ['load_extension', 'readfile', 'writefile', 'sqlite_.*offset'],
+  grammar: null,
+  rowLimit: { limitComma: true },
+  quoteIdentifier: doubleQuoted,
+  stringLiteral: (value) => `'${value.replace(/'/g, "''")}'`,
+};
+
 const duckdb: Dialect = {
   name: 'duckdb',
   label: 'DuckDB',
@@ -590,6 +606,7 @@ const FOLD_UNQUOTED: Record<SqlDialect, (name: string) => string> = {
   bigquery: asWritten,
   clickhouse: asWritten,
   duckdb: asWritten,
+  sqlite: asWritten,
   mysql: asWritten,
   mariadb: asWritten,
 };
@@ -599,7 +616,7 @@ export function foldUnquotedName(dialect: SqlDialect, name: string): string {
   return FOLD_UNQUOTED[dialect](name);
 }
 
-export const DIALECTS: Record<SqlDialect, Dialect> = { postgres, redshift, duckdb, bigquery, databricks, clickhouse, mysql, mariadb, snowflake };
+export const DIALECTS: Record<SqlDialect, Dialect> = { postgres, redshift, duckdb, sqlite, bigquery, databricks, clickhouse, mysql, mariadb, snowflake };
 
 export function getDialect(name: SqlDialect): Dialect {
   return DIALECTS[name];

@@ -128,7 +128,7 @@ const CALENDAR_TABLE = /^(DIM_DATES?|DIM_CALENDAR|DIM_DAYS?|CALENDAR|DATE_SPINE|
 // Each engine's built-in default schema, where an application database keeps
 // its tables: never raw data or a sandbox by its name, unlike Snowflake's
 // PUBLIC. MySQL and BigQuery have none.
-const ENGINE_DEFAULT_SCHEMA: Partial<Record<ConnectionType, string>> = { postgres: 'public', redshift: 'public', databricks: 'default', clickhouse: 'default', motherduck: 'main' };
+const ENGINE_DEFAULT_SCHEMA: Partial<Record<ConnectionType, string>> = { postgres: 'public', redshift: 'public', databricks: 'default', clickhouse: 'default', motherduck: 'main', spreadsheet: 'main' };
 // Engines whose tables are named database.table: the snapshot's schemas are their databases.
 const TWO_PART_NAMES: ReadonlySet<ConnectionType> = new Set(['mysql', 'clickhouse']);
 

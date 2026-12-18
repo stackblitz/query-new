@@ -1,10 +1,10 @@
 # From first sign-in to your first answer
 
-You need two things: **an AI key** to understand the question and **read-only access to a database** to answer it. You can start without either. Use **Skip for now** and return from **Finish setup** on the home page.
+You need two things: **an AI key** to understand the question and **a spreadsheet or a read-only database login** to answer it. You can start without either. Use **Skip for now** and return from **Finish setup** on the home page.
 
 ## 1. Sign in
 
-- **Desktop:** enter your name. No account, email or password is needed. The desktop app is for one person: to work with teammates, your team self-hosts with Docker and everyone uses a browser.
+- **Desktop:** enter your name. No account, email or app password is needed. If macOS asks for your Mac login password to use Keychain, enter it only in the macOS dialog. The desktop app is for one person: to work with teammates, your team self-hosts with Docker and everyone uses a browser.
 - **Docker:** the first owner opens the [one-time setup link](SELF_HOST.md#first-owner). Keep it private. Under **Company & sign-in**, enter your company name and the part after the @ in your work email as the allowed domain. Set up your sign-in method and save.
 
 ## 2. Connect one AI provider
@@ -26,11 +26,18 @@ For a custom OpenAI-compatible host, ask your administrator to set up the URL an
 
 ## 3. Connect one data source
 
-Not sure what to ask for? Send this to the person who manages your reports:
+### CSV or Excel (no database needed)
 
-> Which database powers our dashboards? Can you give me a read-only login limited to the reporting tables, tell me the connection details and which schemas to use, and share the credential through our password manager?
+1. Choose **Upload spreadsheet** in **Connect your data**, or in **Settings → Admin → Databases → Add database**. For Google Sheets, use **File → Download** and select CSV or Excel. For a database on this computer, export just the rows you need as CSV. Live connections to localhost are blocked to protect local services. Don't expose the database to the internet.
+2. Choose a UTF-8 comma-separated `.csv` or `.xlsx`. Use unique column names in the first row and one record per row. Pick a tab if asked. Include only data you want to share: **hidden rows and columns are included**. Use a CSV export for formatted codes, percentages or dates that don't look right. Excel imports saved values, not formulas or formatting.
+3. Check the preview, name the source (for example, **Orders**) and choose **Import spreadsheet**. Limit: 2 MB each for the file and the imported values including JSON overhead, 20,000 rows, 100 columns and 100,000 cells. Use a smaller export if needed. Blank cells become empty values (SQL `NULL`); only consistently numeric columns are treated as numbers.
+4. Skip straight to business facts and your first question, for example **What were my total sales by product?** No schema or dbt setup is needed.
 
-Pick the source, give it a **Label** like Sales and keep the suggested **id**. A **schema** is a group of tables. Start with one that contains reports you recognize. The SQL in **Setup guide** is for your database administrator. You don't need to run it if you already have read-only access.
+This saves a read-only **snapshot**, not a live link. Anyone who can use that source can query it; results can reach your AI provider and be saved in answers. The app encrypts the snapshot under **Secrets**. Use **Databases → Actions → Edit** to replace it (keep column names stable for saved reports). To remove it, choose **Delete** and also select the encrypted copy if offered. This does not remove earlier answers or backups.
+
+### Live database
+
+Pick your provider, enter a **Name for this data** like Sales and keep the suggested ID. A **schema** is a group of tables. Start with one that contains reports you recognize. Open **Setup guide** if you need to create a read-only login. If someone manages your reports for you, ask for access only to the reporting tables and share credentials through a password manager.
 
 ### Supabase
 
@@ -41,26 +48,26 @@ Pick the source, give it a **Label** like Sales and keep the suggested **id**. A
 ### Snowflake
 
 1. Open the account menu in Snowsight → **View account details**. For **Account**, copy the [account identifier](https://docs.snowflake.com/en/user-guide/admin-account-identifier), such as `org-account`, not the browser address.
-2. Ask for the service **User**, read-only **Role**, **Warehouse** (runs the query), **Database** and **Schema**. Copy the names exactly.
-3. Choose the sign-in method your administrator issued. Put the matching credential only in the secret field, never in the description.
+2. Use the service **User**, read-only **Role**, **Warehouse** (runs the query), **Database** and **Schema**. Copy the names exactly.
+3. Choose the sign-in method for that user. Put the matching credential only in the secret field, never in the description.
 
 ### Other sources
 
-- **[PostgreSQL](https://www.postgresql.org/docs/current/libpq-connect.html):** Ask for the host, port, database, schemas and a read-only login. If you have a connection string, paste it below and choose Fill in. Check the user before testing.
-- **[BigQuery datasets](https://cloud.google.com/bigquery/docs/datasets-intro):** In BigQuery Explorer, open the dataset → Details. Copy the dataset ID and location. Ask your admin for the billing project ID and an approved service-account JSON key. The project name is not its ID.
-- **[Databricks connection details](https://docs.databricks.com/aws/en/integrations/compute-details):** Open SQL Warehouses → your warehouse → Connection details. Copy Server hostname into Workspace host and copy HTTP path. Find the catalog and schemas in Catalog Explorer. Ask your admin for a token or service principal.
-- **[ClickHouse Cloud](https://clickhouse.com/docs/products/cloud/getting-started/cloud-get-started):** Open your service → Connect. Choose HTTPS and copy the URL including its port, not the native connection address. Ask for the database names and a read-only user and password.
-- **[MotherDuck tokens](https://motherduck.com/docs/key-tasks/authenticating-and-connecting-to-motherduck/authenticating-to-motherduck/):** Ask for a read-scaling token and your regional Postgres endpoint. Copy database and schema names from the sidebar.
-- **[Redshift connection details](https://docs.aws.amazon.com/redshift/latest/mgmt/connecting-to-cluster.html):** In the Redshift console, open your cluster or workgroup. Copy the endpoint host and port into separate fields. Ask for the database name, reporting schemas and a read-only login.
+- **[PostgreSQL](https://www.postgresql.org/docs/current/libpq-connect.html):** Copy the host, port and database from the provider's connection settings. Use the reporting schemas and a read-only login. If you have a connection string, paste it below and choose Fill in. Check the user before testing.
+- **[BigQuery datasets](https://cloud.google.com/bigquery/docs/datasets-intro):** In BigQuery Explorer, open the dataset → Details. Copy the dataset ID and location. Use the billing project ID and a service account key from IAM & Admin → Service Accounts. The project name is not its ID.
+- **[Databricks connection details](https://docs.databricks.com/aws/en/integrations/compute-details):** Open SQL Warehouses → your warehouse → Connection details. Copy Server hostname into Workspace host and copy HTTP path. Find the catalog and schemas in Catalog Explorer. Use a token or service principal with read-only access.
+- **[ClickHouse Cloud](https://clickhouse.com/docs/products/cloud/getting-started/cloud-get-started):** Open your service → Connect. Choose HTTPS and copy the URL including its port, not the native connection address. Use a read-only login and the database names shown in the connection details.
+- **[MotherDuck tokens](https://motherduck.com/docs/key-tasks/authenticating-and-connecting-to-motherduck/authenticating-to-motherduck/):** Use a read-scaling token and your regional Postgres endpoint. Copy database and schema names from the sidebar.
+- **[Redshift connection details](https://docs.aws.amazon.com/redshift/latest/mgmt/connecting-to-cluster.html):** In the Redshift console, open your cluster or workgroup. Copy the endpoint host and port into separate fields. Use a read-only login and the database names shown in the connection details.
 - **[MySQL connections](https://dev.mysql.com/doc/refman/8.4/en/connecting.html):** In your hosting dashboard, open the database → connection details. Copy the host, port and database name. Use a read-only database login, not your hosting account password.
 
-On a small screen, use **Next** to move between the connection, test and description screens. Choose **Test connection**. If it passes, finish the description and choose **Add database**. If it fails, check the host and port together, whether you need a VPN, and the login's permissions. Don't disable certificate checks or switch to an administrator account to get past an error.
+Choose **Test connection**. If it passes, finish the description and choose **Add database**. If it fails, check the host and port together, whether you need a VPN, and the login's permissions. Don't disable certificate checks or switch to an administrator account to get past an error.
 
 ## 4. Check the answer
 
-Select your reporting schemas and choose **Save schemas**. If you don't use dbt, choose **No** and review the suggested table descriptions.
+For a live database, select your reporting schemas and choose **Save schemas**. Unless you have a dbt project, leave **No** selected. Choose **Draft table descriptions** to review and apply a draft, or skip this step for now.
 
-If your team uses dbt, open the project in GitHub. Enter the owner and repository name as `owner/project` in **repo**. Enter the folder containing [dbt_project.yml](https://docs.getdbt.com/reference/dbt_project.yml) in **root** (blank at the top level). Ask an administrator for a GitHub App ID and private key, or a read-only token limited to this repository. Use **New secret** beside **privateKeyRef** for the app key or **tokenRef** for the token. See the [dbt field reference](ORG_CONFIG.md#integrations) for optional paths and artifact settings.
+If your team uses dbt, open the project in GitHub. Enter the owner and repository name as `owner/project` in **repo**. Enter the folder containing [dbt_project.yml](https://docs.getdbt.com/reference/dbt_project.yml) in **root** (blank at the top level). Use a GitHub App ID and private key, or a read-only token limited to this repository. Use **New secret** beside **privateKeyRef** for the app key or **tokenRef** for the token. See the [dbt field reference](ORG_CONFIG.md#integrations) for optional paths and artifact settings.
 
 Add a short business description and a metric you recognize. You can skip invitations and integrations. Ask a suggested question and compare the answer with a report you trust.
 

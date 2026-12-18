@@ -102,7 +102,7 @@ export function GuidedSetup({ requestedStep, extras }: { requestedStep: string |
     const data = await fetchState();
     setChecking(false);
     if (!data) return;
-    if (!skip && !OPTIONAL_SETUP_STEPS.has(from) && !data.steps.find((s) => s.id === from)?.done) {
+    if (!skip && !OPTIONAL_SETUP_STEPS.has(from) && data.steps.some((s) => s.id === from && !s.done)) {
       setNotDone(true);
       return;
     }
@@ -348,8 +348,8 @@ function WarehouseStep({ onSaved }: { onSaved: () => void }) {
   const question = (
     <StepQuestion
       title="Where does your data live?"
-      why="the agent answers by querying your database, so it needs the one your reports come from."
-      recommended="the warehouse your dashboards already read from, not your app's production database."
+      why="you can start with a spreadsheet or connect a database for live answers."
+      recommended="upload a CSV or Excel export if you already have one. For live data, use the database behind your reports."
     />
   );
 
@@ -358,14 +358,18 @@ function WarehouseStep({ onSaved }: { onSaved: () => void }) {
       <>
         {question}
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-          <p className="flex-1">
-            <span className="font-medium">Recommended: connect as a read-only user or role.</span> Ask your data team for access to just the tables you need. The SQL in the setup guide is for them. Choose Test connection, then Add database when it passes.
-          </p>
+          {type === 'spreadsheet' ? (
+            <p className="flex-1">Preview the data, then choose Import spreadsheet. You can replace it later in Settings → Databases.</p>
+          ) : (
+            <p className="flex-1">
+              <span className="font-medium">Recommended: connect as a read-only user or role.</span> Give it access only to the tables you need. Choose Test connection, then Add database when it passes.
+            </p>
+          )}
           <Button variant="ghost" size="sm" onClick={() => setType(null)}>
-            Pick another engine
+            Choose another source
           </Button>
         </div>
-        <ConnectionEditor key={type} initialType={type} onSaved={onSaved} />
+        <ConnectionEditor key={type} initialType={type} onSaved={onSaved} onUseSpreadsheet={() => setType('spreadsheet')} />
       </>
     );
   }
@@ -380,7 +384,7 @@ function WarehouseStep({ onSaved }: { onSaved: () => void }) {
             onClick={() => setType(engine)}
             className="flex h-full w-full flex-col justify-center gap-0.5 rounded-md border p-3 text-left text-sm font-medium hover:bg-accent"
           >
-            {CONNECTION_SPECS[engine].label}
+            {engine === 'spreadsheet' ? 'Upload spreadsheet' : CONNECTION_SPECS[engine].label}
             <EngineAlias alias={alias} />
           </button>
         )}
@@ -390,8 +394,9 @@ function WarehouseStep({ onSaved }: { onSaved: () => void }) {
       </Button>
       {type === 'unsure' && (
         <p role="note" className="text-sm text-muted-foreground">
-          Ask whoever looks after your dashboards which database they read from. The search finds hosted ones by name: Supabase and Neon are
-          PostgreSQL, PlanetScale is MySQL.
+          Search for the service you use. Supabase and Neon use PostgreSQL; PlanetScale uses MySQL. If you use Google Sheets,
+          choose File → Download → Comma-separated values, then Upload spreadsheet. For a database on this computer,
+          export the rows you want as CSV. Connections to localhost are blocked to protect other services on the computer.
         </p>
       )}
     </>
@@ -399,21 +404,20 @@ function WarehouseStep({ onSaved }: { onSaved: () => void }) {
 }
 
 function DbtStep() {
-  const [uses, setUses] = useState<'yes' | 'no' | null>(null);
+  const [uses, setUses] = useState<'yes' | 'no'>('no');
   return (
     <>
       <StepQuestion
         title="Do you use dbt?"
-        why="dbt models say what each table holds and how each metric is defined. Without them the agent relies on table and column descriptions."
-        recommended="if your team has a dbt project, connect it: its definitions beat drafted ones."
+        why="descriptions help match your questions to the right tables. If you don’t recognize dbt, leave No selected."
       />
       <ChoiceList
         label="Do you use dbt?"
         value={uses}
         onChange={setUses}
         choices={[
-          { id: 'yes', label: 'Yes', description: 'Connect the GitHub repo that holds the dbt project.', recommended: true },
-          { id: 'no', label: 'No', description: "Draft table descriptions from your database's catalog, for you to review." },
+          { id: 'no', label: 'No', description: 'Start with the table and column names in your database.' },
+          { id: 'yes', label: 'Yes', description: 'Connect an existing dbt project on GitHub.' },
         ]}
       />
       {uses === 'yes' && (
@@ -422,13 +426,13 @@ function DbtStep() {
             In GitHub, copy the owner and project name into <code>repo</code> as <code>owner/project</code>.
             For <code>root</code>, use the folder containing{' '}
             <a href="https://docs.getdbt.com/reference/dbt_project.yml" target="_blank" rel="noreferrer" className="underline">dbt_project.yml</a>.
-            Leave it blank if the file is at the top level. Ask your admin for read-only access to this repository.
+            Leave it blank if the file is at the top level. Use a key with read-only access to this repository.
             Use New secret beside privateKeyRef for the GitHub App key or tokenRef for a token, not both. If you’re unsure, skip this step for now.
           </p>
           <ConnectorSettings only="dbt" />
         </>
       )}
-      {uses === 'no' && <OrgConfigDrafter />}
+      {uses === 'no' && <OrgConfigDrafter guided />}
     </>
   );
 }

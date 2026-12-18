@@ -78,6 +78,7 @@ describe('writes and DDL', () => {
 
 describe('valid read-only queries per dialect', () => {
   const valid: Record<SqlDialect, string[]> = {
+    sqlite: ['SELECT sum(amount) FROM main.sheet', 'WITH s AS (SELECT * FROM sheet) SELECT * FROM s WHERE year = ?'],
     postgres: [
       "SELECT date_trunc('month', ordered_at) AS m, sum(amount)::numeric(12,2) FROM marts.fct_orders WHERE ordered_at >= now() - interval '30 days' GROUP BY 1 ORDER BY 1",
       'SELECT DISTINCT ON (customer_id) customer_id, ordered_at FROM marts.fct_orders ORDER BY customer_id, ordered_at DESC',
@@ -612,14 +613,14 @@ describe('review findings on b88f2cbb (#589): names spelled with non-ASCII chara
   // 1.4.5), and a word of its own where they don't.
   const NON_ASCII_NAMES: SqlDialect[] = ['postgres', 'redshift', 'duckdb', 'mysql', 'mariadb', 'databricks'];
   const glued: { sql: string; name: SqlDialect[]; checkedOn?: SqlDialect[] }[] = [
-    { sql: 'SELECT éupdate FROM t', name: ['postgres', 'redshift', 'duckdb', 'mysql', 'mariadb', 'databricks'] },
-    { sql: 'SELECT 日本insert FROM t', name: ['postgres', 'redshift', 'duckdb', 'mysql', 'mariadb', 'databricks'] },
-    { sql: 'SELECT 1 AS é1into', name: ['postgres', 'redshift', 'duckdb', 'mysql', 'mariadb', 'databricks'] },
-    { sql: 'SELECT 1 AS 😀insert', name: ['postgres', 'redshift', 'duckdb'] },
-    { sql: 'SELECT 1 AS e\u0301insert', name: ['postgres', 'redshift', 'duckdb', 'mysql', 'mariadb'] },
-    { sql: 'SELECT 1 AS a\u00a0into', name: ['postgres', 'mysql', 'mariadb'] },
-    { sql: 'SELECT 1 AS a\u200binto', name: ['postgres', 'mysql', 'mariadb'] },
-    { sql: 'SELECT 1 AS a\u2028into', name: ['postgres', 'duckdb', 'mysql', 'mariadb'] },
+    { sql: 'SELECT éupdate FROM t', name: ['sqlite', 'postgres', 'redshift', 'duckdb', 'mysql', 'mariadb', 'databricks'] },
+    { sql: 'SELECT 日本insert FROM t', name: ['sqlite', 'postgres', 'redshift', 'duckdb', 'mysql', 'mariadb', 'databricks'] },
+    { sql: 'SELECT 1 AS é1into', name: ['sqlite', 'postgres', 'redshift', 'duckdb', 'mysql', 'mariadb', 'databricks'] },
+    { sql: 'SELECT 1 AS 😀insert', name: ['sqlite', 'postgres', 'redshift', 'duckdb'] },
+    { sql: 'SELECT 1 AS e\u0301insert', name: ['sqlite', 'postgres', 'redshift', 'duckdb', 'mysql', 'mariadb'] },
+    { sql: 'SELECT 1 AS a\u00a0into', name: ['sqlite', 'postgres', 'mysql', 'mariadb'] },
+    { sql: 'SELECT 1 AS a\u200binto', name: ['sqlite', 'postgres', 'mysql', 'mariadb'] },
+    { sql: 'SELECT 1 AS a\u2028into', name: ['sqlite', 'postgres', 'duckdb', 'mysql', 'mariadb'] },
     { sql: 'SELECT éfor share FROM t', name: ['postgres', 'redshift', 'mysql', 'mariadb'], checkedOn: ['postgres', 'redshift', 'mysql', 'mariadb'] },
     { sql: "SELECT éset_config('a', 'b', false)", name: ['postgres', 'redshift'], checkedOn: ['postgres', 'redshift'] },
     { sql: "SELECT äread_csv('x.csv')", name: ['duckdb', 'databricks'], checkedOn: ['duckdb', 'databricks'] },

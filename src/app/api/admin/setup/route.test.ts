@@ -53,12 +53,24 @@ describe('GET /api/admin/setup', () => {
   });
 
   it('returns every step with what is done, the starter questions and the latest answer', async () => {
+    vi.stubEnv('APP_URL', 'https://reports.example.com');
     sections.org = OrgYamlSchema.parse({ org: { allowedEmailDomains: ['acme.com'], starterQuestions: ['Orders by week?'] } }).org;
     isWarehouseConfigured.mockResolvedValue(true);
     answers.latest = { sessionId: 's-1', messageId: 'm-1', title: 'Orders' };
     const body = await (await GET()).json();
     expect(body.steps).toEqual(ids.map((id) => ({ id, done: id === 'company' || id === 'warehouse' })));
     expect(body).toMatchObject({ packManaged: false, starterQuestions: ['Orders by week?'], answer: { sessionId: 's-1', messageId: 'm-1', title: 'Orders' } });
+  });
+
+  it('hides only completed local sign-in and skips database-only steps for a spreadsheet', async () => {
+    vi.stubEnv('APP_URL', 'http://127.0.0.1:4317');
+    expect((await (await GET()).json()).steps[0]).toEqual({ id: 'company', done: false });
+    sections.org = OrgYamlSchema.parse({ org: { allowedEmailDomains: ['desktop.localhost'] } }).org;
+    sections.connections = { sales: { type: 'spreadsheet', default: true, enabled: true } };
+    isWarehouseConfigured.mockResolvedValue(true);
+    const body = await (await GET()).json();
+    expect(body.steps.map((s: { id: string }) => s.id)).toEqual(['llm', 'warehouse', 'business', 'extras', 'first-question']);
+    expect(body.starterQuestions[0]).toContain('spreadsheet');
   });
 
   it('reads a warehouse check that throws as not connected', async () => {

@@ -224,7 +224,7 @@ describe('GuidedSetup', () => {
     render(<GuidedSetup requestedStep={null} extras={[]} />);
     await screen.findByRole('heading', { name: 'Where does your data live?' });
     fireEvent.click(screen.getByRole('button', { name: 'Not sure' }));
-    expect(screen.getByRole('note').textContent).toContain('Supabase and Neon are PostgreSQL');
+    expect(screen.getByRole('note').textContent).toContain('Supabase and Neon use PostgreSQL');
     fireEvent.click(screen.getByRole('button', { name: /^PostgreSQL/ }));
     expect(panel().textContent).toContain('Recommended: connect as a read-only user or role.');
     fireEvent.click(screen.getByRole('button', { name: 'save postgres' }));
@@ -235,8 +235,8 @@ describe('GuidedSetup', () => {
     serve(state(['company', 'llm', 'warehouse', 'schemas']));
     render(<GuidedSetup requestedStep={null} extras={[]} />);
     const choices = await screen.findByRole('radiogroup', { name: 'Do you use dbt?' });
-    expect(within(choices).getByRole('radio', { name: /Yes.*Recommended/ })).toBeTruthy();
-    fireEvent.click(within(choices).getByRole('radio', { name: /^No/ }));
+    expect(within(choices).getByRole('radio', { name: /^No/ }).getAttribute('aria-checked')).toBe('true');
+    expect(within(choices).queryByText('Recommended')).toBeNull();
     expect(screen.getByTestId('drafter')).toBeTruthy();
     expect(screen.queryByTestId('connectors')).toBeNull();
     fireEvent.click(within(choices).getByRole('radio', { name: /^Yes/ }));

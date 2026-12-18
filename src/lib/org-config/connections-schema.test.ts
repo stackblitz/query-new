@@ -46,6 +46,7 @@ const MINIMAL: Record<(typeof CONNECTION_TYPES)[number], string> = {
   bigquery: 'projectId: acme-analytics, location: US, datasets: [marts], auth: { mode: service-account-json, secretRef: secret:K }',
   databricks: 'host: dbc-1234abcd-5678.cloud.databricks.com, httpPath: /sql/1.0/warehouses/abc123, catalog: main, schemas: [gold], auth: { mode: pat, secretRef: secret:T }',
   clickhouse: 'url: "https://ch.example.com:8443", databases: [default], username: r, auth: { mode: password, secretRef: secret:P }',
+  spreadsheet: 'sheetRef: secret:DB_SALES_SHEET',
   motherduck: 'database: analytics, auth: { mode: token, secretRef: secret:T }',
   mysql: 'host: db.example.com, databases: [app], user: r, auth: { mode: password, secretRef: secret:P }',
 };

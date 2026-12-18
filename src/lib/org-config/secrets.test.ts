@@ -142,6 +142,11 @@ afterEach(() => {
 });
 
 describe('setOrgSecret', () => {
+  it('does not raise the size limit for ordinary writes under a spreadsheet name', async () => {
+    await expect(setOrgSecret(ORG, 'DB_ORDERS_SHEET', 'x'.repeat(65537), 'admin@example.com')).rejects.toThrow();
+    expect(insertedValues).toHaveLength(0);
+  });
+
   it('stores only ciphertext and returns no value', async () => {
     const result = await setOrgSecret(ORG, 'GITHUB_TOKEN', 'ghp_plaintext', 'admin@example.com');
     expect(result).toEqual({ name: 'GITHUB_TOKEN', updatedAt: expect.any(Date) });
