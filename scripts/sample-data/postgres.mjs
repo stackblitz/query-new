@@ -163,6 +163,9 @@ export const USAGE = `Usage:
 
 export class UsageError extends Error {}
 
+/** An argument as a message may show it: one that is, or holds, a URL is masked, since it may carry a password. */
+const shownArg = (arg) => (/:\/\/|@|^postgres/i.test(arg) ? `${/^--[\w-]+=/.test(arg) ? arg.slice(0, arg.indexOf('=') + 1) : ''}<url>` : arg);
+
 /**
  * The command line, as { mode: 'write' | 'check' } or { mode: 'load', url, replace }. Throws UsageError, whose
  * message never repeats the URL: it may hold a password.
@@ -183,7 +186,7 @@ export function parseArgs(argv) {
     } else if (arg === '--replace') {
       replace = true;
     } else {
-      throw new UsageError(`Unknown argument "${arg.startsWith('postgres') ? '<url>' : arg}".`);
+      throw new UsageError(`Unknown argument "${shownArg(arg)}".`);
     }
   }
   if (replace && mode !== 'load') throw new UsageError('--replace only goes with --load.');

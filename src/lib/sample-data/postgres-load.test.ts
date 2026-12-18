@@ -41,13 +41,23 @@ describe('parseArgs', () => {
     [['--check', '--load', URL_], 'Pass one of --check and --load.'],
     [['--load', URL_, '--load', URL_], 'Pass one of --check and --load.'],
     [['--force'], 'Unknown argument "--force".'],
+    [[URL_], 'Unknown argument "<url>".'],
+    [[`--load=${URL_}`], 'Unknown argument "--load=<url>".'],
   ])('refuses %j', (argv, message) => {
     expect(() => parseArgs(argv)).toThrow(UsageError);
     expect(() => parseArgs(argv)).toThrow(message);
   });
 
   it('never repeats a URL in its messages', () => {
-    for (const argv of [[URL_], ['--load', URL_, URL_], ['--load', 'mysql://u:s3cr%40t@h/acme']]) {
+    for (const argv of [
+      [URL_],
+      ['--load', URL_, URL_],
+      ['--load', 'mysql://u:s3cr%40t@h/acme'],
+      // Shapes the mask must not miss: --load=<url>, another case, no scheme.
+      [`--load=${URL_}`],
+      ['POSTGRESQL://reader:s3cr%40t@db.example.com/acme'],
+      ['reader:s3cr%40t@db.example.com/acme'],
+    ]) {
       expect(() => parseArgs(argv)).toThrow(UsageError);
       try {
         parseArgs(argv);
