@@ -138,6 +138,10 @@ export function parseBusinessFacts(knowledge: string | undefined): BusinessFacts
 const TABLE_PREFIX = /^(fct|fact|dim|mart|rpt|agg|obt|vw|v)_/i;
 const FACT_TABLE = /^(fct|fact)_/i;
 
+// A name goes into a question every member is offered, and one click sends to the model: only plain
+// identifiers do. Anyone who can create a table can name it anything, quoted.
+const PLAIN_NAME = /^[A-Za-z0-9_$]+$/;
+
 const subject = (table: string) => table.replace(TABLE_PREFIX, '').replace(/_+/g, ' ').trim().toLowerCase();
 
 /**
@@ -146,7 +150,8 @@ const subject = (table: string) => table.replace(TABLE_PREFIX, '').replace(/_+/g
  * schemas themselves when they list no tables. Each fits org.starterQuestions.
  */
 export function starterQuestionsFrom(schemas: readonly { name: string; tables: readonly string[] }[]): string[] {
-  const tables = schemas.flatMap((s) => s.tables.map((table) => ({ schema: s.name, table })));
+  const named = schemas.filter((s) => PLAIN_NAME.test(s.name));
+  const tables = named.flatMap((s) => s.tables.filter((table) => PLAIN_NAME.test(table)).map((table) => ({ schema: s.name, table })));
   const ordered = [...tables.filter((t) => FACT_TABLE.test(t.table)), ...tables.filter((t) => !FACT_TABLE.test(t.table))];
   const seen = new Set<string>();
   const distinct = ordered.filter((t) => {
@@ -160,7 +165,7 @@ export function starterQuestionsFrom(schemas: readonly { name: string; tables: r
     a && `How have ${subject(a.table)} trended month by month over the last year?`,
     b && `What stands out in ${subject(b.table)} over the last 30 days?`,
     c && `What does ${c.schema}.${c.table} hold, and what can I ask about it?`,
-    ...schemas.map((s) => `What tables are in ${s.name}, and what can I ask about them?`),
+    ...named.map((s) => `What tables are in ${s.name}, and what can I ask about them?`),
     'What data can you answer from, and what should I ask first?',
   ].filter((q): q is string => Boolean(q) && q!.length <= STARTER_QUESTION_MAX_CHARS);
   return [...new Set(questions)].slice(0, 3);

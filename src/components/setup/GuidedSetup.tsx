@@ -187,6 +187,11 @@ export function GuidedSetup({ requestedStep, extras }: { requestedStep: string |
                   Skip for now
                 </Button>
               )}
+              {loadError && (
+                <p role="alert" className="w-full text-sm text-destructive">
+                  {loadError} Try again.
+                </p>
+              )}
               {notDone && (
                 <p role="status" className="w-full text-sm text-muted-foreground">
                   Not done yet: finish and save the form above, or skip it for now. It stays on your Finish setup list.
@@ -248,6 +253,9 @@ const ANTHROPIC_KEYS_URL = 'https://console.anthropic.com/settings/keys';
 function LlmStep() {
   const [choice, setChoice] = useState<ProviderChoice | null>(null);
   const [secrets, setSecrets] = useState<string[]>([]);
+  // Whether the list has answered: until then a stored key would look like none, and the form for a new one would be replaced, with what was typed, when it arrives.
+  const [listed, setListed] = useState(false);
+  const [refetch, setRefetch] = useState(0);
   // The keys saved here: stored before the refetch below lists them, each for its own provider only.
   const [savedKeys, setSavedKeys] = useState<string[]>([]);
 
@@ -255,8 +263,9 @@ function LlmStep() {
     fetch('/api/admin/org-secrets')
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { secrets?: { name: string }[] } | null) => setSecrets((data?.secrets ?? []).map((s) => s.name)))
-      .catch(() => {});
-  }, [savedKeys]);
+      .catch(() => {})
+      .finally(() => setListed(true));
+  }, [savedKeys, refetch]);
 
   const provider = choice && choice !== 'none' ? choice : null;
   const secret = provider ? KEY_SECRET[provider] : null;
@@ -283,7 +292,8 @@ function LlmStep() {
           </Button>
         </div>
       )}
-      {provider && secret && (
+      {provider && secret && !listed && <p className="text-sm text-muted-foreground">Loading…</p>}
+      {provider && secret && listed && (
         <>
           <div className="space-y-2">
             {stored ? (
@@ -300,7 +310,14 @@ function LlmStep() {
               <>
                 <h3 className="text-sm font-medium">1. Enter the key</h3>
                 <KeyHelp provider={provider} entering />
-                <OrgSecretInput key={secret} name={secret} createOnly onSaved={() => setSavedKeys((prev) => [...prev, secret])} />
+                <OrgSecretInput
+                  key={secret}
+                  name={secret}
+                  createOnly
+                  onSaved={() => setSavedKeys((prev) => [...prev, secret])}
+                  // The key is stored after all (the list was out of date): read it again, and the step shows it as saved.
+                  onStale={() => setRefetch((n) => n + 1)}
+                />
               </>
             )}
           </div>

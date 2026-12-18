@@ -56,7 +56,7 @@ After a schema change, run `npm run db:generate` and `npm run db:check`, and
 commit the migration with its snapshot.
 
 If you touched the desktop app in `desktop/`, also run its own checks (the
-root ones leave that folder out):
+root tests and type-check leave that folder out; the root ESLint covers it):
 
 ```bash
 cd desktop && npm ci && npm run typecheck && npm test

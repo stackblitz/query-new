@@ -15,7 +15,7 @@ Choose a provider your team allows to process your data. An API key is a passwor
 | --- | --- | --- |
 | Anthropic | [Console → Settings → API keys](https://console.anthropic.com/settings/keys) | Create a key. Start with the suggested model. |
 | Amazon Bedrock | [AWS → Amazon Bedrock → API keys](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html) | Enter the Bedrock key and select the same AWS region. Check that your account has access to the model. |
-| OpenAI | [API keys](https://platform.openai.com/api-keys) and [models](https://platform.openai.com/docs/models) | Enter a project key. Copy an available model ID into **Default model**. Leave **Base URL** blank for OpenAI itself. |
+| OpenAI | [API keys](https://platform.openai.com/api-keys) and [models](https://developers.openai.com/api/docs/models) | Enter a project key. Copy an available model ID into **Default model**. Leave **Base URL** blank for OpenAI itself. |
 | OpenRouter | [Settings → Keys](https://openrouter.ai/settings/keys) and [models](https://openrouter.ai/models) | Enter the key and copy the full model ID, including the provider and slash. |
 
 For a custom OpenAI-compatible host, ask your administrator to set up the URL and its key together through the organization configuration import. The form blocks new custom hosts to prevent sending a key to the wrong service. Use the model ID supplied by that service.

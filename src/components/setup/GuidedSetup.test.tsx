@@ -18,8 +18,11 @@ vi.mock('@/components/settings/LlmSettings', async (importOriginal) => ({
   LlmSettings: (props: { initialProvider?: string; initialKeyRef?: string }) => <div data-testid="llm-settings">{JSON.stringify(props)}</div>,
 }));
 vi.mock('@/components/settings/OrgSecretInput', () => ({
-  OrgSecretInput: (props: { name: string; onSaved: () => void }) => (
+  OrgSecretInput: (props: { name: string; onSaved: () => void; onStale?: () => void }) => (
     <>
+      <button type="button" onClick={props.onStale}>
+        already stored
+      </button>
       <input aria-label="Unsaved key" type="password" />
       <div data-testid="secret-input">{props.name}</div>
       <button type="button" onClick={props.onSaved}>
@@ -156,6 +159,50 @@ describe('GuidedSetup', () => {
     expect(link.origin).toBe('https://' + host);
     expect(link.rel).toBe('noreferrer');
     if (models) expect(screen.getByRole('link', { name: models })).toBeTruthy();
+  });
+
+  it('LLM: a key the list did not show, stored meanwhile, is read again and shown as saved', async () => {
+    let stored: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url === '/api/admin/setup' ? new Response(JSON.stringify(state(['company']))) : new Response(JSON.stringify(url === '/api/admin/org-secrets' ? { secrets: stored.map((name) => ({ name })) } : {})),
+      ),
+    );
+    render(<GuidedSetup requestedStep="llm" extras={[]} />);
+    fireEvent.click(await screen.findByRole('radio', { name: /Anthropic API key/ }));
+    await screen.findByRole('heading', { name: '1. Enter the key' });
+    // The server refused the save: the key is there already.
+    stored = ['ANTHROPIC_API_KEY'];
+    fireEvent.click(screen.getByRole('button', { name: 'already stored' }));
+    expect(await screen.findByRole('heading', { name: '1. Key saved' })).toBeTruthy();
+    expect(JSON.parse(screen.getByTestId('llm-settings').textContent!)).toEqual({ initialProvider: 'anthropic', initialKeyRef: 'secret:ANTHROPIC_API_KEY' });
+  });
+
+  it('LLM: asks for no key until the stored ones are known: a form shown before would be replaced, with what was typed', async () => {
+    let answer: (res: Response) => void = () => {};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        url === '/api/admin/org-secrets' ? new Promise<Response>((resolve) => void (answer = resolve)) : Promise.resolve(new Response(JSON.stringify(url === '/api/admin/setup' ? state(['company']) : {}))),
+      ),
+    );
+    render(<GuidedSetup requestedStep="llm" extras={[]} />);
+    fireEvent.click(await screen.findByRole('radio', { name: /Anthropic API key/ }));
+    expect(screen.queryByTestId('secret-input')).toBeNull();
+    expect(screen.queryByTestId('llm-settings')).toBeNull();
+    answer(new Response(JSON.stringify({ secrets: [{ name: 'ANTHROPIC_API_KEY' }] })));
+    expect(await screen.findByRole('heading', { name: '1. Key saved' })).toBeTruthy();
+  });
+
+  it('says so when Continue or Skip cannot read where the setup stands, and stays on the step', async () => {
+    serve(state(['company']));
+    render(<GuidedSetup requestedStep={null} extras={[]} />);
+    await screen.findByRole('heading', { name: 'Which AI provider can you use?' });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'The database is not answering' }), { status: 503 })));
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Try again.');
+    expect(screen.getByRole('heading', { name: 'Which AI provider can you use?' })).toBeTruthy();
   });
 
   it('LLM: a key saved here is stored for its own provider only', async () => {

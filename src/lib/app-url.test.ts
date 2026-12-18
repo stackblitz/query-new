@@ -41,10 +41,11 @@ describe('getAppUrl', () => {
     ['http://192.168.1.20:3000', false],
     ['https://127.0.0.1.example.com', false],
     ['not a url', false],
-  ])('knows an install only its own computer can open: %s', async (url, local) => {
-    vi.stubEnv('APP_URL', url);
+  ])('knows an address only its own computer can open: %s', async (url, local) => {
+    // Whatever APP_URL says: a server without one is still reached at its public host.
+    vi.stubEnv('APP_URL', local ? 'https://query.example.com' : undefined);
     const { isLocalOnly } = await import('./app-url');
-    expect(isLocalOnly()).toBe(local);
+    expect(isLocalOnly(url)).toBe(local);
   });
 
   it('stays quiet in development, on port 3000 by default', async () => {

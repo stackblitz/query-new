@@ -24,14 +24,15 @@ export function getAppUrl(): string {
 }
 
 /**
- * Whether this install's links open on its own computer only: its base URL is
- * a loopback address, as the desktop app's always is and a server's is until
- * APP_URL is set. Nobody else can sign in to it or open a link it makes, so
- * the guided setup doesn't offer to invite anyone.
+ * Whether `url` is an address only its own computer can open: a loopback
+ * host, as the desktop app's always is. Asked of the address a request came
+ * on (getRequestAppUrl), not of APP_URL: a server that sets none is still
+ * reached at its public host, and nobody else can sign in to an install that
+ * is opened at 127.0.0.1, so the guided setup doesn't offer to invite anyone.
  */
-export function isLocalOnly(): boolean {
+export function isLocalOnly(url: string): boolean {
   try {
-    const { hostname } = new URL(getAppUrl());
+    const { hostname } = new URL(url);
     return hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '[::1]' || /^127\.\d+\.\d+\.\d+$/.test(hostname);
   } catch {
     return false;

@@ -48,6 +48,7 @@ export function SchemaPicker({ onSaved }: { onSaved: () => void }) {
       return;
     }
     setListed(got);
+    setProblem(null);
     // What is saved, else the recommended ones: a starting point, never saved unseen.
     const start = got.picked.length > 0 ? got.schemas.filter((s) => got.picked.includes(s.name) && (!s.catalog || s.catalog === got.pickedDatabase)) : got.schemas.filter((s) => s.advice === 'recommended');
     setPicked(new Set(start.map(keyOf)));
