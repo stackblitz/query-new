@@ -164,6 +164,9 @@ describe('GuidedSetup', () => {
     const choices = await screen.findByRole('radiogroup', { name: 'AI provider' });
     fireEvent.click(within(choices).getByRole('radio', { name: /Anthropic API key/ }));
     fireEvent.click(screen.getByRole('button', { name: 'save key' }));
+    expect(screen.getByRole('heading', { name: '1. Key saved' })).toBeTruthy();
+    expect(screen.getByText('Replace the saved key').closest('details')?.open).toBe(false);
+    expect(screen.queryByText(/Paste it below/)).toBeNull();
     expect(JSON.parse(screen.getByTestId('llm-settings').textContent!)).toEqual({ initialProvider: 'anthropic', initialKeyRef: 'secret:ANTHROPIC_API_KEY' });
     fireEvent.click(within(choices).getByRole('radio', { name: /Amazon Bedrock/ }));
     expect(JSON.parse(screen.getByTestId('llm-settings').textContent!)).toEqual({ initialProvider: 'bedrock' });

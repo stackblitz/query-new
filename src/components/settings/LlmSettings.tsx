@@ -523,7 +523,7 @@ export function LlmSettings({ initialProvider, initialKeyRef }: { initialProvide
           longer re-sync.
         </p>
       )}
-      {!loaded.llm &&
+      {!loaded.llm && !initialKeyRef &&
         (loaded.deploymentDefaults ? (
           <p className="rounded-md border p-3 text-sm text-muted-foreground">
             No LLM settings are saved, so runs use this deployment&apos;s environment settings. Saving here replaces them
@@ -543,6 +543,7 @@ export function LlmSettings({ initialProvider, initialKeyRef }: { initialProvide
           <select
             id={`${id}-provider`}
             value={form.provider}
+            disabled={initialProvider !== undefined}
             onChange={(e) => setForm((prev) => withProvider(prev, e.target.value as Provider))}
             className="h-9 w-full max-w-sm rounded-md border bg-background px-2 text-sm"
           >

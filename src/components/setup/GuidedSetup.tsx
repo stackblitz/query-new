@@ -286,13 +286,23 @@ function LlmStep() {
       {provider && secret && (
         <>
           <div className="space-y-2">
-            <h3 className="text-sm font-medium">1. Enter the key</h3>
-            <KeyHelp provider={provider} entering />
-            <p className="text-xs text-muted-foreground">
-              Saved encrypted as the org secret <code>{secret}</code>
-              {secrets.includes(secret) ? ', which is already set: save only to replace it.' : '.'}
-            </p>
-            <OrgSecretInput key={secret} name={secret} existingNames={secrets} confirmOverwrite={secrets.includes(secret)} onSaved={() => setSavedKeys((prev) => [...prev, secret])} />
+            {stored ? (
+              <>
+                <h3 className="text-sm font-medium">1. Key saved</h3>
+                <p className="text-xs text-muted-foreground">Your saved key is selected below. Go to step 2 to test it.</p>
+                <details key={secret}>
+                  <summary className="cursor-pointer text-sm">Replace the saved key</summary>
+                  <p className="my-2 text-xs text-muted-foreground">Rotate replaces the key everywhere it is used.</p>
+                  <OrgSecretInput name={secret} existingNames={secrets.includes(secret) ? secrets : [...secrets, secret]} confirmOverwrite onSaved={() => setSavedKeys((prev) => [...prev, secret])} />
+                </details>
+              </>
+            ) : (
+              <>
+                <h3 className="text-sm font-medium">1. Enter the key</h3>
+                <KeyHelp provider={provider} entering />
+                <OrgSecretInput key={secret} name={secret} createOnly onSaved={() => setSavedKeys((prev) => [...prev, secret])} />
+              </>
+            )}
           </div>
           <div className="space-y-2">
             <h3 className="text-sm font-medium">2. Choose a model, test it and save</h3>

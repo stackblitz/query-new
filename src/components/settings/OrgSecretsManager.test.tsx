@@ -354,6 +354,14 @@ describe('OrgSecretInput', () => {
     expectValueNowhere();
   });
 
+  it('first-time setup adds a fixed name without permission to replace it', async () => {
+    render(<OrgSecretInput name="OPENAI_KEY" createOnly />);
+    fireEvent.change(screen.getByLabelText('New value for OPENAI_KEY'), { target: { value: VALUE } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(requests).toContainEqual({ method: 'PUT', url: '/api/admin/org-secrets/OPENAI_KEY', body: { value: VALUE, create: true } }));
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
   it('with a fixed name, asks before saving even when existingNames does not list it', async () => {
     render(<OrgSecretInput name="WAREHOUSE_PASSWORD" />);
     fireEvent.change(screen.getByLabelText('New value for WAREHOUSE_PASSWORD'), { target: { value: VALUE } });

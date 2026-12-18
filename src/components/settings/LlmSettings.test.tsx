@@ -78,6 +78,14 @@ async function renderLoaded() {
 const save = () => fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
 
 describe('LlmSettings', () => {
+  it('uses the provider chosen in setup and its saved key without asking for them again', async () => {
+    loaded = { version: 2, packOwned: false, llm: null, error: null, deploymentDefaults: false };
+    render(<LlmSettings initialProvider="anthropic" initialKeyRef="secret:ANTHROPIC" />);
+    expect(await screen.findByLabelText('Provider')).toHaveProperty('disabled', true);
+    expect(screen.getByLabelText('API key')).toHaveProperty('value', 'secret:ANTHROPIC');
+    expect(screen.queryByText(/Save the API key as an org secret/)).toBeNull();
+  });
+
   it('shows the stored values and saves edits against the loaded version', async () => {
     expect(await renderLoaded()).toHaveProperty('value', 'anthropic');
     expect(screen.getByLabelText('API key')).toHaveProperty('value', 'secret:ANTHROPIC');
