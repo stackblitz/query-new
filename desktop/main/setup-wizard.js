@@ -108,7 +108,8 @@ export function validateSetupAnswers(raw) {
  * The profile and config to start with: the config's, or the setup screen's
  * answers on a first start. Null when the screen was closed without
  * finishing: the app is quitting (no window is left).
- * @param {{ userDataDir: string; config: Config; readyChecks: () => Promise<ReadyCheck[]> }} options
+ * @param {{ userDataDir: string; config: Config; readyChecks: () => Promise<ReadyCheck[]>; show?: boolean }} options
+ *   show false: the screen is never shown (the smoke test's, which answers it itself)
  * @returns {Promise<Setup | null>}
  */
 export async function setUpIfNeeded(options) {
@@ -118,10 +119,10 @@ export async function setUpIfNeeded(options) {
 }
 
 /**
- * @param {{ userDataDir: string; config: Config; readyChecks: () => Promise<ReadyCheck[]> }} options
+ * @param {{ userDataDir: string; config: Config; readyChecks: () => Promise<ReadyCheck[]>; show?: boolean }} options
  * @returns {Promise<Setup | null>}
  */
-function runSetupWizard({ userDataDir, readyChecks }) {
+function runSetupWizard({ userDataDir, readyChecks, show = true }) {
   return new Promise((resolve) => {
     const ses = session.fromPartition(PARTITION);
     ses.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
@@ -195,7 +196,7 @@ function runSetupWizard({ userDataDir, readyChecks }) {
       ipcMain.removeHandler(SUBMIT_CHANNEL);
       if (!done) resolve(null);
     });
-    window.once('ready-to-show', () => window.show());
+    if (show) window.once('ready-to-show', () => window.show());
     window.loadFile(PAGE).catch((error) => console.error('[query-desktop] The setup screen could not load:', error));
   });
 }

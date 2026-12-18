@@ -1,11 +1,11 @@
-import { app, dialog, net, safeStorage, screen, shell } from 'electron';
+import { BrowserWindow, app, dialog, net, safeStorage, screen, shell } from 'electron';
 import { spawn } from 'node:child_process';
 import { chmodSync, createWriteStream, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setUpAppIcon } from './app-icon.js';
 import { setUpAppMenu, updateMenuItem } from './app-menu.js';
-import { readConfig, restoredWindow, updateConfig } from './config.js';
+import { defaultConfig, readConfig, restoredWindow, updateConfig } from './config.js';
 import { prepareFirstRun } from './first-run.js';
 import { isStaleBundle } from './mac-bundle.js';
 import { SchemaNewerError, migrateDatabase } from './migrate.js';
@@ -17,7 +17,7 @@ import { KeychainUnavailableError, loadSecrets } from './secrets.js';
 import { appUrlFor, migrateEnv, newTrustedHeader, serverEnv } from './server-env.js';
 import { startServer, stopServer, waitForHealth } from './server-process.js';
 import { setUpIfNeeded } from './setup-wizard.js';
-import { isSmokeRun, runSmoke, smokeDir } from './smoke.js';
+import { SMOKE_EMAIL, isSmokeRun, runSmoke, smokeDir } from './smoke.js';
 import { snapshotBeforeUpdate } from './snapshot.js';
 import { setUpUpdates } from './updates-ui.js';
 import { adoptSignIn, clearSessionCookies, createAppWindow, guardNavigation, setUpAppSession } from './window.js';
@@ -246,6 +246,51 @@ async function start() {
 }
 
 /**
+ * The smoke test's first step, on real Electron: the setup screen as a first
+ * start opens it (never shown here), answered through its own page, so the
+ * page, its preload's bridge and main's checks all take part. An address the
+ * server would never sign in comes back with what to enter instead; a good
+ * one is saved as the profile.
+ * @param {string} dir the smoke's folder
+ */
+async function setupScreenAnswers(dir) {
+  const userDataDir = path.join(dir, 'setup-screen');
+  const answered = setUpIfNeeded({ userDataDir, config: defaultConfig(), readyChecks: async () => [], show: false });
+  const screenWindow = BrowserWindow.getAllWindows().at(-1);
+  if (!screenWindow) throw new Error("The setup screen didn't open.");
+  const page = screenWindow.webContents;
+  if (page.isLoading()) await new Promise((resolve) => page.once('did-finish-load', () => resolve(undefined)));
+  /** @param {string} email */
+  const answer = (email) =>
+    page.executeJavaScript(`(() => {
+      document.getElementById('start').click();
+      document.getElementById('email').value = ${JSON.stringify(email)};
+      document.getElementById('company').value = 'Smoke test';
+      document.getElementById('step-profile').requestSubmit();
+    })()`);
+  /** @param {number} ms */
+  const wait = (ms) => new Promise((resolve) => setTimeout(() => resolve(null), ms));
+  try {
+    await answer('ada+smoke@example.com');
+    let refusal = '';
+    for (const deadline = Date.now() + 15_000; refusal === '' && Date.now() < deadline; await wait(100)) {
+      refusal = await page.executeJavaScript("document.getElementById('email-error').textContent");
+    }
+    if (!refusal.includes('without the + part')) throw new Error(`The setup screen answered a +tag address with ${JSON.stringify(refusal)}.`);
+    await answer(` ${SMOKE_EMAIL.toUpperCase()} `);
+    const setup = /** @type {Awaited<typeof answered>} */ (await Promise.race([answered, wait(15_000)]));
+    if (!setup) throw new Error("The setup screen didn't take an answer within 15 s.");
+    const saved = readConfig(userDataDir).config.profile;
+    if (setup.profile.email !== SMOKE_EMAIL || saved?.email !== SMOKE_EMAIL || saved.company !== 'Smoke test') {
+      throw new Error(`The setup screen saved ${JSON.stringify(saved)}, not ${SMOKE_EMAIL} of Smoke test.`);
+    }
+    return 'refused a +tag address, then took an answer and saved it';
+  } finally {
+    if (!screenWindow.isDestroyed()) screenWindow.destroy();
+  }
+}
+
+/**
  * Opens a window that is never shown on `url` and waits for it to settle on a
  * page of the app that `arrived` takes, signed in. Resolves with that page.
  * @param {{ origin: string; url: string; arrived: (url: URL) => boolean; what: string }} options
@@ -334,7 +379,7 @@ if (isSmokeRun(process.argv)) {
   };
   app
     .whenReady()
-    .then(() => runSmoke({ dir, serverDir: SERVER_DIR, windowCheck: windowSignsIn }))
+    .then(() => runSmoke({ dir, serverDir: SERVER_DIR, setupCheck: setupScreenAnswers, windowCheck: windowSignsIn }))
     .then(
       () => end(0),
       (error) => {

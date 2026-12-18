@@ -93,9 +93,11 @@ jobs:
   # none by default: the app has to work without them (Electron's binary
   # downloads on first run, checked against the package's checksums; the
   # Postgres library links are made at start). `query-desktop --smoke`
-  # (desktop/main/smoke.js) then starts the embedded Postgres, migrates it,
-  # starts the server under Electron's Node, signs in as the shell, saves the
-  # first setup step, and has a window nobody sees sign itself in.
+  # (desktop/main/smoke.js) then answers the setup screen through its own page,
+  # starts the embedded Postgres, migrates it, starts the server under
+  # Electron's Node, signs in as the shell, saves the first setup step, and has
+  # a window nobody sees open signed in. On macOS it runs once more from the
+  # app bundle the launcher makes, which is what the Dock starts.
   desktop-smoke:
     needs: desktop-server
     strategy:
@@ -129,5 +131,17 @@ jobs:
       - name: query-desktop --smoke
         run: |
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a query-desktop --smoke 2>&1 | tee smoke.log; else query-desktop --smoke 2>&1 | tee smoke.log; fi
+          grep -F "The setup screen refused a +tag address, then took an answer" smoke.log
           grep -F "A window opened signed in" smoke.log
           grep -F "[query-desktop] Passed" smoke.log
+      # ~/Applications/Query.app: the copy of Electron the launcher makes, names
+      # and signs (desktop/main/mac-bundle.js).
+      - name: query-desktop --smoke, from Query.app
+        if: runner.os == 'macOS'
+        env:
+          QUERY_DESKTOP_APP_BUNDLE: 1
+        run: |
+          query-desktop --smoke 2>&1 | tee bundle.log
+          grep -F "[query-desktop] Passed" bundle.log
+          codesign --verify --deep --strict ~/Applications/Query.app
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' ~/Applications/Query.app/Contents/Info.plist)" = Query

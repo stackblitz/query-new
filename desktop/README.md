@@ -238,7 +238,7 @@ package on each and runs `query-desktop --smoke`
 | --- | --- |
 | `QUERY_DESKTOP_USER_DATA_DIR` | Gives a checkout a data folder of its own |
 | `QUERY_DESKTOP_SERVER_DIR` | Runs another assembled server than `server/` |
-| `QUERY_DESKTOP_APP_BUNDLE=0` | macOS: starts `Electron.app` as it is, without making `Query.app` |
+| `QUERY_DESKTOP_APP_BUNDLE=0` | macOS: starts `Electron.app` as it is, without making `Query.app`. `--smoke` does that unless it is `1` |
 
 How a start goes (`main/index.js`):
 

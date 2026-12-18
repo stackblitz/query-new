@@ -10,11 +10,12 @@ import { startServer, stopServer, waitForHealth } from './server-process.js';
 
 /**
  * `query-desktop --smoke`: checks that an install starts, for CI on every OS
- * and for anyone checking theirs. It runs a start as index.js does (the
- * embedded Postgres, `migrate.mjs --desktop`, the server under Electron's
- * Node, its ready probe) in a temporary folder, then does what a first run
- * does: signs in as the shell and saves Company & sign-in (first-run.js), and
- * has a window that is never shown open signed in (index.js windowSignsIn).
+ * and for anyone checking theirs. In a temporary folder, it answers the setup
+ * screen through its own page (index.js setupScreenAnswers), runs a start as
+ * index.js does (the embedded Postgres, `migrate.mjs --desktop`, the server
+ * under Electron's Node, its ready probe), then does what a first run does:
+ * signs in as the shell and saves Company & sign-in (first-run.js), and has a
+ * window that is never shown open signed in (index.js windowSignsIn).
  * Then it stops everything. Its secrets are generated in memory and dropped
  * with the folder: no safeStorage, so no keychain prompt, and nothing of an
  * installed app (its folder, secrets.bin, port 4317) is read or touched. A
@@ -52,8 +53,9 @@ const tailOf = (file) => (existsSync(file) ? readFileSync(file, 'utf8').trim().s
  *   waitReady?: typeof waitForHealth;
  *   stop?: typeof stopServer;
  *   firstRun?: typeof prepareFirstRun;
+ *   setupCheck?: (dir: string) => Promise<string>;
  *   windowCheck?: (identity: { origin: string; header: string; email: string; cookies: [string, string][] }) => Promise<string>;
- * }} options windowCheck: index.js's, which needs Electron; left out, that step is skipped
+ * }} options setupCheck, windowCheck: index.js's, which need Electron; left out, those steps are skipped
  */
 export async function runSmoke({
   dir,
@@ -65,6 +67,7 @@ export async function runSmoke({
   waitReady = waitForHealth,
   stop = stopServer,
   firstRun = prepareFirstRun,
+  setupCheck,
   windowCheck,
 }) {
   const postgresLogFile = path.join(dir, 'postgres.log');
@@ -78,6 +81,7 @@ export async function runSmoke({
   let failure = null;
   try {
     say(`Smoke test in ${dir}`);
+    if (setupCheck) say(`The setup screen ${await setupCheck(dir)}.`);
     postgres = await startPostgres({
       dataDir: path.join(dir, 'postgres'),
       superuserPassword: throwaway(),

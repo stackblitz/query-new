@@ -51,6 +51,11 @@ function steps({ migrateError = /** @type {Error | null} */ (null), firstRun = /
         if (firstRun === 'failed') options.log("[query-desktop] The first setup step wasn't done for you: The server didn't sign smoke@example.com in (HTTP 200).");
         return { outcome: firstRun, cookies: /** @type {[string, string][]} */ (firstRun === 'failed' ? [] : [['authjs.session-token', 'session-1']]) };
       }),
+      setupCheck: vi.fn(async (/** @type {string} */ dir) => {
+        calls.push('setup screen');
+        seen.setupDir = dir;
+        return 'took an answer and saved it';
+      }),
       windowCheck: vi.fn(async (/** @type {any} */ identity) => {
         calls.push('window');
         seen.window = identity;
@@ -72,7 +77,8 @@ describe('runSmoke', () => {
     const dir = tempDir();
     const { calls, seen, deps } = steps();
     await runSmoke({ dir, serverDir: '/server', ...deps });
-    expect(calls).toEqual(['postgres', 'migrate', 'server', 'ready', 'first run', 'window', 'stop server', 'stop postgres']);
+    expect(calls).toEqual(['setup screen', 'postgres', 'migrate', 'server', 'ready', 'first run', 'window', 'stop server', 'stop postgres']);
+    expect(seen.setupDir).toBe(dir);
     expect(seen.postgres.dataDir).toBe(path.join(dir, 'postgres'));
     expect(seen.postgres.superuserPassword).toMatch(/^[0-9a-f]{64}$/);
     expect(seen.postgres.appPassword).not.toBe(seen.postgres.superuserPassword);
@@ -95,7 +101,7 @@ describe('runSmoke', () => {
     await expect(runSmoke({ dir, serverDir: '/server', ...deps })).rejects.toThrow(
       `The smoke test failed: Migrating the database failed (1).\n\nIts logs: ${dir}`,
     );
-    expect(calls).toEqual(['postgres', 'migrate', 'stop postgres']);
+    expect(calls).toEqual(['setup screen', 'postgres', 'migrate', 'stop postgres']);
     expect(existsSync(path.join(dir, 'server.log'))).toBe(true);
   });
 
@@ -103,13 +109,23 @@ describe('runSmoke', () => {
     const dir = tempDir();
     const { calls, deps } = steps({ firstRun: 'failed' });
     await expect(runSmoke({ dir, serverDir: '/server', ...deps })).rejects.toThrow(/The first setup step ended "failed", not "saved"\.\n.*didn't sign smoke@example\.com in/);
+    expect(calls).toEqual(['setup screen', 'postgres', 'migrate', 'server', 'ready', 'first run', 'stop server', 'stop postgres']);
+  });
+
+  it('skips the setup screen and the window where there is no Electron to open them', async () => {
+    const dir = tempDir();
+    const { calls, deps } = steps();
+    await runSmoke({ dir, serverDir: '/server', ...deps, setupCheck: undefined, windowCheck: undefined });
     expect(calls).toEqual(['postgres', 'migrate', 'server', 'ready', 'first run', 'stop server', 'stop postgres']);
   });
 
-  it('skips the window where there is no Electron to open one', async () => {
+  it('fails before anything starts when the setup screen takes no answer', async () => {
     const dir = tempDir();
     const { calls, deps } = steps();
-    await runSmoke({ dir, serverDir: '/server', ...deps, windowCheck: undefined });
-    expect(calls).not.toContain('window');
+    const setupCheck = vi.fn(async () => {
+      throw new Error("The setup screen didn't take an answer within 15 s.");
+    });
+    await expect(runSmoke({ dir, serverDir: '/server', ...deps, setupCheck })).rejects.toThrow("The smoke test failed: The setup screen didn't take an answer");
+    expect(calls).toEqual([]);
   });
 });

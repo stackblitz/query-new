@@ -111,9 +111,11 @@ async function main() {
   let commandArgs = [appDir, ...args];
   // macOS (main/mac-bundle.js): start ~/Applications/Query.app, made from
   // Electron.app, so the app is "Query" with its icon, not "Electron", and
-  // Spotlight and Launchpad find it. Not for the smoke test.
-  // QUERY_DESKTOP_APP_BUNDLE=0 starts Electron.app as it is.
-  if (process.platform === 'darwin' && !args.includes('--smoke') && env.QUERY_DESKTOP_APP_BUNDLE !== '0' && existsSync(electron)) {
+  // Spotlight and Launchpad find it. QUERY_DESKTOP_APP_BUNDLE=0 starts
+  // Electron.app as it is, which the smoke test does unless =1 asks for the
+  // bundle (CI: the bundle is then what gets checked).
+  const useBundle = (env.QUERY_DESKTOP_APP_BUNDLE ?? (args.includes('--smoke') ? '0' : '1')) !== '0';
+  if (process.platform === 'darwin' && useBundle && existsSync(electron)) {
     try {
       const { ensureMacBundle } = await import('../main/mac-bundle.js');
       const pkg = JSON.parse(readFileSync(path.join(appDir, 'package.json'), 'utf8'));
