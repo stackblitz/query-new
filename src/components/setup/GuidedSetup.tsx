@@ -230,7 +230,7 @@ type ProviderChoice = Exclude<LlmProvider, 'bolt'> | 'none';
 const PROVIDERS: Choice<ProviderChoice>[] = [
   { id: 'anthropic', label: 'Anthropic API key', description: 'Claude, straight from Anthropic: the models the agent is built and tested on.', recommended: true },
   { id: 'bedrock', label: 'Amazon Bedrock', description: 'Claude through your AWS account and its billing.' },
-  { id: 'openai', label: 'OpenAI-compatible endpoint', description: 'OpenAI, or any endpoint that speaks its Chat Completions API.' },
+  { id: 'openai', label: 'OpenAI-compatible endpoint', description: 'OpenAI, or a compatible service already configured by your admin.' },
   { id: 'openrouter', label: 'OpenRouter', description: "Many providers' models behind one key." },
   { id: 'none', label: "I don't have one", description: 'Get an Anthropic key: it takes a few minutes.' },
 ];
@@ -313,7 +313,7 @@ function LlmStep() {
                   <a className="underline" target="_blank" rel="noreferrer" href={provider === 'openai' ? 'https://developers.openai.com/api/docs/models' : 'https://openrouter.ai/models'}>
                     {provider === 'openai' ? 'OpenAI models' : 'OpenRouter models'}
                   </a>{' '}
-                  into Default model. {provider === 'openai' && 'For another service, use its own key, Base URL and model ID.'}
+                  into Default model. {provider === 'openai' && 'For a custom endpoint, ask your admin to import its URL and key together before setup.'}
                 </>
               ) : 'Start with the default model.'}{' '}
               Test makes one live call and may cost money. When it says Connected, choose Save, then Continue.
@@ -399,7 +399,18 @@ function DbtStep() {
           { id: 'no', label: 'No', description: "Draft table descriptions from your database's catalog, for you to review." },
         ]}
       />
-      {uses === 'yes' && <ConnectorSettings only="dbt" />}
+      {uses === 'yes' && (
+        <>
+          <p className="text-sm text-muted-foreground">
+            In GitHub, copy the owner and project name into <code>repo</code> as <code>owner/project</code>.
+            For <code>root</code>, use the folder containing{' '}
+            <a href="https://docs.getdbt.com/reference/dbt_project.yml" target="_blank" rel="noreferrer" className="underline">dbt_project.yml</a>.
+            Leave it blank if the file is at the top level. Ask your admin for read-only access to this repository.
+            Use New secret beside privateKeyRef for the GitHub App key or tokenRef for a token, not both. If you’re unsure, skip this step for now.
+          </p>
+          <ConnectorSettings only="dbt" />
+        </>
+      )}
       {uses === 'no' && <OrgConfigDrafter />}
     </>
   );

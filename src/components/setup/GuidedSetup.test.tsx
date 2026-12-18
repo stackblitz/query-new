@@ -194,6 +194,7 @@ describe('GuidedSetup', () => {
     expect(screen.queryByTestId('connectors')).toBeNull();
     fireEvent.click(within(choices).getByRole('radio', { name: /^Yes/ }));
     expect(screen.getByTestId('connectors').textContent).toBe('dbt');
+    expect(screen.getByRole('link', { name: 'dbt_project.yml' }).getAttribute('href')).toBe('https://docs.getdbt.com/reference/dbt_project.yml');
     expect(screen.queryByTestId('drafter')).toBeNull();
   });
 
