@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Local files only, no inline code: the page needs nothing else. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Set up Query</title>
+    <link rel="stylesheet" href="setup.css" />
+    <script src="setup.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <img class="brand" src="wordmark.svg" alt="Query" />
+
+      <!-- 1. What Query is, and what setting it up takes. -->
+      <section id="step-welcome" class="step">
+        <h1>Welcome to Query</h1>
+        <p class="lead">Ask your data questions in plain English, and get answers, charts and dashboards you can check.</p>
+        <p>Setting up takes about five minutes:</p>
+        <ol class="steps">
+          <li>Tell Query who you are.</li>
+          <li>
+            Connect an AI provider, such as Anthropic or OpenAI. You'll need an API key, and Query shows you where to get
+            one.
+          </li>
+          <li>Connect the data you want to ask about: Supabase, Snowflake, BigQuery, PostgreSQL and more.</li>
+        </ol>
+        <p class="note">
+          What Query saves stays on this computer. Your questions go to the AI provider you choose, and your queries to
+          your own database.
+        </p>
+        <div class="actions">
+          <button type="button" id="start">Get started</button>
+        </div>
+      </section>
+
+      <!-- 2. About you -->
+      <form id="step-profile" class="step" novalidate hidden>
+        <p class="progress">Step 1 of 2</p>
+        <h1>About you</h1>
+        <p class="lead">Query signs you in as you on this computer, so there is no password to remember.</p>
+        <label for="email">Your email</label>
+        <input id="email" name="email" type="email" autocomplete="email" maxlength="254" aria-describedby="email-hint email-error" required />
+        <p class="hint" id="email-hint">It names you in the app. Nothing is sent to it, and it isn't shared.</p>
+        <p class="error" id="email-error" hidden></p>
+        <label for="company">Company or team name <span class="hint">Optional</span></label>
+        <input id="company" name="company" type="text" autocomplete="organization" maxlength="200" aria-describedby="company-hint company-error" />
+        <p class="hint" id="company-hint">Shown in the app. You can change it later in Settings.</p>
+        <p class="error" id="company-error" hidden></p>
+        <div class="actions">
+          <button type="button" class="secondary" id="back">Back</button>
+          <button type="submit" id="finish">Set up Query</button>
+        </div>
+      </form>
+
+      <!-- 3. Ready checks, then the app opens. -->
+      <section id="step-ready" class="step" hidden aria-live="polite">
+        <p class="progress">Step 2 of 2</p>
+        <h1 id="ready-title">Getting ready</h1>
+        <p class="lead">Query checks this computer, then opens. The first time can take a minute.</p>
+        <ul id="ready-checks" class="ready-checks"></ul>
+        <p class="hint" id="ready-progress" hidden></p>
+        <p class="error" id="form-error" role="alert" hidden></p>
+        <p class="hint" id="ready-next" hidden>
+          Once it opens, Query guides you through the rest: your AI provider and the data to ask about.
+        </p>
+        <div class="actions" id="ready-actions" hidden>
+          <button type="button" class="secondary" id="ready-back">Back</button>
+          <button type="button" id="check-again">Check again</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

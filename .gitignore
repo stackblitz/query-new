@@ -84,5 +84,9 @@ dashboard-exports/
 /webcontainer-template/node_modules
 /webcontainer-template/dist
 
+# Desktop app (desktop/): its deps and the server build:server assembles
+/desktop/node_modules
+/desktop/server
+
 # Each eval run's output (evals/harness/report.ts, collector.ts). The baselines are in each pack.
 /evals/results/

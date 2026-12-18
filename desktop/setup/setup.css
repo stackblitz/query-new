@@ -1,0 +1,198 @@
+:root {
+  color-scheme: light dark;
+  --fg: #18181b;
+  --muted: #71717a;
+  --border: #e4e4e7;
+  --bg: #ffffff;
+  --accent: #18181b;
+  --accent-fg: #ffffff;
+  --error: #dc2626;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 15px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #fafafa;
+    --muted: #a1a1aa;
+    --border: #3f3f46;
+    --bg: #09090b;
+    --accent: #fafafa;
+    --accent-fg: #09090b;
+    --error: #f87171;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+main {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 40px 24px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.brand {
+  display: block;
+  height: 22px;
+  margin: 0 0 32px;
+}
+
+/* The wordmark is black; dark mode shows it white. */
+@media (prefers-color-scheme: dark) {
+  .brand {
+    filter: invert(1);
+  }
+}
+
+.progress {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+h1 {
+  margin: 4px 0 20px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.lead {
+  margin: 0 0 20px;
+  color: var(--muted);
+}
+
+/* Welcome: what setting up takes. */
+.steps {
+  margin: 0 0 20px;
+  padding-left: 20px;
+}
+
+.steps li + li {
+  margin-top: 8px;
+}
+
+.note {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.hint {
+  display: block;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+label[for] {
+  display: block;
+  margin: 16px 0 6px;
+  font-weight: 500;
+}
+
+input[type='text'],
+input[type='email'] {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.error {
+  margin: 6px 0 0;
+  color: var(--error);
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+button {
+  padding: 8px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--fg);
+  border-color: var(--border);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Getting ready: each row's status (main/ready-checks.js ReadyCheck). */
+.ready-checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.ready-checks li {
+  position: relative;
+  padding-left: 1.4em;
+}
+
+.ready-checks li::before {
+  position: absolute;
+  left: 0;
+}
+
+.ready-checks li.ok::before {
+  content: '✓';
+  color: #16a34a;
+}
+
+.ready-checks li.failed::before {
+  content: '✕';
+  color: var(--error);
+}
+
+.ready-checks li.running::before {
+  content: '…';
+  color: var(--muted);
+}
+
+#ready-progress,
+#ready-next {
+  margin-top: 16px;
+}
+
+.ready-checks li.failed .hint {
+  color: var(--fg);
+}

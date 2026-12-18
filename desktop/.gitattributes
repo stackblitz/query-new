@@ -1,0 +1,3 @@
+# LF on every OS, Windows checkouts too (core.autocrlf): a packed
+# file must not gain a \r, which breaks the bin's #! line on macOS and Linux.
+* text=auto eol=lf

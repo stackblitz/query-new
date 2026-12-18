@@ -31,5 +31,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "webcontainer-template"]
+  "exclude": ["node_modules", "webcontainer-template", "desktop"]
 }

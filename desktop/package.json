@@ -1,0 +1,54 @@
+{
+  "name": "@stackblitz/query-desktop",
+  "productName": "Query",
+  "version": "0.1.0",
+  "description": "Query as a desktop app: the self-host server and its Postgres in a window, with nothing to configure by hand.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stackblitz/query-new.git",
+    "directory": "desktop"
+  },
+  "homepage": "https://github.com/stackblitz/query-new/tree/main/desktop#readme",
+  "bugs": {
+    "url": "https://github.com/stackblitz/query-new/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "type": "module",
+  "main": "main/index.js",
+  "bin": {
+    "query-desktop": "bin/query-desktop.js"
+  },
+  "files": [
+    "assets",
+    "bin",
+    "main",
+    "npm-shrinkwrap.json",
+    "preload",
+    "server",
+    "setup",
+    "!**/*.test.js"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "build:server": "node scripts/build-server.js",
+    "prepack": "node scripts/build-server.js",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "electron": "45.8.2",
+    "embedded-postgres": "16.16.0-beta.19"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "^5",
+    "vitest": "^4.1.12"
+  }
+}

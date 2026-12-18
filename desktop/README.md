@@ -1,0 +1,297 @@
+# Query desktop
+
+Query on your own computer: the same app as the
+[self-host bundle](../docs/SELF_HOST.md), without Docker. One command installs
+it, a short setup screen asks who you are, and the app then walks you through
+connecting an AI provider and your data.
+
+## Install
+
+You need [Node.js](https://nodejs.org) 22.12 or later, on macOS, Windows or Linux.
+
+```bash
+npm install -g @stackblitz/query-desktop
+query-desktop
+```
+
+> [!NOTE]
+> Not on npm yet. Until the first release, run it from this repository:
+> [Develop](#develop).
+
+- **The first start downloads Electron** (about 100 MB), once, and checks it
+  against the checksums that came with the package.
+- **macOS:** after the first start, Query is also in Launchpad and Spotlight
+  (`~/Applications/Query.app`). macOS asks to let "Query Safe Storage" use
+  your keychain: choose Always Allow. It may ask again after an update,
+  because the app isn't signed with a developer certificate.
+- **Windows and Linux:** start it with `query-desktop` each time.
+- **Windows:** needs the
+  [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe),
+  which most computers already have. The setup screen says so if yours doesn't.
+- **Linux:** needs a keyring (GNOME Keyring or KWallet) for the app's
+  passwords. The setup screen says so if there is none.
+- **No install scripts are needed.** npm 12 runs none unless you allow them,
+  and the app doesn't rely on them.
+
+## Set up
+
+About five minutes, and nothing to edit by hand: no environment variables, no
+config files.
+
+1. **The setup screen** (first start only) asks for your email and,
+   optionally, a company or team name, then checks your computer and starts
+   the app. The email names you in the app. Nothing is sent to it.
+2. **The guided setup** opens in the app and asks one question at a time:
+
+   | Step | What you need | Where it comes from |
+   | --- | --- | --- |
+   | AI provider | An API key for Anthropic, OpenAI, OpenRouter or Amazon Bedrock | The step links to where each provider issues keys, and tests yours with one live call |
+   | Your data | A read-only login for the database to ask about: Supabase, Snowflake, BigQuery, PostgreSQL, Redshift, Databricks, ClickHouse, MotherDuck or MySQL | Each engine has a guide beside its form: where every field is found, and the SQL that makes a read-only role |
+   | Reporting schemas | Nothing | You pick from the schemas found in your database |
+   | Table descriptions | A dbt repository on GitHub, or nothing | Without dbt, the app drafts descriptions from the database for you to review |
+   | Business facts | A sentence on what you do, your fiscal year, time zone and top metrics | You |
+   | First question | Nothing | Three suggested questions from your own tables |
+
+   You can skip a step and come back: the home page lists what is left under
+   **Finish setup**.
+
+## The same app as the self-host bundle
+
+The desktop app runs the server the Docker image runs, built from the same
+release tag, in the same mode, with every feature on. It replaces only what a
+self-hoster does by hand:
+
+| Self-host | Desktop |
+| --- | --- |
+| Secrets in `selfhost/.env` | Made once, kept in your OS keychain |
+| `docker compose up`: Postgres 16, migrations, the server | An embedded Postgres 16, the same migrations, the same server, started with the app |
+| The one-time setup link in the logs, then Company & sign-in | The setup screen; the app signs you in and saves that first step for you |
+
+What follows from running on one computer rather than a server:
+
+- **It runs while it is open.** Scheduled queries run only while the app is
+  open.
+- **Its links are yours alone.** They point at `http://127.0.0.1:4317`, which
+  only this computer can open. For a team, self-host.
+- **A database on `localhost` can't be a data source**, as on every install
+  ([docs/SECURITY.md](../docs/SECURITY.md), Connection hosts).
+
+## What you are trusting
+
+**Where the code comes from.** Nothing here is signed with a developer
+certificate; trust comes from how it is installed.
+
+- The npm package is built and published by this repository's release
+  workflow, with a [provenance attestation](https://docs.npmjs.com/generating-provenance-statements)
+  that names the repository, the workflow and the commit. No publishing token
+  exists. `npm install` itself doesn't check the attestation: the package's
+  page on npmjs.com shows it, and the app checks it before it installs an
+  update ([Updates](#updates)).
+- Its `npm-shrinkwrap.json` pins every dependency by hash, so `npm install`
+  fetches exactly the files the release was tested with.
+- Electron's binary comes from Electron's own releases, checked against the
+  checksums inside the pinned `electron` package. The app ignores the
+  environment variables that would skip that check or run another binary.
+- PostgreSQL's binaries come inside the pinned `@embedded-postgres/*`
+  packages. They are third-party builds
+  ([zonkyio/embedded-postgres-binaries](https://github.com/zonkyio/embedded-postgres-binaries),
+  repackaged by [embedded-postgres](https://github.com/leinelissen/embedded-postgres))
+  with no attestation of their own: the hash pins what was tested, not who
+  built it.
+
+**On your computer.**
+
+- The server listens on `127.0.0.1` only. Other computers can't reach it.
+- Only the app can sign in. The server uses its
+  [trusted-header sign-in](../docs/SECURITY.md#sign-in), with the app as the
+  proxy: the header's name is 32 random bytes made at every start, and the
+  app sends it only itself, when it signs in and on its own window's requests
+  to its own address. Another program on the computer, or another user of it,
+  gets the sign-in page and nothing else.
+- The window is sandboxed, has no access to Node or to the app's internals,
+  and opens every other site in your browser. Its sign-in cookie is cleared at
+  every start and quit.
+- The app's passwords are encrypted with a key from your keychain (macOS
+  Keychain, Windows DPAPI, a Linux keyring) and never written in plain text.
+  Without a keychain the app doesn't start.
+- **Your user account is the boundary.** A program running as you can read
+  what the app can, as with any desktop app.
+
+**What leaves your computer.** What the web app sends on any install: your
+questions to the AI provider you chose, your queries to the databases you
+connected. The app itself adds two requests: Electron's download on the first
+start, and a check of `registry.npmjs.org` for a new version at start and
+once a day.
+
+## Where your data lives
+
+One folder holds everything (Help → Show Data Folder):
+
+| OS | Folder |
+| --- | --- |
+| macOS | `~/Library/Application Support/query-desktop` |
+| Windows | `%APPDATA%\query-desktop` |
+| Linux | `~/.config/query-desktop` |
+
+| In it | What it is |
+| --- | --- |
+| `postgres/` | The database: chats, dashboards, papers, settings |
+| `secrets.bin` | The app's passwords and keys, encrypted with your keychain's key |
+| `config.json` | Your email and company name, the port (`4317`), the window's size |
+| `postgres-before-update/` | The database as it was before the last update ([Going back](#going-back-to-the-previous-version)) |
+| `logs/` | `server.log`, `postgres.log`, `update.log` |
+| `pyodide-packages/` | Python packages, downloaded when first used |
+
+`secrets.bin` holds the key that encrypts what you save in Settings (AI
+provider keys, database passwords) and the database's own passwords. It opens
+only on this computer, for your account. So:
+
+- **A backup of the folder restores on this computer** (Time Machine, File
+  History), with the app closed while it is copied.
+- **It doesn't move to another computer.** Settings → Admin → Export data
+  downloads your work (config, dashboards, papers, conversations) as files
+  you can keep.
+- **To delete everything,** quit the app and delete the folder. On macOS also
+  remove "Query Safe Storage" in Keychain Access.
+
+## Updates
+
+The app asks the npm registry for the latest version when it starts and once a
+day. When there is one it tells you once, and the menu item reads **Update to
+…** until you take it (the Query menu on macOS, Help elsewhere).
+
+**Update and restart** quits the app, then:
+
+1. downloads the version into a temporary folder, running none of its code;
+2. has npm verify the registry's signatures and the release's provenance
+   attestation (`npm audit signatures`);
+3. checks that the attestation is for exactly the downloaded file, and was
+   signed by this repository's `release.yml` running on `main`: the name in
+   its Sigstore certificate, which no other build can get;
+4. installs that same file with `npm install -g`, running no install scripts,
+   and opens the app again.
+
+If any step fails it installs nothing, opens the version you had, and says
+why. That includes an npm too old to show provenance (update it with
+`npm install -g npm@latest`). Details are in `logs/update.log`.
+
+When the app can't update itself (it wasn't installed with `npm install -g`,
+npm's folder needs `sudo`, or it can't find npm), it shows the command to run
+instead.
+
+### Going back to the previous version
+
+Before a new version first opens your database, the app copies it to
+`postgres-before-update/`. A new version may change the database, and an older
+one can't open it after that. To go back:
+
+1. Quit Query.
+2. In the data folder, rename `postgres` to `postgres-new`, and move
+   `postgres-before-update/postgres` up to `postgres`.
+3. Install the version you had: `npm install -g @stackblitz/query-desktop@<version>`
+   (`postgres-before-update/QUERY_SNAPSHOT.json` names it).
+
+What you did after the update stays in `postgres-new`; delete it when you no
+longer want it. One copy is kept: the next update replaces it. Starting an
+older version never replaces it.
+
+## Uninstall
+
+```bash
+npm uninstall -g @stackblitz/query-desktop
+rm -rf ~/Applications/Query.app   # macOS
+```
+
+Your data stays until you delete [its folder](#where-your-data-lives).
+
+## Troubleshooting
+
+- **"Port 4317 is in use by another program."** Quit that program, or set
+  `"port"` in `config.json` to another number from 1024 to 65535.
+- **"The system keychain isn't available"** (Linux): install and unlock GNOME
+  Keyring or KWallet, then start the app again.
+- **Check an install:** `query-desktop --smoke` starts everything in a
+  temporary folder, signs in, and exits 0. It touches nothing of your
+  installed app. A failure says which step failed and keeps its logs. On
+  Linux without a display: `xvfb-run -a query-desktop --smoke`.
+- **Anything else:** `logs/server.log` in the data folder has the server's
+  output.
+
+## Develop
+
+From a checkout; an installed app needs none of this.
+
+```bash
+npm ci                 # at the repository root: the server's dependencies
+cd desktop
+npm ci
+npm run build:server   # the root's build with CONNECTOR_PACK=none, assembled into desktop/server (about 2 minutes)
+npm start              # electron .
+```
+
+Checks: `npm test` and `npm run typecheck` here; the root `eslint` lints
+`desktop/`. CI runs both on macOS, Windows and Linux, then installs the packed
+package on each and runs `query-desktop --smoke`
+(`.github/workflows/desktop.yml`).
+
+| Variable (development only) | What it does |
+| --- | --- |
+| `QUERY_DESKTOP_USER_DATA_DIR` | Gives a checkout a data folder of its own |
+| `QUERY_DESKTOP_SERVER_DIR` | Runs another assembled server than `server/` |
+| `QUERY_DESKTOP_APP_BUNDLE=0` | macOS: starts `Electron.app` as it is, without making `Query.app` |
+
+How a start goes (`main/index.js`):
+
+1. One app per user: a second launch focuses the first. On macOS, a
+   `Query.app` made for another version than the package now holds hands over
+   to the launcher, which remakes it (`main/mac-bundle.js`). A config without a
+   profile shows the setup screen (`main/setup-wizard.js`, `setup/`), a local
+   page in a sandboxed window.
+2. A newer version than the one that last opened the database copies it aside
+   (`main/snapshot.js`).
+3. Postgres starts on a random loopback port with no Unix socket
+   (`main/postgres.js`); the app connects as a role that is not a superuser.
+   `scripts/migrate.mjs --desktop` migrates it, and refuses a database a newer
+   version migrated.
+4. The server starts under Electron's own binary as Node, with the
+   environment of `main/server-env.js`: the self-host contract, plus a new
+   `AUTH_TRUSTED_HEADER` name and the profile's email as
+   `BOOTSTRAP_ADMIN_EMAIL`. Nothing of the shell's own environment reaches it
+   but what the OS and the network need. It exits with the shell, however the
+   shell ends.
+5. `main/first-run.js` signs in as the shell and, while nothing is stored,
+   saves Company & sign-in through `PUT /api/admin/company`.
+6. The window opens with that sign-in (`main/window.js`), every request
+   passing `main/request-policy.js`: a window whose sign-in ran out is signed
+   in again by the server's sign-in page, without a click. The first window
+   opens on `/get-started`.
+
+## Releasing
+
+The package's version is the app's: bump `version` in `package.json` and
+`desktop/package.json` together (a test keeps them equal). Merging that
+releases both, from one tag. In `.github/workflows/release.yml`,
+`desktop-build` builds and packs the app and starts it once, with read-only
+rights; `desktop-package` publishes that file, and runs nothing else.
+
+One-time setup, by a maintainer with rights on the `@stackblitz` npm scope:
+
+1. Claim the name with a placeholder: npm configures trusted publishing only
+   for a package that exists. In an empty folder, write a `package.json` with
+   only `"name": "@stackblitz/query-desktop"` and `"version": "0.0.0"`, and run
+   `npm publish --access public`. No app is ever published by hand this way:
+   every real version is built by the workflow, in a clean checkout.
+2. On npmjs.com, add the package's trusted publisher: repository
+   `stackblitz/query-new`, workflow `release.yml`, environment `npm`. Then
+   set the package to require two-factor authentication and disallow tokens.
+3. In this repository, create the `npm` environment, restricted to the
+   `main` branch, and set the variable `PUBLISH_DESKTOP` to `true`.
+
+The next release publishes the app. `npm pack` and `npm publish` refuse to
+build it where the build would pick up local settings (an `.env.local`, a
+`NEXT_PUBLIC_*` variable): `scripts/build-server.js`.
+
+Installed apps accept an update only from that workflow, on `main`, in this
+repository (`RELEASE_SOURCE` in `main/update-helper.mjs`). Renaming the
+workflow file, moving the repository or publishing by hand makes a release
+that existing installs refuse to install themselves.
