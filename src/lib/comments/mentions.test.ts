@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_MENTIONS_PER_COMMENT, parseMentions, splitMentions, mentionLabel, mentionsAsText, mentionsForEditing, storedMentions } from './mentions';
+import { MAX_MENTIONS_PER_COMMENT, parseMentions, splitMentions, mentionLabel, mentionsAsText, mentionsForEditing, mentionsWithoutEmails, storedMentions } from './mentions';
 
 /** More distinct mentions than the cap, in order: @u0@acme.com, @u1@acme.com, ... */
 const tooMany = () =>
@@ -34,6 +34,18 @@ describe('parseMentions', () => {
 
   it('returns every mention when the limit is Infinity', () => {
     expect(parseMentions(tooMany(), Infinity)).toHaveLength(MAX_MENTIONS_PER_COMMENT + 2);
+  });
+});
+
+describe('mentionsWithoutEmails', () => {
+  it('reads a named mention as its name and one stored as an email as its local part, as typed', () => {
+    expect(mentionsWithoutEmails('cc @[Jane Doe](jane@acme.com) and @Bob.Lee@acme.com.')).toBe('cc @Jane Doe and @Bob.Lee.');
+    expect(mentionsWithoutEmails('@u1@acme.com\n@u2@acme.com')).toBe('@u1\n@u2');
+  });
+
+  it('leaves an address that is not a mention, and plain text, as written', () => {
+    expect(mentionsWithoutEmails('mail me at jane@acme.com')).toBe('mail me at jane@acme.com');
+    expect(mentionsWithoutEmails('no mentions @here')).toBe('no mentions @here');
   });
 });
 

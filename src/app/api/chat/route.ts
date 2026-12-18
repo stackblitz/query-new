@@ -28,7 +28,7 @@ import { resolveRunSurface } from '@/lib/agent/run-surface';
 import { getTrustedRequestAppUrlFrom } from '@/lib/request-url';
 import { parsePickedConnectionIds } from '@/lib/warehouse/run-connections';
 import { inviteChatMentions } from '@/lib/sessions/chat-mentions';
-import { mentionsAsText } from '@/lib/comments/mentions';
+import { mentionsWithoutEmails } from '@/lib/comments/mentions';
 
 async function isDashboardDrilldownSession(sessionId: string): Promise<boolean> {
   const [seedMessage] = await db
@@ -127,7 +127,7 @@ export async function POST(request: NextRequest) {
     // Sessions created empty (a workflow's "+ New Chat", an app view) are
     // named by their first message.
     if (!access.title && access.ownerId === user.id) {
-      const title = deriveSessionTitle(mentionsAsText(message));
+      const title = deriveSessionTitle(mentionsWithoutEmails(message));
       if (title) await db.update(sessions).set({ title }).where(and(eq(sessions.id, sessionId), eq(sessions.orgId, orgId)));
     }
 
@@ -168,11 +168,13 @@ export async function POST(request: NextRequest) {
   // Create or get session
   let currentSessionId = sessionId;
   if (!currentSessionId) {
+    // A title can go out with a public share: a mentioned teammate is in it by name, not by address.
+    const titleText = mentionsWithoutEmails(message);
     const [newSession] = await db
       .insert(sessions)
       .values({
         userId: user.id,
-        title: deriveSessionTitle(message) ?? message.slice(0, 100),
+        title: deriveSessionTitle(titleText) ?? titleText.slice(0, 100),
         workflowId: workflowId ?? null,
         orgId,
       })

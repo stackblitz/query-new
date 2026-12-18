@@ -265,6 +265,8 @@ describe('user notes', () => {
 
   it('say how many steps had run, sub-agent steps included', () => {
     const spawn: ToolActivity = { ...done('s1', 'spawn'), children: [done('c1'), done('c2')] };
+    // A steer shows only as its note: it reads as the message's bubble would.
+    expect(applyUserNote([], { messageId: 'm9', content: 'and @[Jane Doe](jane@acme.com) too' })[0].label).toBe('and @Jane Doe too');
     let acts = applyUserNote([], { messageId: 'm0', content: 'early' });
     acts = applyUserNote([...acts, done('t1'), spawn], { messageId: 'm1', content: 'later' });
     expect(userNotes(acts).map((n) => [n.note.id, n.afterStep])).toEqual([['m0', 0], ['m1', 4]]);

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import { mentionsAsText } from '@/lib/comments/mentions';
 import { userNotes } from '@/lib/tool-activity';
 import type { PendingNote, ToolActivity } from '@/types';
 import { NoteIcon } from './ToolActivityTree';
@@ -46,7 +47,7 @@ export function ReplyNotes({
         <NoteRow
           key={note.id}
           sender={who(note.senderEmail)}
-          content={note.content}
+          content={mentionsAsText(note.content)}
           status="Waiting for the next step…"
           waiting
         />

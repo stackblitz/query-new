@@ -12,11 +12,15 @@ import { formatAnswersMessage, type PendingQuestions } from '@/lib/ask-user';
 
 const OWNER = vi.hoisted(() => ({ id: 'owner-1', email: 'owner@acme.com' }));
 
+/** The rows each insert was given, by table. */
+const inserted = vi.hoisted(() => [] as { table: string; values: Record<string, unknown> }[]);
+
 /** Every select resolves to no rows; an insert returns `<table>-1` as its id. */
-function chain(result: () => unknown): unknown {
+function chain(result: () => unknown, onValues?: (values: Record<string, unknown>) => void): unknown {
   const proxy: unknown = new Proxy(() => {}, {
     get(_t, prop) {
       if (prop === 'then') return (resolve: (v: unknown) => void) => resolve(result());
+      if (prop === 'values' && onValues) return (values: Record<string, unknown>) => (onValues(values), proxy);
       return () => proxy;
     },
   });
@@ -26,7 +30,8 @@ vi.mock('@/lib/db', () => ({
   db: {
     select: () => chain(() => []),
     update: () => chain(() => []),
-    insert: (table: Parameters<typeof getTableName>[0]) => chain(() => [{ id: `${getTableName(table)}-1` }]),
+    insert: (table: Parameters<typeof getTableName>[0]) =>
+      chain(() => [{ id: `${getTableName(table)}-1` }], (values) => inserted.push({ table: getTableName(table), values })),
   },
 }));
 vi.mock('@/lib/db/helpers', () => ({ getAuthenticatedUser: vi.fn(async () => OWNER) }));
@@ -56,6 +61,7 @@ const chat = (body: Record<string, unknown>) =>
 
 beforeEach(() => {
   vi.mocked(inviteChatMentions).mockClear();
+  inserted.length = 0;
 });
 
 describe('POST /api/chat and @mention invites', () => {
@@ -75,6 +81,12 @@ describe('POST /api/chat and @mention invites', () => {
     const message = 'Hi @[Member](member@acme.com), see this';
     expect((await chat({ message, sessionId: 's1', mentionInvites: true })).status).toBe(202);
     expect(inviteChatMentions).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ sessionId: 's1', messageId: 'messages-1', content: message, author: OWNER }));
+  });
+
+  // The title can go out with a public share.
+  it("names a new conversation without a mentioned teammate's email", async () => {
+    expect((await chat({ message: 'Hi @[Member](member@acme.com) and @bob@acme.com, see this' })).status).toBe(202);
+    expect(inserted.find((row) => row.table === 'sessions')?.values).toMatchObject({ title: 'Hi @Member and @bob, see this' });
   });
 
   it('takes only a literal true', async () => {

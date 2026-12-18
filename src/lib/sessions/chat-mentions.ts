@@ -38,6 +38,10 @@ interface Recipient {
  * own Slack app, a Slack DM linking to the message. A role someone already has
  * is never changed.
  *
+ * A mention is one picked from the composer's @ list or an "@email" typed out,
+ * as in comments (parseMentions); the hint under the composer names both
+ * before the message is sent.
+ *
  * A mention reaches existing members of `orgId` only (findOrgMemberByEmail):
  * unlike the Share dialog's resolveInvitee it never creates a profile, since an
  * address pasted into a prompt shouldn't email someone who never signed in.
