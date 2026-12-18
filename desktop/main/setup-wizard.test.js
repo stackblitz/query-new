@@ -97,6 +97,8 @@ describe('the setup page', () => {
   });
 
   it("shows the repository's own wordmark", () => {
-    expect(read('../setup/wordmark.svg')).toBe(read('../../docs/assets/brand/query-wordmark-black.svg'));
+    // A Windows checkout gives the repository's copy CRLF line ends; desktop/ is always LF (.gitattributes).
+    const lf = (/** @type {string} */ text) => text.replace(/\r\n/g, '\n');
+    expect(lf(read('../setup/wordmark.svg'))).toBe(lf(read('../../docs/assets/brand/query-wordmark-black.svg')));
   });
 });
