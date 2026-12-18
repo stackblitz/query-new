@@ -1,7 +1,7 @@
 # The unit suite and the migration files check, on every PR and on the merge
 # queue. The unit suite needs no database or network; the
 # migrations check also migrates a service Postgres as a non-superuser,
-# then runs the org-deletion DB suites on it.
+# then runs every *_DB_TESTS suite on it.
 # evals.yml also runs npm test, but only for PRs touching agent, db or eval paths.
 name: checks
 
@@ -66,20 +66,21 @@ jobs:
         env:
           ADMIN_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
         run: node scripts/db/non-superuser-check.mjs migrations_check
-      # Every ORG_DELETION_DB_TESTS, SHARE_LINK_DB_TESTS and MONITOR_DB_TESTS suite, as query_owner
-      # on the database the step above migrated. deletion.db.test.ts fails while an org_id table has
-      # no row in its seed(), so a new one can't merge unseeded.
+      # Every *.db.test.ts suite gated on a process.env.*_DB_TESTS flag (the flags dbTestFlags() in
+      # scripts/db/non-superuser-check.mjs finds), with every flag set, as query_owner on
+      # the database the step above migrated, so a suite can't rot unrun behind its flag. A suite that
+      # needs another service (the BigQuery emulator) skips without it; the sample data has the step below.
+      # deletion.db.test.ts fails while an org_id table has no row in its seed(), so a new one can't
+      # merge unseeded.
       # One file at a time: run in parallel, reapply-deletions and
       # deleted-account-writes fail intermittently on each other's rows.
-      - name: Org deletion DB tests
+      - name: DB tests
         env:
           DATABASE_URL: postgres://query_owner:query_owner@127.0.0.1:5432/migrations_check
           DATABASE_SSL: 'false'
-          ORG_DELETION_DB_TESTS: '1'
-          SHARE_LINK_DB_TESTS: '1'
-          MONITOR_DB_TESTS: '1'
         run: |
-          files=$(git grep -l -e ORG_DELETION_DB_TESTS -e SHARE_LINK_DB_TESTS -e MONITOR_DB_TESTS -- '*.db.test.ts')
+          export $(git grep -ohE 'process\.env\.[A-Z][A-Z0-9_]*_DB_TESTS' -- '*.ts' | sed 's/^process\.env\.//' | sort -u | sed 's/$/=1/')
+          files=$(git grep -l -E 'process\.env\.[A-Z][A-Z0-9_]*_DB_TESTS' -- '*.db.test.ts' ':!src/lib/sample-data/postgres.db.test.ts')
           test -n "$files" # with no files, vitest would run the whole unit suite instead
           npx vitest run --no-file-parallelism $files
       # The Acme Freight sample data loads on PostgreSQL and gives the figures the Snowflake

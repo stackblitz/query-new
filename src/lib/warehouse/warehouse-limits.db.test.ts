@@ -101,8 +101,14 @@ describe.runIf(process.env.WAREHOUSE_LIMITS_DB_TESTS === '1')('warehouse limit u
     expect(await checkOrgRunLimits(orgs[1])).toBeNull();
   });
 
+  // Sequential scans priced out, as retention-purge.db.test.ts does: on a table this small, whether a Seq Scan wins
+  // turns on what earlier runs and suites left in it (dead rows, statistics), so the plan flipped on a reused
+  // database. The index that can serve the range is then used, and a Seq Scan left in the plan means none can.
   const explain = async (name: string, query: ReturnType<typeof sql>) => {
-    const result = await db.execute(sql`EXPLAIN ${query}`);
+    const result = await db.transaction(async (tx) => {
+      await tx.execute(sql`SET LOCAL enable_seqscan = off`);
+      return tx.execute(sql`EXPLAIN ${query}`);
+    });
     const plan = result.rows.map((r) => String((r as Record<string, unknown>)['QUERY PLAN'])).join('\n');
     console.info(`[warehouse-limits.db.test] EXPLAIN of ${name}:\n${plan}`);
     return plan;

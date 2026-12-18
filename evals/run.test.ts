@@ -268,7 +268,14 @@ describe('evals/run.mjs', () => {
       let raw = '';
       req.on('data', (c) => (raw += c));
       req.on('end', () => {
-        posts.push({ auth: req.headers.authorization, body: JSON.parse(raw) });
+        // Recorded even when unparseable, so a malformed post still fails the assertions on posts (it shouldn't throw in the server).
+        let body: { channel: string; text: string };
+        try {
+          body = JSON.parse(raw);
+        } catch {
+          body = { channel: `(unparseable ${req.method} ${req.url})`, text: raw };
+        }
+        posts.push({ auth: req.headers.authorization, body });
         res.setHeader('Content-Type', 'application/json');
         res.end(JSON.stringify({ ok: true, ts: '1' }));
       });
@@ -285,6 +292,7 @@ describe('evals/run.mjs', () => {
     writeFileSync(path.join(dir, 'hangs.config.ts'), "console.log('config loading');\nexport default () => new Promise(() => setInterval(() => {}, 1000));\n");
   });
   afterAll(async () => {
+    server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
     rmSync(dir, { recursive: true, force: true });
   });

@@ -130,9 +130,15 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
     return next;
   }
 
+  /**
+   * The org.yaml import. Its org.yaml lists no sign-in method, and outside NODE_ENV=development none is offered,
+   * so it confirms the lockout, as the restores below do: that check isn't what this tests.
+   */
   async function putImport(orgId: string, yaml: string) {
     scope.orgId = orgId;
-    const res = await importConfig(new Request('http://localhost/api/admin/org-config', { method: 'PUT', body: JSON.stringify({ orgYaml: yaml }) }));
+    const res = await importConfig(
+      new Request('http://localhost/api/admin/org-config', { method: 'PUT', body: JSON.stringify({ orgYaml: yaml, allowSelfLockout: true }) }),
+    );
     return { status: res.status, body: (await res.json()) as { error?: string; issues?: { path: string; message: string }[] } };
   }
 
@@ -264,7 +270,7 @@ describe.runIf(process.env.SAVED_SQL_CONNECTIONS_DB_TESTS === '1')('saves that d
 
     scope.orgId = orgId;
     const put = async (body: object) => {
-      const res = await importConfig(new Request('http://localhost/api/admin/org-config', { method: 'PUT', body: JSON.stringify(body) }));
+      const res = await importConfig(new Request('http://localhost/api/admin/org-config', { method: 'PUT', body: JSON.stringify({ ...body, allowSelfLockout: true }) }));
       return { status: res.status, body: await res.json() };
     };
     expect(await put({ orgYaml: withDisabledApp, evalsYaml: evals('crm') })).toEqual({ status: 400, body: { error: 'Invalid org config', issues: [unknown] } });

@@ -22,6 +22,11 @@ vi.mock('@/lib/warehouse/adapters/snowflake/resolve', () => ({
     return warehouse.connection;
   },
 }));
+// Every query checks the org's tableAccess rules, which reads org config and subscribes to its changes; no LISTEN in tests.
+vi.mock('@/lib/db/pg-notify', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/db/pg-notify')>()),
+  subscribeToOrgConfigChanges: () => () => {},
+}));
 // The org's limits aren't what this tests; the query history write is.
 vi.mock('@/lib/warehouse/warehouse-limits', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/warehouse/warehouse-limits')>()),

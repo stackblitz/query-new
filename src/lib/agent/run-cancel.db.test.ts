@@ -23,6 +23,12 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
  */
 const executeRun = vi.hoisted(() => vi.fn(async (_ctx: { runId: string; sessionId: string; message: string }) => {}));
 vi.mock('./run-manager', () => ({ executeRun }));
+// Starting a queued run reads org config and the sender's org access, which subscribe to their changes; no LISTEN in tests.
+vi.mock('@/lib/db/pg-notify', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/db/pg-notify')>()),
+  subscribeToOrgConfigChanges: () => () => {},
+  subscribeToProfileAccessChanges: () => () => {},
+}));
 vi.mock('@/lib/warehouse/adapters/snowflake/resolve', () => ({ resolveWarehouse: async () => null }));
 const afterRowRead = vi.hoisted(() => ({ step: null as null | (() => Promise<void>) }));
 vi.mock('@/lib/db/org-context', async (importOriginal) => {
@@ -43,7 +49,7 @@ vi.mock('@/lib/db/org-context', async (importOriginal) => {
 
 describe.runIf(process.env.RUN_CANCEL_DB_TESTS === '1')('cancelling a run against Postgres', async () => {
   const { db } = await import('@/lib/db');
-  const { messages, organizations, profiles, runEvents, runs, sessionPlans, sessions } = await import('@/lib/db/schema');
+  const { messages, orgMemberships, organizations, profiles, runEvents, runs, sessionPlans, sessions } = await import('@/lib/db/schema');
   const { cancelRun } = await import('./run-cancel');
   const { executeRunZidane, startNextQueuedRun } = await import('./zidane/run');
   const { runInOrgScope } = await import('@/lib/db/org-context');
@@ -61,6 +67,8 @@ describe.runIf(process.env.RUN_CANCEL_DB_TESTS === '1')('cancelling a run agains
   beforeAll(async () => {
     [{ id: org }] = await db.insert(organizations).values({ slug: `rcn-${RUN}`, name: 'Run cancel' }).returning({ id: organizations.id });
     [{ id: user }] = await db.insert(profiles).values({ email: `rcn-${RUN}@example.test`, activeOrgId: org }).returning({ id: profiles.id });
+    // A queued run starts only for an enabled member of its org.
+    await db.insert(orgMemberships).values({ orgId: org, profileId: user, role: 'member' });
     [{ id: session }] = await db.insert(sessions).values({ orgId: org, userId: user, title: 'Cancelled' }).returning({ id: sessions.id });
     await listener.connect();
     listener.on('notification', (msg) => heard.push({ channel: msg.channel, payload: msg.payload ?? '' }));
