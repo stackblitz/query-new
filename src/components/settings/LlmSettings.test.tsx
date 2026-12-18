@@ -178,6 +178,14 @@ describe('LlmSettings', () => {
     expect(screen.getByLabelText('API key')).toHaveProperty('value', 'secret:GATEWAY');
   });
 
+  it("says what each provider's key is and links to where to get one", async () => {
+    const provider = await renderLoaded();
+    expect(screen.getByText(/An Anthropic API key \(it starts with sk-ant-\)/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Get an Anthropic key' }).getAttribute('href')).toBe('https://console.anthropic.com/settings/keys');
+    fireEvent.change(provider, { target: { value: 'openrouter' } });
+    expect(screen.getByRole('link', { name: 'Get an OpenRouter key' }).getAttribute('href')).toBe('https://openrouter.ai/settings/keys');
+  });
+
   it('offers Bolt with an org secret as the key, never a deployment default, and its tier aliases as models', async () => {
     // The deployment's own org: Bolt still has no default key to fall back on.
     fireEvent.change(await renderLoaded(), { target: { value: 'bolt' } });

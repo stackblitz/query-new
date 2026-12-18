@@ -112,12 +112,13 @@ function enabledOf(settings: Settings | null): boolean {
   return settings?.enabled !== false;
 }
 
-export function ConnectorSettings() {
+/** `only`: that connector alone, its form open (the guided setup's "Do you use dbt?"). */
+export function ConnectorSettings({ only }: { only?: string } = {}) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [secretNames, setSecretNames] = useState<string[]>([]);
   const [secretsAvailable, setSecretsAvailable] = useState(true);
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(only ?? null);
   const [toAdd, setToAdd] = useState('');
   const [toggleError, setToggleError] = useState<{ name: string; error: SaveError } | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
@@ -194,8 +195,9 @@ export function ConnectorSettings() {
   }
 
   const version = loaded.version;
-  const configured = loaded.connectors.filter((c) => c.configured);
-  const addable = loaded.connectors.filter((c) => !c.configured);
+  const connectors = only ? loaded.connectors.filter((c) => c.name === only) : loaded.connectors;
+  const configured = connectors.filter((c) => c.configured);
+  const addable = connectors.filter((c) => !c.configured);
   const adding = editing !== null ? addable.find((c) => c.name === editing) : undefined;
   const editingNew = adding !== undefined;
 

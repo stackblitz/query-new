@@ -194,7 +194,31 @@ in a secret and the SMTP host (a mail relay on the Docker host too). Hosts set i
 Everything below can be done in Settings; no pack or import is needed. After
 the setup link ([First owner](#first-owner)) signs you in, you land in
 Settings → Admin → Company & sign-in, and the home page lists what is left
-under **Finish setup** until each step is done:
+under **Finish setup** until each step is done. Each line opens the guided
+setup (`/get-started`, admins only, also under Settings → Admin → Guided
+setup), which asks one question per step, says why, marks the recommended
+answer and embeds the settings page that does the work. It skips steps that
+are already done and resumes at the first one still open; nothing about the
+flow itself is stored. Its steps:
+
+- **Company & sign-in** (step 1 below).
+- **Which AI provider can you use?** The key, saved as an org secret, then the
+  LLM page's Test (one live call) and its recommended default model.
+- **Where does your data live?** The engine, then the Databases form with its
+  setup guide (a read-only role, the grant SQL) and Test; then **which schemas
+  hold your reporting tables**, saved as `catalog.answerSurface` (reporting
+  names recommended, raw and staging ones flagged), with three starter
+  questions from their tables when the org has none.
+- **Do you use dbt?** Yes: the dbt connector. No: Draft org config, below.
+- **A few facts about your business**: the company name (Company & sign-in)
+  and what it does, the fiscal year start, time zone and top metrics, as the
+  `## Business facts` section of knowledge.md.
+- **Optional extras**: inviting teammates, and connecting Claude and other AI
+  apps to the MCP server. Never holds setup open.
+- **Ask your first question**, then **Did this look right?**: the chat's own
+  answer rating. Done once you have rated an answer.
+
+The settings pages behind them:
 
 1. **Company & sign-in**: your company name, the email domains that may sign
    in, and how (see [Sign-in](#sign-in)). Saving stores the install's first

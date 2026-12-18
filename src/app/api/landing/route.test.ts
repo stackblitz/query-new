@@ -32,6 +32,8 @@ const getDeclaredPackConfig = vi.fn();
 vi.mock('@/lib/org-config/pack', () => ({ getDeclaredPackConfig: () => getDeclaredPackConfig() }));
 const hasAppliedDraft = vi.fn();
 vi.mock('@/lib/onboarding/store', () => ({ hasAppliedDraft: () => hasAppliedDraft() }));
+const hasRatedAnswer = vi.fn();
+vi.mock('@/lib/setup/first-answer', () => ({ hasRatedAnswer: (...args: unknown[]) => hasRatedAnswer(...args) }));
 
 const { GET } = await import('./route');
 const { auth } = await import('@/auth');
@@ -62,6 +64,7 @@ beforeEach(() => {
   isWarehouseConfigured.mockReset().mockResolvedValue(true);
   getDeclaredPackConfig.mockReset();
   hasAppliedDraft.mockReset().mockResolvedValue(false);
+  hasRatedAnswer.mockReset().mockResolvedValue(false);
   signIn('member@acme.com');
 });
 
@@ -146,8 +149,11 @@ describe('GET /api/landing', () => {
 });
 
 describe('GET /api/landing on an install without a pack', () => {
+  // The guided setup's required steps, in its order: extras is optional.
   const steps = (done: Partial<Record<string, boolean>>) =>
-    ['company', 'warehouse', 'llm', 'draft'].map((id) => ({ id, done: done[id] ?? false }));
+    ['company', 'llm', 'warehouse', 'schemas', 'dbt', 'business', 'first-question'].map((id) => ({ id, done: done[id] ?? false }));
+  const SURFACE = OrgYamlSchema.parse({ catalog: { answerSurface: { database: 'ACME', schemas: ['marts'] } } }).catalog;
+  const FACTS = '# Acme\n\n## Business facts\n\n- What we do: Sells widgets.\n';
 
   beforeEach(() => {
     vi.stubEnv('ORG_CONFIG_PACK', '');
@@ -155,7 +161,7 @@ describe('GET /api/landing on an install without a pack', () => {
     // No LLM from the deployment env: the LLM step waits for a saved llm section.
     vi.stubEnv('LLM_PROVIDER', 'anthropic');
     vi.stubEnv('ANTHROPIC_API_KEY', '');
-    // No answer surface from the deployment env: the draft step waits for one.
+    // No answer surface from the deployment env: the schemas step waits for one.
     vi.stubEnv('ANSWER_SURFACE_DATABASE', '');
     vi.stubEnv('ANSWER_SURFACE_SCHEMAS', '');
     isWarehouseConfigured.mockResolvedValue(false);
@@ -172,26 +178,36 @@ describe('GET /api/landing on an install without a pack', () => {
     signIn('admin@acme.com');
     sections.org = OrgYamlSchema.parse({ org: { allowedEmailDomains: ['acme.com'] } }).org;
     expect((await get()).setup).toEqual(steps({ company: true }));
-    sections.catalog = OrgYamlSchema.parse({ catalog: { answerSurface: { database: 'ACME', schemas: ['marts'] } } }).catalog;
-    expect((await get()).setup).toEqual(steps({ company: true, draft: true }));
+    sections.catalog = SURFACE;
+    expect((await get()).setup).toEqual(steps({ company: true, schemas: true }));
     sections.llm = LLM;
-    expect((await get()).setup).toEqual(steps({ company: true, draft: true, llm: true }));
+    expect((await get()).setup).toEqual(steps({ company: true, schemas: true, llm: true }));
+    sections.integrations = DBT;
+    expect((await get()).setup).toEqual(steps({ company: true, schemas: true, llm: true, dbt: true }));
+    sections.knowledge = '# Acme\n\nNotes without the facts.\n';
+    expect((await get()).setup).toEqual(steps({ company: true, schemas: true, llm: true, dbt: true }));
+    sections.knowledge = FACTS;
+    expect((await get()).setup).toEqual(steps({ company: true, schemas: true, llm: true, dbt: true, business: true }));
+    hasRatedAnswer.mockResolvedValue(true);
+    expect((await get()).setup).toEqual(steps({ company: true, schemas: true, llm: true, dbt: true, business: true, 'first-question': true }));
+    expect(hasRatedAnswer).toHaveBeenCalledWith('00000000-0000-0000-0000-000000000001');
   });
 
-  it('marks the draft step done once a draft is applied, even one that set no answer surface', async () => {
+  // "Do you use dbt?": No drafts the descriptions instead.
+  it('marks the dbt step done once a draft is applied, even one that set no answer surface', async () => {
     signIn('admin@acme.com');
     hasAppliedDraft.mockResolvedValue(true);
-    expect((await get()).setup).toEqual(steps({ draft: true }));
+    expect((await get()).setup).toEqual(steps({ dbt: true }));
   });
 
-  it('marks the draft step done when the ANSWER_SURFACE_* env gives the agent its answer surface', async () => {
+  it('marks the schemas step done when the ANSWER_SURFACE_* env gives the agent its answer surface', async () => {
     signIn('admin@acme.com');
     vi.stubEnv('ANSWER_SURFACE_DATABASE', 'ACME');
     vi.stubEnv('ANSWER_SURFACE_SCHEMAS', 'marts, finance');
-    expect((await get()).setup).toEqual(steps({ draft: true }));
+    expect((await get()).setup).toEqual(steps({ schemas: true }));
   });
 
-  it('keeps the draft step open when the ANSWER_SURFACE_* env names no schema', async () => {
+  it('keeps the schemas step open when the ANSWER_SURFACE_* env names no schema', async () => {
     signIn('admin@acme.com');
     vi.stubEnv('ANSWER_SURFACE_DATABASE', 'ACME');
     vi.stubEnv('ANSWER_SURFACE_SCHEMAS', ' , ');
@@ -204,21 +220,23 @@ describe('GET /api/landing on an install without a pack', () => {
     expect((await get()).setup).toEqual(steps({ llm: true }));
   });
 
-  it('hides the checklist once every step is done, and the hints come back', async () => {
+  it('hides the checklist once every required step is done, and the hints come back', async () => {
     signIn('admin@acme.com');
     saved();
-    sections.catalog = OrgYamlSchema.parse({ catalog: { answerSurface: { database: 'ACME', schemas: ['marts'] } } }).catalog;
-    sections.llm = LLM;
+    Object.assign(sections, { catalog: SURFACE, llm: LLM, knowledge: FACTS });
+    hasRatedAnswer.mockResolvedValue(true);
     isWarehouseConfigured.mockResolvedValue(true);
     sections.semantic = SemanticYamlSchema.parse({});
     expect(await get()).toEqual({ starterQuestions: [], hints: ['no-semantic-layer'], setup: [] });
   });
 
-  it('counts a step whose section cannot be read as done', async () => {
+  it('counts a step whose section cannot be read as done, but not a failed lookup', async () => {
     signIn('admin@acme.com');
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    Object.assign(sections, { org: new OrgConfigError([]), catalog: new OrgConfigError([]), llm: new OrgConfigError([]) });
-    expect((await get()).setup).toEqual(steps({ company: true, draft: true, llm: true }));
+    Object.assign(sections, { org: new OrgConfigError([]), catalog: new OrgConfigError([]), llm: new OrgConfigError([]), knowledge: new OrgConfigError([]) });
+    hasRatedAnswer.mockRejectedValue(new Error('connection refused'));
+    hasAppliedDraft.mockRejectedValue(new Error('connection refused'));
+    expect((await get()).setup).toEqual(steps({ company: true, schemas: true, llm: true, business: true }));
   });
 
   // An email-first setup saves a version with the org section at its defaults.

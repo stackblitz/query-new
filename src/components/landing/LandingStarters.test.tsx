@@ -40,16 +40,25 @@ describe('LandingStarters', () => {
     expect(onAsk).not.toHaveBeenCalled();
   });
 
-  it("shows a new install's setup checklist, each step linking to its page", async () => {
-    serve(json({ starterQuestions: [], hints: [], setup: [{ id: 'company', done: true }, { id: 'warehouse', done: false }, { id: 'llm', done: false }, { id: 'draft', done: false }] }));
+  const SETUP = [
+    { id: 'company', done: true },
+    { id: 'llm', done: false },
+    { id: 'warehouse', done: false },
+    { id: 'first-question', done: false },
+  ];
+
+  // Each step opens in the guided setup, and Continue setup at its next open step.
+  it("shows a new install's setup checklist, each step linking into the guided setup", async () => {
+    serve(json({ starterQuestions: [], hints: [], setup: SETUP }));
     render(<LandingStarters onAsk={vi.fn()} />);
     const checklist = await screen.findByRole('region', { name: 'Finish setup' });
     const links = Array.from(checklist.querySelectorAll('a')).map((a) => [a.textContent, a.getAttribute('href')]);
     expect(links).toEqual([
-      ['Name your company and choose who can sign in', '/settings/admin/company'],
-      ['Connect a database', '/settings/admin/databases'],
-      ['Choose the LLM', '/settings/admin/llm'],
-      ['Draft the org config from your warehouse', '/settings/onboarding'],
+      ['Continue setup', '/get-started'],
+      ['Name your company and choose who can sign in', '/get-started?step=company'],
+      ['Choose the AI provider', '/get-started?step=llm'],
+      ['Connect your data', '/get-started?step=warehouse'],
+      ['Ask your first question', '/get-started?step=first-question'],
     ]);
     expect(screen.getAllByLabelText('Done')).toHaveLength(1);
     expect(screen.getAllByLabelText('To do')).toHaveLength(3);

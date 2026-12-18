@@ -31,6 +31,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { href: '/settings/admin/delete', label: 'Delete organization', minRole: 'owner' },
   { href: '/settings/admin/export', label: 'Export data', minRole: 'owner' },
   // Their own pages outside the area, each with its own admin check.
+  { href: '/get-started', label: 'Guided setup', minRole: 'admin' },
   { href: '/settings/onboarding', label: 'Draft config', minRole: 'admin' },
   { href: '/usage', label: 'Usage', minRole: 'admin' },
 ];

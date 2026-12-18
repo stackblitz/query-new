@@ -238,6 +238,7 @@ export function ConnectionEditor({
   connectionId,
   initialType,
   versionBump,
+  onSaved,
 }: {
   connectionId?: string;
   initialType?: ConnectionType | null;
@@ -248,6 +249,8 @@ export function ConnectionEditor({
    * skips anyone else's save.
    */
   versionBump?: { from: number; to: number } | null;
+  /** After a save, instead of going back to Settings → Databases: the guided setup moves on. */
+  onSaved?: () => void;
 }) {
   const router = useRouter();
   const uid = useId();
@@ -549,7 +552,8 @@ export function ConnectionEditor({
       typedSecrets.current = {};
       if (editing) toast.success(`Saved "${label.trim()}". It applies from the next query.`);
       else toast.success(`Added "${label.trim()}".`, { description: `Try asking: "${suggestedFirstQuestion(label)}"` });
-      router.push(DATABASES_SETTINGS_PATH);
+      if (onSaved) onSaved();
+      else router.push(DATABASES_SETTINGS_PATH);
     } catch {
       setProblem({ message: 'Could not save' });
     } finally {
