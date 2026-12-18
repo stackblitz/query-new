@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { assembleServer, assertNothingLocal, assertOpenSourceBuild } from './build-server.js';
+import { assembleServer, assertNothingLocal, assertOpenSourceBuild, buildOpenSourceServer } from './build-server.js';
 
 /** @type {string[]} */
 const dirs = [];
@@ -87,4 +87,33 @@ describe('assertOpenSourceBuild', () => {
     tree(repo, { '.next/BUILD_ID': 'build-2' });
     expect(() => assertOpenSourceBuild(repo)).toThrow(/without --skip-build/);
   });
+});
+
+describe('buildOpenSourceServer', () => {
+  /** A repository whose build is one line: it writes the build id and what it was built with. @param {string} build */
+  function repoThatBuilds(build) {
+    const repo = mkdtempSync(path.join(tmpdir(), 'qd-repo-'));
+    dirs.push(repo);
+    tree(repo, {
+      'package.json': JSON.stringify({ name: 'fake-repo', private: true, scripts: { build: 'node build.js' } }),
+      'build.js': build,
+    });
+    return repo;
+  }
+
+  it("runs the repository's build with no connector pack, and marks the build as its own", () => {
+    const repo = repoThatBuilds(
+      "const fs = require('node:fs'); fs.mkdirSync('.next', { recursive: true }); fs.writeFileSync('.next/BUILD_ID', 'build-9'); fs.writeFileSync('built-with.json', JSON.stringify({ pack: process.env.CONNECTOR_PACK, telemetry: process.env.NEXT_TELEMETRY_DISABLED }));",
+    );
+    buildOpenSourceServer(repo);
+    expect(JSON.parse(readFileSync(path.join(repo, 'built-with.json'), 'utf8'))).toEqual({ pack: 'none', telemetry: '1' });
+    expect(JSON.parse(readFileSync(path.join(repo, '.next', 'desktop-server-build.json'), 'utf8'))).toEqual({ buildId: 'build-9', connectorPack: 'none' });
+    expect(() => assertOpenSourceBuild(repo)).not.toThrow();
+  }, 60_000);
+
+  it('stops when the build fails, leaving no mark that it passed', () => {
+    const repo = repoThatBuilds('process.exit(3);');
+    expect(() => buildOpenSourceServer(repo)).toThrow('npm run build failed (3).');
+    expect(existsSync(path.join(repo, '.next', 'desktop-server-build.json'))).toBe(false);
+  }, 60_000);
 });

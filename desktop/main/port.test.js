@@ -45,3 +45,14 @@ describe('assertPortFree', () => {
     expect(error.message).toContain(`http://127.0.0.1:${port}`);
   });
 });
+
+describe('assertPortFree, on addresses this computer may not have', () => {
+  it("passes an address the computer doesn't have: nothing there can hold the port", async () => {
+    // TEST-NET-1 (RFC 5737): never a local address.
+    await expect(assertPortFree(4317, { hosts: ['192.0.2.1'] })).resolves.toBeUndefined();
+  });
+
+  it("doesn't call any other failure a free port", async () => {
+    await expect(assertPortFree(4317, { hosts: ['not a host name'] })).rejects.toThrow();
+  });
+});

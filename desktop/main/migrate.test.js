@@ -55,3 +55,31 @@ describe('migrateDatabase', () => {
     expect(error.message).toMatch(/Migrating the database failed \(1\)[\s\S]*ECONNREFUSED/);
   });
 });
+
+describe('migrateDatabase, when the migrator ends oddly', () => {
+  /** @param {string} script */
+  function withMigrator(script) {
+    const dir = mkdtempSync(path.join(tmpdir(), 'qd-migrate-'));
+    dirs.push(dir);
+    mkdirSync(path.join(dir, 'scripts'));
+    writeFileSync(path.join(dir, 'scripts', 'migrate.mjs'), script);
+    return migrateDatabase({ serverDir: dir, env: { PATH: process.env.PATH ?? '' }, execPath: process.execPath });
+  }
+
+  it('still says to update when a newer schema is refused without the sentence it looks for', async () => {
+    const error = await withMigrator('process.exitCode = 2;').catch((e) => e);
+    expect(error).toBeInstanceOf(SchemaNewerError);
+    expect(error.message).toBe('Update Query to continue: a newer version migrated this database.');
+  });
+
+  it.skipIf(process.platform === 'win32')('names the signal when the migrator is killed', async () => {
+    const error = await withMigrator("process.kill(process.pid, 'SIGKILL'); setInterval(() => {}, 1000);").catch((e) => e);
+    expect(error.message).toMatch(/^Migrating the database failed \(SIGKILL\)\./);
+  });
+
+  it("fails when the binary to run it with can't be started", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'qd-migrate-'));
+    dirs.push(dir);
+    await expect(migrateDatabase({ serverDir: dir, env: {}, execPath: path.join(dir, 'no-such-electron') })).rejects.toThrow('ENOENT');
+  });
+});

@@ -91,3 +91,23 @@ describe('restoredWindow', () => {
     expect(restoredWindow(null, display)).toBeNull();
   });
 });
+
+describe('parseConfig, with a file someone edited', () => {
+  const base = { version: 1, port: 4317 };
+
+  it('refuses a profile that is not one', () => {
+    expect(() => parseConfig({ ...base, profile: 'ada@example.com' }, 'config.json')).toThrow('"profile" must be an object');
+    expect(() => parseConfig({ ...base, profile: [] }, 'config.json')).toThrow('"profile" must be an object');
+    expect(() => parseConfig({ ...base, profile: { email: 'ada' } }, 'config.json')).toThrow('"profile.email" must be an email address');
+    expect(() => parseConfig({ ...base, profile: { email: 'ada@example.com', company: 7 } }, 'config.json')).toThrow('"profile.company" must be a name');
+    expect(() => parseConfig([], 'config.json')).toThrow('it must hold a JSON object');
+    expect(() => parseConfig({ ...base, version: 0 }, 'config.json')).toThrow('"version" must be 1');
+  });
+
+  it('drops what is only a convenience when it makes no sense, rather than refuse to start', () => {
+    const parsed = parseConfig({ ...base, window: 'big', updates: 'never', lastVersion: '', guidedSetupOpened: 'yes', profile: { email: 'ada@example.com', company: '  ' } }, 'config.json');
+    expect(parsed).toEqual({ version: 1, profile: { email: 'ada@example.com' }, port: 4317, window: null });
+    expect(parseConfig({ ...base, window: { width: 900, height: 600, x: 'left', y: 4 } }, 'config.json').window).toEqual({ width: 900, height: 600, maximized: false });
+    expect(parseConfig({ ...base, window: { width: '900', height: 600 } }, 'config.json').window).toBeNull();
+  });
+});

@@ -92,3 +92,15 @@ describe('loadSecrets', () => {
     expect(rotating.encryptStringAsync).toHaveBeenCalledTimes(steady.encryptStringAsync.mock.calls.length + 1);
   });
 });
+
+describe('loadSecrets, with a file that decrypts to something else', () => {
+  it("refuses it as holding no secrets, and doesn't write over it", async () => {
+    const dir = userData();
+    const safeStorage = keychain();
+    const file = path.join(dir, SECRETS_FILE);
+    const written = await safeStorage.encryptStringAsync('{ not json');
+    writeFileSync(file, written);
+    await expect(loadSecrets({ userDataDir: dir, safeStorage, firstStart: false })).rejects.toThrow(/holds no secrets this version of Query can read/);
+    expect(readFileSync(file).equals(written)).toBe(true);
+  });
+});

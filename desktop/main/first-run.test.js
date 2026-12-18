@@ -151,3 +151,64 @@ describe('prepareFirstRun', () => {
     expect(lines.at(-1)).toContain("wasn't done for you: Company & sign-in wasn't saved (HTTP 400");
   });
 });
+
+describe('a server that answers oddly', () => {
+  /** The real fake, with some answers replaced. @param {(path: string, init: RequestInit) => Response | undefined} override */
+  const withAnswers = (override) => {
+    const server = fakeServer();
+    /** @type {import('./first-run.js').FetchFn} */
+    const fetch = async (url, init = {}) => override(url.slice(appUrl.length), init) ?? server.fetch(url, init);
+    return { ...server, fetch };
+  };
+
+  it("doesn't sign in without Auth.js's token", async () => {
+    const { fetch } = withAnswers((path) => (path === '/api/auth/csrf' ? new Response('{}', { status: 200 }) : undefined));
+    await expect(signInAsShell({ appUrl, header, email: 'ada@example.com', fetch })).rejects.toThrow('The server gave no sign-in token.');
+  });
+
+  it('keeps only real cookies: one with no name or no value is none', async () => {
+    const { fetch } = withAnswers((path) => {
+      if (path !== '/api/auth/csrf') return undefined;
+      const res = new Response(JSON.stringify({ csrfToken: 'csrf-1' }), { status: 200 });
+      for (const cookie of ['authjs.csrf-token=csrf-1%7Chash; Path=/', 'flag; Path=/', '=nameless; Path=/', 'empty=; Path=/']) res.headers.append('set-cookie', cookie);
+      return res;
+    });
+    const session = await signInAsShell({ appUrl, header, email: 'ada@example.com', fetch });
+    expect(session.cookies().map(([name]) => name)).toEqual(['authjs.csrf-token', 'authjs.session-token']);
+  });
+
+  it("says so when Company & sign-in can't be read", async () => {
+    const { fetch } = withAnswers((path, init) => (path === '/api/admin/company' && init.method !== 'PUT' ? new Response('{}', { status: 503 }) : undefined));
+    const session = await signInAsShell({ appUrl, header, email: 'ada@example.com', fetch });
+    await expect(saveCompanyIfUnset({ session, email: 'ada@example.com' })).rejects.toThrow("Company & sign-in couldn't be read (HTTP 503).");
+  });
+
+  it('reports a refused save even when the refusal gives no reason', async () => {
+    const { fetch } = withAnswers((path, init) => (path === '/api/admin/company' && init.method === 'PUT' ? new Response('<html>Bad gateway</html>', { status: 502 }) : undefined));
+    const session = await signInAsShell({ appUrl, header, email: 'ada@example.com', fetch });
+    await expect(saveCompanyIfUnset({ session, email: 'ada@example.com' })).rejects.toThrow("Company & sign-in wasn't saved (HTTP 502).");
+  });
+
+  it('gives every request a deadline, the header and the cookies so far', async () => {
+    const server = fakeServer();
+    const session = await signInAsShell({ appUrl, header, email: 'ada@example.com', fetch: server.fetch });
+    /** @type {RequestInit | undefined} */
+    let seen;
+    const recording = signInAsShell({
+      appUrl,
+      header,
+      email: 'ada@example.com',
+      fetch: async (url, init) => {
+        if (url.endsWith('/api/admin/company')) seen = init;
+        return server.fetch(url, init);
+      },
+    });
+    await (await recording).request('/api/admin/company');
+    expect(seen?.signal).toBeInstanceOf(AbortSignal);
+    expect(seen?.redirect).toBe('manual');
+    const headers = new Headers(seen?.headers);
+    expect(headers.get(header)).toBe('ada@example.com');
+    expect(headers.get('cookie')).toContain('authjs.session-token=session-1');
+    expect(session.cookies().length).toBeGreaterThan(0);
+  });
+});

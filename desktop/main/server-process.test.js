@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ServerStartError, startServer, stopServer, waitForHealth } from './server-process.js';
 
 // A stand-in for the standalone server.js: answers /api/health with HEALTH_STATUS.
@@ -9,6 +9,8 @@ const FAKE_SERVER = `
 const http = require('node:http');
 console.log('fake server', process.env.APP_URL, process.cwd());
 if (process.env.EXIT_AT_START) process.exit(3);
+if (process.env.IGNORE_SIGTERM) process.on('SIGTERM', () => {});
+if (process.env.NOISE) for (let i = 1; i < 200; i++) console.log('line ' + i);
 http.createServer((req, res) => {
   res.statusCode = Number(process.env.HEALTH_STATUS || 200);
   res.end(req.url);
@@ -84,5 +86,44 @@ describe('stopServer', () => {
     await waitForHealth({ url, server, timeoutMs: 10_000 });
     server.child.disconnect();
     await expect(server.exited).resolves.toEqual({ code: 0, signal: null });
+  });
+});
+
+describe('a server that misbehaves', () => {
+  it("reports a binary that can't be started as an exit, with the reason in its tail", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'qd-server-'));
+    dirs.push(dir);
+    writeFileSync(path.join(dir, 'server.js'), '');
+    const server = startServer({ serverDir: dir, env: {}, execPath: path.join(dir, 'no-such-electron') });
+    expect(await server.exited).toEqual({ code: null, signal: null });
+    expect(server.tail()).toContain('ENOENT');
+    const error = await waitForHealth({ url: 'http://127.0.0.1:9/api/health', server, timeoutMs: 5_000 }).catch((e) => e);
+    expect(error).toBeInstanceOf(ServerStartError);
+    expect(error.message).toContain('stopped while starting (unknown)');
+  });
+
+  it('keeps the end of a long output, not all of it', async () => {
+    const { server, url } = start({ NOISE: '1' });
+    await waitForHealth({ url, server, timeoutMs: 10_000 });
+    await vi.waitFor(() => expect(server.tail()).toContain('line 199'));
+    const lines = server.tail().split('\n');
+    expect(lines.length).toBeLessThanOrEqual(40);
+    expect(server.tail()).not.toContain('line 1\n');
+  });
+
+  it.skipIf(process.platform === 'win32')('is killed when it ignores the request to stop', async () => {
+    const { server, url } = start({ IGNORE_SIGTERM: '1' });
+    await waitForHealth({ url, server, timeoutMs: 10_000 });
+    await stopServer(server, { graceMs: 300 });
+    expect(server.child.signalCode).toBe('SIGKILL');
+  });
+
+  it('is left alone once it has exited', async () => {
+    const { server, url } = start();
+    await waitForHealth({ url, server, timeoutMs: 10_000 });
+    await stopServer(server);
+    const kill = vi.spyOn(server.child, 'kill');
+    await stopServer(server);
+    expect(kill).not.toHaveBeenCalled();
   });
 });

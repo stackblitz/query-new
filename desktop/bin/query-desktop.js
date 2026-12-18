@@ -90,6 +90,29 @@ export function findNpmCli({ execPath, npmExecPath, appDir, pathVar, exists = ex
   ].find((file) => file && path.basename(file) === 'npm-cli.js' && exists(file));
 }
 
+/**
+ * How to start: the arguments Electron gets, and whether through the macOS
+ * app bundle.
+ * - On Linux the smoke test (--smoke, main/smoke.js) often can't start
+ *   Chromium's sandbox: npm leaves chrome-sandbox without its setuid bit, and
+ *   Ubuntu 24.04 blocks the user namespaces Chromium falls back to. It loads
+ *   only its own throwaway server, in windows nobody sees.
+ * - macOS (main/mac-bundle.js): ~/Applications/Query.app, made from
+ *   Electron.app, so the app is "Query" with its icon, not "Electron", and
+ *   Spotlight and Launchpad find it. QUERY_DESKTOP_APP_BUNDLE=0 starts
+ *   Electron.app as it is, which the smoke test does unless =1 asks for the
+ *   bundle (CI: the bundle is then what gets checked).
+ * @param {{ platform: NodeJS.Platform; args: string[]; env: NodeJS.ProcessEnv; electronInstalled: boolean }} options
+ * @returns {{ args: string[]; bundle: boolean }}
+ */
+export function launchPlan({ platform, args, env, electronInstalled }) {
+  const smoke = args.includes('--smoke');
+  return {
+    args: platform === 'linux' && smoke && !args.includes('--no-sandbox') ? [...args, '--no-sandbox'] : args,
+    bundle: platform === 'darwin' && electronInstalled && (env.QUERY_DESKTOP_APP_BUNDLE ?? (smoke ? '0' : '1')) !== '0',
+  };
+}
+
 async function main() {
   for (const name of UNTRUSTED_ELECTRON_ENV) delete process.env[name];
   const require = createRequire(import.meta.url);
@@ -100,22 +123,11 @@ async function main() {
   const npmCli = findNpmCli({ execPath: process.execPath, npmExecPath: process.env.npm_execpath, appDir, pathVar: process.env.PATH });
   const env = launchEnv(process.env, { node, npmCli });
 
-  const args = process.argv.slice(2);
-  // On Linux the smoke test (--smoke, main/smoke.js) often can't start
-  // Chromium's sandbox: npm leaves chrome-sandbox without its setuid bit, and
-  // Ubuntu 24.04 blocks the user namespaces Chromium falls back to. It loads
-  // only its own throwaway server, in a window nobody sees.
-  if (process.platform === 'linux' && args.includes('--smoke')) args.push('--no-sandbox');
+  const { args, bundle } = launchPlan({ platform: process.platform, args: process.argv.slice(2), env, electronInstalled: existsSync(electron) });
 
   let command = electron;
   let commandArgs = [appDir, ...args];
-  // macOS (main/mac-bundle.js): start ~/Applications/Query.app, made from
-  // Electron.app, so the app is "Query" with its icon, not "Electron", and
-  // Spotlight and Launchpad find it. QUERY_DESKTOP_APP_BUNDLE=0 starts
-  // Electron.app as it is, which the smoke test does unless =1 asks for the
-  // bundle (CI: the bundle is then what gets checked).
-  const useBundle = (env.QUERY_DESKTOP_APP_BUNDLE ?? (args.includes('--smoke') ? '0' : '1')) !== '0';
-  if (process.platform === 'darwin' && useBundle && existsSync(electron)) {
+  if (bundle) {
     try {
       const { ensureMacBundle } = await import('../main/mac-bundle.js');
       const pkg = JSON.parse(readFileSync(path.join(appDir, 'package.json'), 'utf8'));

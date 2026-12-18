@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('electron', () => ({ Menu: {} }));
+const menu = vi.hoisted(() => ({ buildFromTemplate: vi.fn((/** @type {unknown} */ template) => ({ built: template })), setApplicationMenu: vi.fn() }));
+vi.mock('electron', () => ({ Menu: menu }));
 
-const { CHECK_FOR_UPDATES_LABEL, SHOW_DATA_FOLDER_LABEL, appMenuTemplate, updateMenuItem } = await import('./app-menu.js');
+const { CHECK_FOR_UPDATES_LABEL, SHOW_DATA_FOLDER_LABEL, appMenuTemplate, setUpAppMenu, updateMenuItem } = await import('./app-menu.js');
 
 /** @type {import('./updates.js').UpdateState} */
 const idle = { status: 'idle', current: '0.1.0', latest: null, canInstall: false, command: null, message: null, checkedAt: null };
@@ -59,5 +60,20 @@ describe('appMenuTemplate', () => {
     const item = /** @type {Electron.MenuItemConstructorOptions[]} */ (help?.submenu).find((entry) => entry.label === SHOW_DATA_FOLDER_LABEL);
     /** @type {() => void} */ (item?.click)();
     expect(showDataFolder).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('setUpAppMenu', () => {
+  it("makes the template for this platform the app's menu", () => {
+    const update = updateMenuItem(idle, { check: () => {}, install: () => {} });
+    const showDataFolder = vi.fn();
+    setUpAppMenu({ update, showDataFolder, platform: 'linux' });
+    const [template] = /** @type {[Electron.MenuItemConstructorOptions[]]} */ (menu.buildFromTemplate.mock.calls[0]);
+    expect(labels(template)).toEqual(labels(appMenuTemplate({ platform: 'linux', update, showDataFolder })));
+    expect(menu.setApplicationMenu).toHaveBeenCalledWith({ built: template });
+    // Show Data Folder is wired to what it was given.
+    const help = /** @type {Electron.MenuItemConstructorOptions[]} */ (template.at(-1)?.submenu);
+    /** @type {any} */ (help.find((item) => item.label === SHOW_DATA_FOLDER_LABEL))?.click();
+    expect(showDataFolder).toHaveBeenCalledOnce();
   });
 });

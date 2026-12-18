@@ -34,3 +34,20 @@ describe('DATABASE_CHECK', () => {
     expect(DATABASE_CHECK).toEqual({ id: 'database', label: 'The database on this computer starts' });
   });
 });
+
+describe('runReadyChecks, when a check throws something odd', () => {
+  it('shows it as text all the same, and still runs the checks after it', async () => {
+    const checks = await runReadyChecks({
+      port: 4317,
+      platform: 'linux',
+      keychain: async () => {
+        throw 'no keyring';
+      },
+      portFree: async () => {},
+    });
+    expect(checks).toEqual([
+      { id: 'keychain', label: "The system keychain is available, for Query's passwords", status: 'failed', fix: 'no keyring' },
+      { id: 'port', label: 'Port 4317 is free', status: 'ok' },
+    ]);
+  });
+});

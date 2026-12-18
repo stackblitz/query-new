@@ -1,7 +1,9 @@
+import { spawn } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RELEASE_SOURCE, UnverifiedReleaseError, runUpdate, verifyRelease } from './update-helper.mjs';
 
@@ -240,4 +242,145 @@ describe('runUpdate', () => {
     expect(stuck.result().message).toBe("Query didn't quit, so the update wasn't installed.");
     expect(existsSync(job.resultFile) && result().ok && npmCalls.length === 4).toBe(true);
   });
+});
+
+describe('runUpdate, when npm itself fails', () => {
+  /** @type {string[]} */
+  const dirs = [];
+  afterEach(() => dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+
+  it("installs nothing when npm can't be started, and logs why", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'qd-update-'));
+    dirs.push(dir);
+    const job = { parentPid: 4242, npm: { node: '/n/bin/node', cli: '/n/npm-cli.js' }, packageName, from: '0.1.0', version, bin: '/g/app/bin/query-desktop.js', logFile: path.join(dir, 'update.log'), resultFile: path.join(dir, 'update-result.json') };
+    const spawnSyncFn = /** @type {any} */ (vi.fn(() => ({ error: new Error('spawn /n/bin/node ENOENT'), status: null, stdout: null, stderr: null })));
+    const spawnFn = /** @type {any} */ (vi.fn(() => ({ unref: vi.fn() })));
+    expect(await runUpdate(job, { spawnSyncFn, spawnFn, alive: () => false, wait: async () => {}, tmpdir: dir })).toBe(false);
+    expect(readFileSync(job.logFile, 'utf8')).toContain('spawn /n/bin/node ENOENT');
+    expect(JSON.parse(readFileSync(job.resultFile, 'utf8'))).toMatchObject({ ok: false, message: expect.stringContaining("npm couldn't download 0.2.0") });
+    // The version it had is started again.
+    expect(spawnFn).toHaveBeenCalledWith('/n/bin/node', ['/g/app/bin/query-desktop.js'], expect.objectContaining({ detached: true }));
+  });
+
+  it("reads a report it can't parse as no verification, whatever npm's exit code says", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'qd-update-'));
+    dirs.push(dir);
+    const job = { parentPid: 4242, npm: { node: '/n/bin/node', cli: '/n/npm-cli.js' }, packageName, from: '0.1.0', version, bin: '/g/app/bin/query-desktop.js', logFile: path.join(dir, 'update.log'), resultFile: path.join(dir, 'update-result.json') };
+    /** @type {string[][]} */
+    const calls = [];
+    const spawnSyncFn = /** @type {any} */ (
+      vi.fn((_command, args, options) => {
+        const rest = args.slice(1);
+        calls.push(rest);
+        if (rest[0] === 'install') writeFileSync(path.join(options.cwd, 'package-lock.json'), JSON.stringify(lock));
+        // npm exits 0 but prints a warning, not a report.
+        return { status: 0, stdout: rest[0] === 'audit' ? 'npm warn something\n' : '', stderr: '' };
+      })
+    );
+    expect(await runUpdate(job, { spawnSyncFn, spawnFn: /** @type {any} */ (vi.fn(() => ({ unref: vi.fn() }))), alive: () => false, wait: async () => {}, tmpdir: dir })).toBe(false);
+    expect(calls.some((call) => call.includes('--global') || call[0] === 'pack')).toBe(false);
+    expect(JSON.parse(readFileSync(job.resultFile, 'utf8')).message).toContain('npm printed no verification report.');
+  });
+});
+
+// The helper as the app starts it: a copy of the file, run by Node as a process of its own, with a job
+// file. npm is a script that plays npm's part; everything else (waiting for the app to quit, the files,
+// starting the app again, clearing up after itself) is real.
+describe('the update helper, as a process', () => {
+  /** @type {string[]} */
+  const dirs = [];
+  /** @type {import('node:child_process').ChildProcess[]} */
+  const children = [];
+  afterEach(() => {
+    children.splice(0).forEach((child) => child.kill('SIGKILL'));
+    dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  });
+
+  const FAKE_NPM = `
+const fs = require('node:fs');
+const path = require('node:path');
+const dir = process.env.FAKE_NPM_DIR;
+const args = process.argv.slice(2);
+fs.appendFileSync(path.join(dir, 'npm-calls.log'), JSON.stringify({ args, cwd: process.cwd(), runAsNode: process.env.ELECTRON_RUN_AS_NODE ?? null }) + '\\n');
+if (args[0] === 'install' && !args.includes('--global')) fs.copyFileSync(path.join(dir, 'lock.json'), path.join(process.cwd(), 'package-lock.json'));
+if (args[0] === 'audit') process.stdout.write(fs.readFileSync(path.join(dir, 'audit.json')));
+if (args[0] === 'pack') fs.copyFileSync(path.join(dir, 'release.tgz'), path.join(args[args.indexOf('--pack-destination') + 1], 'stackblitz-query-desktop-0.2.0.tgz'));
+if (args[0] === 'install' && args.includes('--global')) fs.copyFileSync(args.at(-1), path.join(dir, 'installed.tgz'));
+`;
+  const FAKE_APP = `
+const fs = require('node:fs');
+const path = require('node:path');
+fs.writeFileSync(path.join(process.env.FAKE_NPM_DIR, 'relaunched.json'), JSON.stringify({ args: process.argv.slice(2), runAsNode: process.env.ELECTRON_RUN_AS_NODE ?? null }));
+`;
+
+  /** @param {unknown} report */
+  async function runHelper(report) {
+    const dir = mkdtempSync(path.join(tmpdir(), 'qd-helper-'));
+    dirs.push(dir);
+    const temp = path.join(dir, 'temp');
+    const work = path.join(dir, 'work');
+    for (const folder of [temp, work, path.join(dir, 'app', 'bin')]) mkdirSync(folder, { recursive: true });
+    const cli = path.join(dir, 'npm-cli.js');
+    writeFileSync(cli, FAKE_NPM);
+    writeFileSync(path.join(dir, 'lock.json'), JSON.stringify(lock));
+    writeFileSync(path.join(dir, 'audit.json'), JSON.stringify(report));
+    writeFileSync(path.join(dir, 'release.tgz'), TARBALL);
+    const bin = path.join(dir, 'app', 'bin', 'query-desktop.js');
+    writeFileSync(bin, FAKE_APP);
+    writeFileSync(path.join(dir, 'app', 'package.json'), '{}');
+    // The app that is quitting: the helper waits for this process to be gone.
+    const app = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+    children.push(app);
+    const job = { parentPid: app.pid, npm: { node: process.execPath, cli }, packageName, from: '0.1.0', version, bin, logFile: path.join(dir, 'update.log'), resultFile: path.join(dir, 'update-result.json') };
+    const helper = path.join(work, 'update-helper.mjs');
+    copyFileSync(fileURLToPath(new URL('./update-helper.mjs', import.meta.url)), helper);
+    const jobFile = path.join(work, 'job.json');
+    writeFileSync(jobFile, JSON.stringify(job));
+    const env = { ...process.env, FAKE_NPM_DIR: dir, ELECTRON_RUN_AS_NODE: '1', TMPDIR: temp, TMP: temp, TEMP: temp };
+    const child = spawn(process.execPath, [helper, jobFile], { env, cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
+    children.push(child);
+    let output = '';
+    child.stdout?.on('data', (chunk) => (output += chunk));
+    child.stderr?.on('data', (chunk) => (output += chunk));
+    const exited = new Promise((resolve) => child.once('exit', (code) => resolve(code)));
+    // It waits while the app is still there, and has asked npm for nothing.
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(existsSync(path.join(dir, 'npm-calls.log')), output).toBe(false);
+    expect(existsSync(job.resultFile)).toBe(false);
+    app.kill('SIGKILL');
+    expect(await exited, output).toBe(0);
+    const read = (/** @type {string} */ name) => readFileSync(path.join(dir, name), 'utf8');
+    const calls = existsSync(path.join(dir, 'npm-calls.log')) ? read('npm-calls.log').trim().split('\n').map((line) => JSON.parse(line)) : [];
+    // The app it starts again is detached: wait for it to have run.
+    await vi.waitFor(() => expect(existsSync(path.join(dir, 'relaunched.json'))).toBe(true), { timeout: 10_000 });
+    return { dir, temp, work, job, calls, result: JSON.parse(read('update-result.json')), log: read('update.log'), relaunched: JSON.parse(read('relaunched.json')) };
+  }
+
+  it('waits for the app to quit, verifies, installs the file it verified, starts the app again and clears up', async () => {
+    const { dir, temp, work, calls, result, log, relaunched } = await runHelper(audit());
+    expect(result).toMatchObject({ from: '0.1.0', version, ok: true, message: null });
+    expect(calls.map((call) => call.args.slice(0, 2).join(' '))).toEqual(['install --ignore-scripts', 'audit signatures', `pack ${packageName}@${version}`, 'install --global']);
+    // npm runs as plain Node, in the staging folder for the first two, and never through a shell.
+    expect(calls.every((call) => call.runAsNode === null)).toBe(true);
+    expect(path.basename(calls[0].cwd)).toBe('stage');
+    expect(calls[0].cwd).toBe(calls[1].cwd);
+    expect(readFileSync(path.join(dir, 'installed.tgz')).equals(TARBALL)).toBe(true);
+    expect(log).toContain('Verified: built by https://github.com/stackblitz/query-new (.github/workflows/release.yml) from commit c0ffee.');
+    expect(log).toContain('Installed 0.2.0; started it.');
+    expect(relaunched).toEqual({ args: [], runAsNode: null });
+    // Nothing left behind: its staging folder, and the folder the app made for it and its job.
+    expect(readdirSync(temp)).toEqual([]);
+    await vi.waitFor(() => expect(existsSync(work)).toBe(false), { timeout: 5_000 });
+  }, 30_000);
+
+  it('installs nothing it could not tie to this project, says why, and starts the version it had', async () => {
+    const mallory = 'https://github.com/mallory/query-new/.github/workflows/release.yml@refs/heads/main';
+    const { dir, calls, result, log, relaunched } = await runHelper(audit([publish, provenance({ signedWith: { certificate: { rawBytes: certificate(mallory) } } })]));
+    expect(result).toMatchObject({ ok: false, message: expect.stringContaining(`was signed by ${mallory}`) });
+    expect(calls.map((call) => call.args[0])).toEqual(['install', 'audit']);
+    expect(existsSync(path.join(dir, 'installed.tgz'))).toBe(false);
+    expect(log).toContain('Not verified:');
+    expect(log).toContain('Started the installed version again.');
+    expect(relaunched.args).toEqual([]);
+  }, 30_000);
 });

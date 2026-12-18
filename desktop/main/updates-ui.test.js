@@ -172,3 +172,66 @@ describe('setUpUpdates', () => {
     expect(readFileSync(path.join(dir, 'config.json'), 'utf8')).toContain('"version": 1');
   });
 });
+
+describe('setUpUpdates, when something goes wrong', () => {
+  it("says the update didn't start when the helper can't be started, and stays open", async () => {
+    const { appDir, env } = globalInstall();
+    const { api, quit } = updates({ env, appDir });
+    electron.showMessageBox.mockResolvedValue({ response: 0 });
+    child.spawn.mockImplementationOnce(() => {
+      throw new Error('spawn EACCES');
+    });
+    await api.checkFromMenu();
+    expect(electron.showMessageBox.mock.calls.at(-1)?.[0]).toMatchObject({ message: "Query couldn't update", detail: "The update didn't start: spawn EACCES" });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(quit).not.toHaveBeenCalled();
+    // And it can be tried again.
+    await api.installFromMenu();
+    expect(child.spawn).toHaveBeenCalledTimes(2);
+    handedOver();
+  });
+
+  it('has nothing to install before a check found something', async () => {
+    const { api } = updates({ latest: '0.1.0' });
+    await api.installFromMenu();
+    expect(electron.showMessageBox.mock.calls.at(-1)?.[0]).toMatchObject({ detail: 'There is no update to install. Check again.' });
+    expect(child.spawn).not.toHaveBeenCalled();
+  });
+
+  it('keeps a failed automatic check to the log, and a failed manual one in front of the user', async () => {
+    const quit = vi.fn();
+    const log = { write: vi.fn() };
+    const offline = vi.fn(async () => {
+      throw new TypeError('fetch failed');
+    });
+    const api = setUpUpdates({ userDataDir: dir, logsDir: dir, appDir: '/g/app', version: '0.1.0', window: () => null, quit, env: {}, fetch: /** @type {any} */ (offline), log: /** @type {any} */ (log) });
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(electron.showMessageBox).not.toHaveBeenCalled();
+    expect(log.write).toHaveBeenCalledWith("[updates] Couldn't reach the npm registry. Check your connection.\n");
+    await api.checkFromMenu();
+    expect(electron.showMessageBox.mock.calls[0][0]).toMatchObject({ type: 'warning', message: "Couldn't check for updates", detail: "Couldn't reach the npm registry. Check your connection." });
+  });
+
+  it("puts its dialogs on the app's window while there is one", async () => {
+    const live = { isDestroyed: () => false };
+    /** @type {{ isDestroyed: () => boolean } | null} */
+    let current = live;
+    const api = setUpUpdates({ userDataDir: dir, logsDir: dir, appDir: '/g/app', version: '0.1.0', window: () => /** @type {any} */ (current), quit: vi.fn(), env: {}, fetch: /** @type {any} */ (registry('0.1.0')) });
+    await api.checkFromMenu();
+    expect(electron.showMessageBox.mock.calls[0][0]).toBe(live);
+    expect(electron.showMessageBox.mock.calls[0][1]).toMatchObject({ message: "You're up to date" });
+    // Closed since: a dialog of its own.
+    current = { isDestroyed: () => true };
+    await api.checkFromMenu();
+    expect(electron.showMessageBox.mock.calls[1][0]).toMatchObject({ message: "You're up to date" });
+  });
+
+  it('runs one check at a time, however often it is asked', async () => {
+    const fetch = registry('0.1.0');
+    const api = setUpUpdates({ userDataDir: dir, logsDir: dir, appDir: '/g/app', version: '0.1.0', window: () => null, quit: vi.fn(), env: {}, fetch: /** @type {any} */ (fetch) });
+    await Promise.all([api.checkFromMenu(), api.checkFromMenu()]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await api.checkFromMenu();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+});

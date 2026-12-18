@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import path from 'node:path';
-import { UNTRUSTED_ELECTRON_ENV, findNpmCli, launchEnv, stableNode } from './query-desktop.js';
+import { UNTRUSTED_ELECTRON_ENV, findNpmCli, launchEnv, launchPlan, stableNode } from './query-desktop.js';
 
 // Absolute on every OS: path.isAbsolute('/x') is true on Windows too, and path.resolve adds the drive.
 const abs = (/** @type {string[]} */ ...parts) => path.resolve('/', ...parts);
@@ -85,5 +85,34 @@ describe('findNpmCli', () => {
     const shim = abs('volta', 'bin', 'volta-shim');
     expect(findNpmCli({ execPath, npmExecPath: undefined, pathVar: PATH(bin), exists: () => true, real: () => shim })).not.toBe(shim);
     expect(findNpmCli({ execPath, npmExecPath: undefined, pathVar: PATH(bin), exists: () => false, real })).toBeUndefined();
+  });
+});
+
+describe('launchPlan', () => {
+  const base = { args: /** @type {string[]} */ ([]), env: {}, electronInstalled: true };
+
+  it("starts through the macOS app bundle, unless told not to or Electron isn't there to copy", () => {
+    expect(launchPlan({ ...base, platform: 'darwin' })).toEqual({ args: [], bundle: true });
+    expect(launchPlan({ ...base, platform: 'darwin', env: { QUERY_DESKTOP_APP_BUNDLE: '0' } }).bundle).toBe(false);
+    expect(launchPlan({ ...base, platform: 'darwin', electronInstalled: false }).bundle).toBe(false);
+    for (const platform of /** @type {const} */ (['linux', 'win32'])) expect(launchPlan({ ...base, platform, env: { QUERY_DESKTOP_APP_BUNDLE: '1' } }).bundle).toBe(false);
+  });
+
+  it("keeps the smoke test off an installed app's bundle, unless asked to check the bundle itself", () => {
+    expect(launchPlan({ ...base, platform: 'darwin', args: ['--smoke'] })).toEqual({ args: ['--smoke'], bundle: false });
+    expect(launchPlan({ ...base, platform: 'darwin', args: ['--smoke'], env: { QUERY_DESKTOP_APP_BUNDLE: '1' } }).bundle).toBe(true);
+  });
+
+  it("starts the Linux smoke test without Chromium's sandbox, and nothing else", () => {
+    expect(launchPlan({ ...base, platform: 'linux', args: ['--smoke'] }).args).toEqual(['--smoke', '--no-sandbox']);
+    expect(launchPlan({ ...base, platform: 'linux', args: ['--smoke', '--no-sandbox'] }).args).toEqual(['--smoke', '--no-sandbox']);
+    expect(launchPlan({ ...base, platform: 'linux' }).args).toEqual([]);
+    expect(launchPlan({ ...base, platform: 'darwin', args: ['--smoke'] }).args).toEqual(['--smoke']);
+    expect(launchPlan({ ...base, platform: 'win32', args: ['--smoke'] }).args).toEqual(['--smoke']);
+  });
+
+  it('passes every other argument on as it is', () => {
+    const args = ['--remote-debugging-port=0', '--inspect=0'];
+    expect(launchPlan({ ...base, platform: 'linux', args }).args).toBe(args);
   });
 });

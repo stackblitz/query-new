@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SMOKE_EMAIL, isSmokeRun, runSmoke } from './smoke.js';
+import { SMOKE_EMAIL, isSmokeRun, runSmoke, smokeDir } from './smoke.js';
 
 /** @type {string[]} */
 const dirs = [];
@@ -127,5 +127,67 @@ describe('runSmoke', () => {
     });
     await expect(runSmoke({ dir, serverDir: '/server', ...deps, setupCheck })).rejects.toThrow("The smoke test failed: The setup screen didn't take an answer");
     expect(calls).toEqual([]);
+  });
+});
+
+describe('runSmoke, at its edges', () => {
+  it('fails when stopping does, though every step passed', async () => {
+    const dir = tempDir();
+    const { deps } = steps();
+    const stop = vi.fn(async () => {
+      throw new Error('the server ignored SIGKILL');
+    });
+    await expect(runSmoke({ dir, serverDir: '/server', ...deps, stop })).rejects.toThrow('The smoke test failed: Stopping failed: the server ignored SIGKILL');
+    expect(existsSync(dir)).toBe(true);
+  });
+
+  it("reports the step that failed, not a stop that failed after it", async () => {
+    const dir = tempDir();
+    const { deps } = steps({ migrateError: new Error('Migrating the database failed (1).') });
+    const startPostgres = vi.fn(async () => ({
+      databaseUrl: 'postgres://querynew:x@127.0.0.1:5555/querynew',
+      stop: async () => {
+        throw new Error('pg_ctl stop failed');
+      },
+    }));
+    await expect(runSmoke({ dir, serverDir: '/server', ...deps, startPostgres })).rejects.toThrow('The smoke test failed: Migrating the database failed (1).');
+  });
+
+  it("shows the end of Postgres's own log when Postgres is what didn't start", async () => {
+    const dir = tempDir();
+    const { deps } = steps();
+    const startPostgres = vi.fn(async (/** @type {any} */ options) => {
+      options.log('FATAL: could not create shared memory segment');
+      options.log('second line\n');
+      throw new Error("Postgres didn't start.");
+    });
+    const error = await runSmoke({ dir, serverDir: '/server', ...deps, setupCheck: undefined, startPostgres: /** @type {any} */ (startPostgres) }).catch((e) => e);
+    expect(error.message).toContain("The smoke test failed: Postgres didn't start.\n\npostgres.log:\nFATAL: could not create shared memory segment\nsecond line");
+    expect(error.message).toContain(`Its logs: ${dir}`);
+  });
+
+  it('says each step as it goes, on the console unless told where', async () => {
+    const dir = tempDir();
+    const { deps } = steps();
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      await runSmoke({ dir, serverDir: '/server', ...deps, say: undefined });
+      const said = log.mock.calls.map(([line]) => line);
+      expect(said[0]).toBe(`[query-desktop] Smoke test in ${dir}`);
+      expect(said).toContain('[query-desktop] The setup screen took an answer and saved it.');
+      expect(said).toContain('[query-desktop] Stopped.');
+      expect(said.at(-1)).toBe('[query-desktop] Passed.');
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('makes a folder of its own each time', () => {
+    const first = smokeDir();
+    const second = smokeDir();
+    dirs.push(first, second);
+    expect(first).not.toBe(second);
+    expect(path.basename(first)).toMatch(/^query-desktop-smoke-/);
+    expect(existsSync(first) && existsSync(second)).toBe(true);
   });
 });
