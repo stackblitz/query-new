@@ -229,6 +229,27 @@ describe('POST /api/admin/databases', () => {
     expect(store.saveOrgConfigIfLatest).not.toHaveBeenCalled();
   });
 
+  it('encrypts a spreadsheet larger than a password without returning cells or putting them in config', async () => {
+    const sheetRef = JSON.stringify({ headers: ['Product'], rows: Array.from({ length: 5000 }, () => ['test-product-name']) });
+    expect(sheetRef.length).toBeGreaterThan(65536);
+    const res = await post({ type: 'spreadsheet', values: {}, secrets: { sheetRef } });
+    expect(res.status).toBe(201);
+    expect(await res.text()).not.toContain('test-product-name');
+    expect(secretsOf(SINGLE_ORG_ID)).toEqual({ DB_APP_DB_SHEET: sheetRef });
+    expect(savedYaml()).not.toContain('test-product-name');
+    expect(parse(savedYaml()).connections.app_db.sheetRef).toBe('secret:DB_APP_DB_SHEET');
+  });
+
+  it('never writes or echoes forged or oversized sheet data', async () => {
+    for (const sheetRef of ['test-product-name', JSON.stringify({ headers: ['x'], rows: [['test-product-name'.repeat(140000)]] })]) {
+      const res = await post({ type: 'spreadsheet', values: {}, secrets: { sheetRef } });
+      expect(res.status).toBe(400);
+      expect(await res.text()).not.toContain('test-product-name');
+    }
+    expect(secrets.setOrgSecret).not.toHaveBeenCalled();
+    expect(store.saveOrgConfigIfLatest).not.toHaveBeenCalled();
+  });
+
   it('stores a typed password as DB_<ID>_PASSWORD, saves a reference to it, audits, and never returns it', async () => {
     const res = await post({});
     expect(res.status).toBe(201);

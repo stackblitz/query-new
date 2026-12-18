@@ -45,6 +45,8 @@ export interface OrgSecretInputProps {
    * knows nothing is being replaced or has already asked.
    */
   confirmOverwrite?: boolean;
+  /** First-time setup: refuse to replace a key even if the list is stale. */
+  createOnly?: boolean;
   /** Gets the name and update time only, never the value. */
   onSaved?: (secret: SavedOrgSecret) => void;
   /** The server says the list this form was given is out of date (the name was added meanwhile). */
@@ -70,6 +72,7 @@ export function OrgSecretInput({
   name: fixedName,
   existingNames = [],
   confirmOverwrite = true,
+  createOnly = false,
   onSaved,
   onStale,
   onCancel,
@@ -136,7 +139,7 @@ export function OrgSecretInput({
       : fixedName !== undefined
         ? `Save a new value for "${name}"? If it's already set, everything that uses secret:${name} switches to the new value right away, and the old value can't be recovered.`
         : null;
-    if (confirmOverwrite && confirmation && !confirm(confirmation)) return;
+    if (!createOnly && confirmOverwrite && confirmation && !confirm(confirmation)) return;
 
     setSaving(true);
     setError(null);
@@ -144,9 +147,8 @@ export function OrgSecretInput({
       const res = await fetch(`/api/admin/org-secrets/${encodeURIComponent(name)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        // A typed name that isn't in the list is an add: the server refuses it
-        // if the name exists after all, instead of overwriting.
-        body: JSON.stringify(fixedName === undefined && !exists ? { value, create: true } : { value }),
+        // The server checks for a concurrent add instead of overwriting it.
+        body: JSON.stringify(createOnly || (fixedName === undefined && !exists) ? { value, create: true } : { value }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 409) onStale?.();

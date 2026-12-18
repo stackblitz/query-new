@@ -257,6 +257,7 @@ const WAKES_ON_CONTACT: Partial<Record<ConnectionType, (host: string) => boolean
   // Every query runs on a Duckling: a Standard one bills wall-clock time and a cooldown of a minute at least.
   // For good: MotherDuck's REST API has no read-only state read to use instead (see the top).
   motherduck: () => true,
+  spreadsheet: () => true,
   // An idled Cloud service wakes on the first connection.
   clickhouse: (host) => host.endsWith('.clickhouse.cloud'),
   // Billed per query, a minute at least.

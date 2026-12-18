@@ -11,6 +11,7 @@ const REST: { [T in ConnectionType]: FormValues } = {
   databricks: { host: 'other.cloud.databricks.com', httpPath: '/sql/1.0/warehouses/0', catalog: 'main', schemas: ['analytics'], 'auth.mode': 'pat', 'auth.clientId': 'other', 'auth.secretRef': 'secret:DB_LAKE_TOKEN' },
   bigquery: { projectId: 'other-project', location: 'US', datasets: ['marts'], 'auth.secretRef': 'secret:DB_MARKETING_KEY' },
   clickhouse: { url: 'https://other.example.com:8443', databases: ['default'], username: 'other', 'auth.secretRef': 'secret:DB_EVENTS_PASSWORD' },
+  spreadsheet: { sheetRef: 'secret:DB_SALES_SHEET' },
   motherduck: { database: 'analytics', 'auth.secretRef': 'secret:DB_DUCKS_TOKEN' },
 };
 
@@ -192,8 +193,8 @@ describe('paste parsers', () => {
     expect(JSON.stringify(formOf(type).parse(pasted)?.values ?? {})).not.toContain(secret);
   });
 
-  it("says what each engine's parser reads, for the paste box; MotherDuck, which reads none yet, offers no box", () => {
-    for (const [type, form] of Object.entries(CONNECTION_FORMS)) expect(Boolean(form.pasteHint), type).toBe(type !== 'motherduck');
+  it("says what each engine's parser reads, for the paste box; MotherDuck and file uploads offer no box", () => {
+    for (const [type, form] of Object.entries(CONNECTION_FORMS)) expect(Boolean(form.pasteHint), type).toBe(type !== 'motherduck' && type !== 'spreadsheet');
   });
 
   it('only fills fields the form has', () => {

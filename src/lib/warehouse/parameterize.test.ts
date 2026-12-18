@@ -135,6 +135,11 @@ describe('parameterizeQuery per dialect', () => {
       ['EU', 'US', 3, '2026-01-01', '2026-01-31'],
     ],
     [
+      'sqlite',
+      'SELECT * FROM t WHERE r IN (?, ?) AND n > ? AND d BETWEEN date(?) AND date(?) AND m = ?',
+      ['EU', 'US', 3, '2026-01-01', '2026-01-31', 3],
+    ],
+    [
       'mysql',
       'SELECT * FROM t WHERE r IN (?, ?) AND n > ? AND d BETWEEN CAST(? AS DATE) AND CAST(? AS DATE) AND m = ?',
       ['EU', 'US', 3, '2026-01-01', '2026-01-31', 3],

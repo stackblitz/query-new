@@ -11,7 +11,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
-import { ConnectionSetupGuide } from './ConnectionSetupGuide';
+import { SpreadsheetInput } from './SpreadsheetInput';
+import { ConnectionHelp, ConnectionSetupGuide } from './ConnectionSetupGuide';
 import {
   CONNECTION_ID_PATTERN,
   LEGACY_WAREHOUSE_CONNECTION_ID,
@@ -19,6 +20,7 @@ import {
   LEGACY_WAREHOUSE_TYPE_MESSAGE,
 } from '@/lib/org-config/connections-schema';
 import { COMPANY_SETTINGS_PATH, DATABASES_SETTINGS_PATH } from '@/lib/org-config/first-version';
+import { isLocalOnly } from '@/lib/app-url';
 import { ORG_SECRET_MAX_BYTES, orgSecretRef } from '@/lib/org-config/secret-names';
 import {
   CONNECTION_FORMS,
@@ -201,7 +203,7 @@ function EnginePicker({ onPick }: { onPick: (type: ConnectionType) => void }) {
       <EngineSearch
         renderEngine={(type, alias) => (
           <Button variant="outline" className="h-full w-full flex-col items-start justify-center gap-0.5" onClick={() => onPick(type)}>
-            {CONNECTION_SPECS[type].label}
+            {type === 'spreadsheet' ? 'Upload spreadsheet' : CONNECTION_SPECS[type].label}
             <EngineAlias alias={alias} />
           </Button>
         )}
@@ -237,10 +239,13 @@ function EnginePicker({ onPick }: { onPick: (type: ConnectionType) => void }) {
 export function ConnectionEditor({
   connectionId,
   initialType,
+  onUseSpreadsheet,
   versionBump,
+  onSaved,
 }: {
   connectionId?: string;
   initialType?: ConnectionType | null;
+  onUseSpreadsheet?: () => void;
   /**
    * A save made beside the form (the edit page's Danger zone: enable or
    * disable, which the form doesn't edit) that replaced version `from` with
@@ -248,6 +253,8 @@ export function ConnectionEditor({
    * skips anyone else's save.
    */
   versionBump?: { from: number; to: number } | null;
+  /** After a save, instead of going back to Settings → Databases: the guided setup moves on. */
+  onSaved?: () => void;
 }) {
   const router = useRouter();
   const uid = useId();
@@ -283,7 +290,9 @@ export function ConnectionEditor({
   const [secretInputRounds, setSecretInputRounds] = useState<Record<string, number>>({});
   const [step, setStep] = useState<Step>(initialType ? 'connect' : 'engine');
   const narrow = useNarrow();
-  const stepper = narrow && !editing;
+  const spreadsheet = type === 'spreadsheet';
+  const guided = Boolean(onSaved);
+  const stepper = narrow && !editing && !spreadsheet && !guided;
   // Bumped by every test and every edit: a test's answer is shown only if nothing changed since it was sent.
   const testRun = useRef(0);
 
@@ -492,6 +501,7 @@ export function ConnectionEditor({
         return;
       }
       setResult(data);
+      return data.ok === true;
     } catch {
       if (run === testRun.current) setProblem({ message: 'Could not test the connection' });
     } finally {
@@ -527,6 +537,7 @@ export function ConnectionEditor({
     setSaving(true);
     setProblem(null);
     try {
+      if (spreadsheet && !(await handleTest())) return;
       const common = { expectedVersion, label, ...(description.trim() && { description }), ...(!healthCheck && { healthCheck: false }), ...request() };
       const descriptions = Object.fromEntries(undescribed.map((u) => [u.id, otherDescriptions[u.id] ?? '']));
       const res = editing
@@ -547,9 +558,11 @@ export function ConnectionEditor({
         return;
       }
       typedSecrets.current = {};
-      if (editing) toast.success(`Saved "${label.trim()}". It applies from the next query.`);
+      if (spreadsheet) toast.success(editing ? 'Spreadsheet saved.' : 'Spreadsheet imported.');
+      else if (editing) toast.success(`Saved "${label.trim()}". It applies from the next query.`);
       else toast.success(`Added "${label.trim()}".`, { description: `Try asking: "${suggestedFirstQuestion(label)}"` });
-      router.push(DATABASES_SETTINGS_PATH);
+      if (onSaved) onSaved();
+      else router.push(DATABASES_SETTINGS_PATH);
     } catch {
       setProblem({ message: 'Could not save' });
     } finally {
@@ -595,6 +608,8 @@ export function ConnectionEditor({
     );
   }
 
+  const minimal = guided || spreadsheet;
+  const advanced = (field: ConnectionFormField) => guided && (['ssl.mode', 'ssl.caRef', 'runAs'].includes(field.key) || (field.kind === 'select' && field.options?.length === 1));
   const ownKeys = new Set([...DESCRIBE_KEYS, ...otherDescriptionKeys, ...shown.map((f) => f.key)]);
   const issuesFor = (key: string) => (problem?.issues ?? []).filter((i) => fieldOf(i.path) === key || fieldOf(i.path).startsWith(`${key}.`));
   const otherIssues = (problem?.issues ?? []).filter((i) => ![...ownKeys].some((k) => fieldOf(i.path) === k || fieldOf(i.path).startsWith(`${k}.`)));
@@ -616,7 +631,7 @@ export function ConnectionEditor({
       const replaces = name !== null && savedRefs[field.key] === orgSecretRef(name);
       control = (
         <div className="space-y-2">
-          {secretsAvailable && (
+          {secretsAvailable && (!guided || mode === 'stored') && (
             <NativeSelect
               aria-label={`${field.label}: where the value comes from`}
               value={mode}
@@ -643,7 +658,7 @@ export function ConnectionEditor({
                   placeholder={loadedFiles[field.key] ? `Loaded from ${loadedFiles[field.key]}` : 'Value'}
                   onChange={(e) => setTyped(field.key, e.target.value)}
                 />
-                <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border px-3 text-sm hover:bg-accent" title="For multi-line values such as PEM keys and JSON key files">
+                {(!guided || field.key !== 'auth.secretRef' || type === 'snowflake' || type === 'bigquery') && <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border px-3 text-sm hover:bg-accent" title="For multi-line values such as PEM keys and JSON key files">
                   <FileUp className="h-4 w-4" />
                   Load from file
                   <input
@@ -655,10 +670,10 @@ export function ConnectionEditor({
                       e.target.value = '';
                     }}
                   />
-                </label>
+                </label>}
               </div>
               <p className="text-xs text-muted-foreground">
-                {name === null
+                {guided ? 'Saved encrypted. You won’t see it again.' : name === null
                   ? 'Stored as an org secret named after the connection when you save.'
                   : replaces
                     ? `Saving replaces the value of the org secret ${name}.`
@@ -718,7 +733,14 @@ export function ConnectionEditor({
           {!field.required && <span className="font-normal text-muted-foreground">(optional)</span>}
         </Label>
         {control}
-        <p className="text-xs text-muted-foreground">{field.help}</p>
+        {field.key === 'host' && typeof value === 'string' && (value === '::1' || isLocalOnly('http://' + value.replace(/\.$/, ''))) ? (
+          <p role="note" className="text-sm text-muted-foreground">
+            Localhost is blocked to protect services on this computer. Export a table as CSV instead of exposing your database to the internet.{' '}
+            {!editing && <Button type="button" size="sm" variant="outline" onClick={onUseSpreadsheet ?? (() => pickType('spreadsheet'))}>Upload spreadsheet</Button>}
+          </p>
+        ) : guided && field.key === 'auth.secretRef' && values['auth.mode'] === 'password' ? null : (
+          <p className="text-xs text-muted-foreground">{field.help}</p>
+        )}
         {fieldIssues(field.key)}
       </div>
     );
@@ -743,12 +765,12 @@ export function ConnectionEditor({
       ) : (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-medium">{CONNECTION_SPECS[type].label}</span>
-          {!editing && (
-            <Button variant="link" size="sm" className="h-auto p-0" onClick={() => (stepper ? setStep('engine') : setType(null))}>
-              Change engine
+          {!editing && !guided && (
+            <Button variant="link" size="sm" className="h-auto p-0" disabled={saving} onClick={() => (stepper ? setStep('engine') : setType(null))}>
+              {spreadsheet ? 'Choose another source' : 'Change engine'}
             </Button>
           )}
-          {!editing && loaded.first && <span className="text-muted-foreground">· The first database becomes the default.</span>}
+          {!editing && !spreadsheet && loaded.first && <span className="text-muted-foreground">· The first database becomes the default.</span>}
         </div>
       )}
       {notLegacyType && (
@@ -757,13 +779,29 @@ export function ConnectionEditor({
         </p>
       )}
 
+      {spreadsheet && (
+        <>
+          {secretsAvailable ? (
+            <SpreadsheetInput editing={editing} disabled={saving} onChange={(value, name) => {
+              setSecretModes({ sheetRef: 'typed' });
+              setTyped('sheetRef', value);
+              if (!editing && name && !label) setLabel(slugFromLabel(name) ? name.slice(0, 80) : 'Spreadsheet');
+            }} />
+          ) : (
+            <p role="alert">Encrypted storage is required to save a spreadsheet. Set up encryption before uploading.</p>
+          )}
+          {fieldIssues('sheetRef')}
+        </>
+      )}
       <section className="space-y-4" aria-label="Describe" hidden={!at('describe')}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor={`${uid}-label`}>Label</Label>
-            <Input id={`${uid}-label`} value={label} placeholder="Marketing" autoComplete="off" onChange={(e) => setLabel(e.target.value)} />
-            {fieldIssues('label')}
-          </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={`${uid}-label`}>{minimal ? 'Name for this data' : 'Label'}</Label>
+          <Input id={`${uid}-label`} value={label} placeholder="Sales" autoComplete="off" disabled={saving} onChange={(e) => setLabel(e.target.value)} />
+          {!editing && !minimal && <p className="text-xs text-muted-foreground">Pick a name you’ll recognize, like Sales. The id fills itself in.</p>}
+          {fieldIssues('label')}
+        </div>
+        <details className="space-y-4" open={!minimal || !loaded.first || editing || Boolean(label && !effectiveId) || Boolean(issuesFor('id').length || issuesFor('description').length || issuesFor('healthCheck').length)}>
+          <summary className="cursor-pointer text-sm font-medium">{spreadsheet ? 'Description and ID' : 'Description, ID and health checks'}</summary>
           <div className="space-y-1.5">
             <Label htmlFor={`${uid}-id`}>id</Label>
             <Input
@@ -787,67 +825,83 @@ export function ConnectionEditor({
             </p>
             {fieldIssues('id')}
           </div>
-        </div>
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Label htmlFor={`${uid}-description`}>Description</Label>
-            {editing && (
-              <Button variant="outline" size="sm" onClick={() => void handleDraftDescription()} disabled={drafting}>
-                {drafting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                Draft from schema
-              </Button>
-            )}
-          </div>
-          <Textarea
-            id={`${uid}-description`}
-            value={description}
-            rows={3}
-            readOnly={drafting}
-            placeholder="What lives here and when to use it, e.g. GA4 events and ad spend by campaign. No revenue."
-            onChange={(e) => {
-              setDescription(e.target.value);
-              setDrafted(null);
-            }}
-          />
-          <p className="text-xs text-muted-foreground">
-            The agent picks a database by its description. Required once there are two or more.
-            {editing && ' "Draft from schema" reads the saved connection, not unsaved changes to it.'}
-          </p>
-          {drafting && (
-            <p role="status" className="text-xs text-muted-foreground">
-              Reading the schema and drafting a description. This can take a few minutes.
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label htmlFor={`${uid}-description`}>Description</Label>
+              {editing && !spreadsheet && (
+                <Button variant="outline" size="sm" onClick={() => void handleDraftDescription()} disabled={drafting}>
+                  {drafting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                  Draft from schema
+                </Button>
+              )}
+            </div>
+            <Textarea
+              id={`${uid}-description`}
+              value={description}
+              rows={3}
+              readOnly={drafting}
+              placeholder="What lives here and when to use it, e.g. GA4 events and ad spend by campaign. No revenue."
+              onChange={(e) => {
+                setDescription(e.target.value);
+                setDrafted(null);
+              }}
+            />
+            <p className="text-xs text-muted-foreground">
+              The agent picks a database by its description. Required once there are two or more.
+              {editing && !spreadsheet && ' "Draft from schema" reads the saved connection, not unsaved changes to it.'}
             </p>
-          )}
-          {drafted && (
-            <div role="status" className="space-y-1 text-xs text-muted-foreground">
-              <p>
-                Drafted from {drafted.tables} {drafted.tables === 1 ? 'table' : 'tables'}. Review it, then save.{' '}
-                {drafted.previous.trim() && (
-                  <Button
-                    variant="link"
-                    size="sm"
-                    className="h-auto p-0 text-xs"
-                    onClick={() => {
-                      setDescription(drafted.previous);
-                      setDrafted(null);
-                    }}
-                  >
-                    Undo
-                  </Button>
-                )}
+            {drafting && (
+              <p role="status" className="text-xs text-muted-foreground">
+                Reading the schema and drafting a description. This can take a few minutes.
               </p>
-              {drafted.notes.map((note) => (
-                <p key={note}>{note}</p>
-              ))}
+            )}
+            {drafted && (
+              <div role="status" className="space-y-1 text-xs text-muted-foreground">
+                <p>
+                  Drafted from {drafted.tables} {drafted.tables === 1 ? 'table' : 'tables'}. Review it, then save.{' '}
+                  {drafted.previous.trim() && (
+                    <Button
+                      variant="link"
+                      size="sm"
+                      className="h-auto p-0 text-xs"
+                      onClick={() => {
+                        setDescription(drafted.previous);
+                        setDrafted(null);
+                      }}
+                    >
+                      Undo
+                    </Button>
+                  )}
+                </p>
+                {drafted.notes.map((note) => (
+                  <p key={note}>{note}</p>
+                ))}
+              </div>
+            )}
+            {draftError && (
+              <p role="alert" className="text-xs text-destructive">
+                {draftError}
+              </p>
+            )}
+            {fieldIssues('description')}
+          </div>
+          {!spreadsheet && (
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2">
+                <input id={`${uid}-healthCheck`} type="checkbox" checked={healthCheck} onChange={(e) => setHealthCheck(e.target.checked)} />
+                <Label htmlFor={`${uid}-healthCheck`}>Include in the health check</Label>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {guided ? 'Checking a sleeping database can wake it and incur charges. Turn this off to skip automatic connection checks.' : <>
+                  The health check (<code>/api/health</code>) connects to the default database. Turn this off when any connection resumes billed compute and the
+                  host doesn&apos;t show it, such as Aurora Serverless v2 with auto-pause, or a custom domain in front of Neon, ClickHouse Cloud or Redshift
+                  Serverless. The check then reports the database as skipped.
+                </>}
+              </p>
+              {fieldIssues('healthCheck')}
             </div>
           )}
-          {draftError && (
-            <p role="alert" className="text-xs text-destructive">
-              {draftError}
-            </p>
-          )}
-          {fieldIssues('description')}
-        </div>
+        </details>
         {undescribed.map((u) => (
           <div key={u.id} className="space-y-1.5">
             <Label htmlFor={`${uid}-description-${u.id}`}>Description of &ldquo;{u.label}&rdquo;</Label>
@@ -865,21 +919,10 @@ export function ConnectionEditor({
             {fieldIssues(otherDescriptionKey(u.id))}
           </div>
         ))}
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <input id={`${uid}-healthCheck`} type="checkbox" checked={healthCheck} onChange={(e) => setHealthCheck(e.target.checked)} />
-            <Label htmlFor={`${uid}-healthCheck`}>Include in the health check</Label>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            The health check (<code>/api/health</code>) connects to the default database. Turn this off when any connection resumes billed compute and the
-            host doesn&apos;t show it, such as Aurora Serverless v2 with auto-pause, or a custom domain in front of Neon, ClickHouse Cloud or Redshift Serverless.
-            The check then reports the database as skipped.
-          </p>
-          {fieldIssues('healthCheck')}
-        </div>
       </section>
 
-      <div className="grid gap-6 @xl:grid-cols-2" hidden={!at('connect')}>
+      {!spreadsheet && !editing && at('connect') && <ConnectionHelp type={type} />}
+      {!spreadsheet && <div className={guided ? 'grid gap-4' : 'grid gap-6 @xl:grid-cols-2'} hidden={!at('connect')}>
         <section className="grid content-start gap-4 sm:grid-cols-2 @xl:grid-cols-1" aria-label="Connect" hidden={!at('connect')}>
           {!editing && form.pasteHint && (
             <div className="col-span-full space-y-1.5">
@@ -907,10 +950,16 @@ export function ConnectionEditor({
               )}
             </div>
           )}
-          {shown.map(renderField)}
+          {shown.filter((field) => !advanced(field)).map(renderField)}
+          {shown.some(advanced) && (
+            <details className="col-span-full space-y-3" open={Boolean(values['ssl.mode'] && values['ssl.mode'] !== 'verify-full') || shown.some((field) => advanced(field) && issuesFor(field.key).length > 0)}>
+              <summary className="cursor-pointer text-sm font-medium">Advanced connection settings</summary>
+              {shown.filter(advanced).map(renderField)}
+            </details>
+          )}
         </section>
-        <ConnectionSetupGuide type={type} values={values} folded={narrow} />
-      </div>
+        <ConnectionSetupGuide type={type} values={values} folded={guided || narrow} />
+      </div>}
 
       <div className="flex flex-wrap gap-2">
         {stepper && index > 0 && (
@@ -918,19 +967,19 @@ export function ConnectionEditor({
             Back
           </Button>
         )}
-        {at('test') && (
+        {!spreadsheet && at('test') && (
           <Button variant="outline" onClick={() => void handleTest()} disabled={!complete || testing}>
             {testing ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlugZap className="h-4 w-4" />}
             Test connection
           </Button>
         )}
         {at('describe') && (
-          <Button onClick={() => void handleSave()} disabled={!canSave || saving || !result?.ok}>
+          <Button onClick={() => void handleSave()} disabled={!canSave || saving || (!spreadsheet && !result?.ok)}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            {editing ? 'Save' : 'Add database'}
+            {spreadsheet ? (editing ? 'Save spreadsheet' : 'Import spreadsheet') : editing ? 'Save' : 'Add database'}
           </Button>
         )}
-        {at('describe') && !result?.ok && (
+        {!minimal && at('describe') && !result?.ok && (
           <Button variant="ghost" onClick={() => void handleSave()} disabled={!canSave || saving || testing}>
             Save without a passing test
           </Button>
@@ -941,14 +990,14 @@ export function ConnectionEditor({
             Next
           </Button>
         )}
-        <Button variant="ghost" asChild>
+        {!guided && <Button variant="ghost" asChild>
           <Link href={DATABASES_SETTINGS_PATH}>Cancel</Link>
-        </Button>
+        </Button>}
       </div>
 
       {testing && at('test') && (
         <p role="status" className="text-sm text-muted-foreground">
-          Testing the connection. The read-only check reads the user&apos;s grants and can take up to a minute and a half.
+          {spreadsheet ? 'Checking the spreadsheet…' : 'Testing read-only access. This can take up to a minute and a half.'}
         </p>
       )}
 

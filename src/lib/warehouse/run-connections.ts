@@ -175,6 +175,8 @@ function connectionScope(connection: ReturnType<typeof orgConnections>[number], 
     case 'clickhouse':
     case 'mysql':
       return connection.settings.databases ?? [];
+    case 'spreadsheet':
+      return ['main'];
     case 'postgres':
     case 'redshift':
     case 'motherduck':

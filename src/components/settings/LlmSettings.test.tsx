@@ -78,6 +78,14 @@ async function renderLoaded() {
 const save = () => fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
 
 describe('LlmSettings', () => {
+  it('uses the provider chosen in setup and its saved key without asking for them again', async () => {
+    loaded = { version: 2, packOwned: false, llm: null, error: null, deploymentDefaults: false };
+    render(<LlmSettings initialProvider="anthropic" initialKeyRef="secret:ANTHROPIC" />);
+    expect(await screen.findByLabelText('Provider')).toHaveProperty('disabled', true);
+    expect(screen.getByLabelText('API key')).toHaveProperty('value', 'secret:ANTHROPIC');
+    expect(screen.queryByText(/Save the API key as an org secret/)).toBeNull();
+  });
+
   it('shows the stored values and saves edits against the loaded version', async () => {
     expect(await renderLoaded()).toHaveProperty('value', 'anthropic');
     expect(screen.getByLabelText('API key')).toHaveProperty('value', 'secret:ANTHROPIC');
@@ -176,6 +184,14 @@ describe('LlmSettings', () => {
     fireEvent.change(provider, { target: { value: 'anthropic' } });
     expect(screen.getByLabelText(/^Base URL/)).toHaveProperty('value', 'https://gateway.acme.com');
     expect(screen.getByLabelText('API key')).toHaveProperty('value', 'secret:GATEWAY');
+  });
+
+  it("says what each provider's key is and links to where to get one", async () => {
+    const provider = await renderLoaded();
+    expect(screen.getByText(/An Anthropic API key \(it starts with sk-ant-\)/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Get an Anthropic key' }).getAttribute('href')).toBe('https://console.anthropic.com/settings/keys');
+    fireEvent.change(provider, { target: { value: 'openrouter' } });
+    expect(screen.getByRole('link', { name: 'Get an OpenRouter key' }).getAttribute('href')).toBe('https://openrouter.ai/settings/keys');
   });
 
   it('offers Bolt with an org secret as the key, never a deployment default, and its tier aliases as models', async () => {

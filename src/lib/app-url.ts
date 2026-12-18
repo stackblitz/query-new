@@ -22,3 +22,19 @@ export function getAppUrl(): string {
   }
   return `http://localhost:${process.env.PORT?.trim() || 3000}`;
 }
+
+/**
+ * Whether `url` is an address only its own computer can open: a loopback
+ * host, as the desktop app's always is. Asked of the address a request came
+ * on (getRequestAppUrl), not of APP_URL: a server that sets none is still
+ * reached at its public host, and nobody else can sign in to an install that
+ * is opened at 127.0.0.1, so the guided setup doesn't offer to invite anyone.
+ */
+export function isLocalOnly(url: string): boolean {
+  try {
+    const { hostname } = new URL(url);
+    return hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '[::1]' || /^127\.\d+\.\d+\.\d+$/.test(hostname);
+  } catch {
+    return false;
+  }
+}

@@ -15,6 +15,7 @@ import {
 
 // Valid settings for each engine, every optional key set where its condition allows.
 const SAMPLES: { [T in ConnectionType]: Record<string, unknown>[] } = {
+  spreadsheet: [{ sheetRef: 'secret:DB_SALES_SHEET' }],
   snowflake: [
     { account: 'acme-xy12345', username: 'SVC_QUERY', warehouse: 'WH', database: 'DB', schema: 'S', role: 'R', auth: { mode: 'keypair', secretRef: 'secret:sf-key', privateKeyPassphraseRef: 'secret:sf-pass' }, runAs: 'service' },
     { account: 'xy12345.us-east-1', username: 'U', warehouse: 'WH', database: 'DB', schema: 'S', auth: { mode: 'pat', secretRef: 'env:SNOWFLAKE_TOKEN' }, runAs: 'service' },
@@ -90,7 +91,7 @@ describe('connection forms', () => {
     for (const field of form.fields) {
       const accepts = (v: unknown) => field.schema.safeParse(field.list ? [v] : v).success;
       // Secret references only, as today: a secret field refuses an inline value, and every field that does is a secret field.
-      const refsOnly = accepts('secret:X') && !accepts('hunter2');
+      const refsOnly = accepts('secret:DB_SALES_SHEET') && !accepts('hunter2');
       expect(field.kind === 'secret', field.key).toBe(refsOnly);
       if (field.kind === 'number') expect(accepts(1) && !accepts('1'), field.key).toBe(true);
       if (field.kind === 'select') {

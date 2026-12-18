@@ -5,6 +5,7 @@ import { usesDeploymentSettings } from '@/lib/orgs/platform';
 import { isDeniedEnvSecretName, SECRET_REF_PATTERN } from './schema';
 import { decryptOrgSecret, encryptForOrg, orgDataKeysEnabled } from './org-data-keys';
 import { encryptSecret } from './secret-crypto';
+import { SHEET_MAX_BYTES } from '@/lib/warehouse/spreadsheet';
 import { isReservedOrgSecretName, ORG_SECRET_NAME_PATTERN, orgSecretNameError, orgSecretValueError } from './secret-names';
 
 // Server-only: the org secrets store behind "secret:NAME" references. Values
@@ -56,7 +57,7 @@ export async function setOrgSecret(
   name: string,
   value: string,
   actor: string,
-  opts: { createOnly?: boolean; tx?: SecretTx } = {},
+  opts: { createOnly?: boolean; tx?: SecretTx; spreadsheet?: boolean } = {},
 ): Promise<{ name: string; updatedAt: Date }> {
   assertName(name);
   return storeOrgSecret(orgId, name, value, actor, opts);
@@ -84,9 +85,12 @@ async function storeOrgSecret(
   name: string,
   value: string,
   actor: string,
-  opts: { createOnly?: boolean; tx?: SecretTx },
+  opts: { createOnly?: boolean; tx?: SecretTx; spreadsheet?: boolean },
 ): Promise<{ name: string; updatedAt: Date }> {
-  const valueError = orgSecretValueError(value);
+  // Only the database save transaction, after validating the snapshot. The
+  // normal secret APIs (even for the same name) keep their smaller limit.
+  const sheet = opts.spreadsheet && opts.tx && /^DB_[A-Z0-9_]+_SHEET(_[2-5])?$/.test(name);
+  const valueError = sheet && value && Buffer.byteLength(value) <= SHEET_MAX_BYTES ? null : orgSecretValueError(value);
   if (valueError) throw new OrgSecretError(valueError);
   const v1 = orgDataKeysEnabled() ? null : encryptSecret(name, value);
   try {

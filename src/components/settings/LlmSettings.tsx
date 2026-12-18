@@ -18,6 +18,8 @@ import { SaveCompanyFirst } from './SaveCompanyFirst';
 
 type Provider = 'anthropic' | 'bedrock' | 'bolt' | 'openai' | 'openrouter';
 
+export type LlmProvider = Provider;
+
 interface ModelRow {
   id: string;
   /** Model id sent; '' = id. */
@@ -124,6 +126,48 @@ const DEFAULT_KEY_REF: Partial<Record<Provider, string>> = {
   openai: 'env:OPENAI_API_KEY',
   openrouter: 'env:OPENROUTER_API_KEY',
 };
+
+// Shared by the key entry step and the provider settings.
+const KEY_HELP: Record<Provider, { text: string; href?: string; link?: string }> = {
+  anthropic: {
+    text: 'An Anthropic API key (it starts with sk-ant-), from the Anthropic Console → Settings → API keys.',
+    href: 'https://console.anthropic.com/settings/keys',
+    link: 'Get an Anthropic key',
+  },
+  bedrock: {
+    text: 'An Amazon Bedrock API key, from the AWS console → Amazon Bedrock → API keys, in the region set here.',
+    href: 'https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html',
+    link: 'Bedrock API keys',
+  },
+  bolt: { text: 'A Bolt API token with the inference scope, from Bolt → Settings → General → API tokens. Tokens expire after 30 days: save a new one to the same secret.' },
+  openai: {
+    text: "The endpoint's API key; for OpenAI itself, from the OpenAI Platform → API keys.",
+    href: 'https://platform.openai.com/api-keys',
+    link: 'Get an OpenAI key',
+  },
+  openrouter: {
+    text: 'An OpenRouter API key (it starts with sk-or-), from OpenRouter → Settings → API keys.',
+    href: 'https://openrouter.ai/settings/keys',
+    link: 'Get an OpenRouter key',
+  },
+};
+
+export function KeyHelp({ provider, entering = false }: { provider: Provider; entering?: boolean }) {
+  const { text, href, link } = KEY_HELP[provider];
+  return (
+    <p className="text-xs text-muted-foreground">
+      {text} {entering ? 'Paste it below and choose Save. Never put a key in chat.' : 'Save it as an org secret, then pick it here.'}
+      {href && (
+        <>
+          {' '}
+          <a href={href} target="_blank" rel="noreferrer" className="underline">
+            {link}
+          </a>
+        </>
+      )}
+    </p>
+  );
+}
 
 const PROVIDER_LABELS: Record<Provider, string> = {
   anthropic: 'Anthropic API',
@@ -279,7 +323,12 @@ function problemFrom(data: { error?: string; issues?: { path?: string; message: 
   };
 }
 
-export function LlmSettings() {
+/**
+ * `initialProvider` and `initialKeyRef`: what the guided setup's "Which AI
+ * provider can you use?" picked and the key it just saved, applied
+ * over the stored settings once loaded, for the admin to test and save.
+ */
+export function LlmSettings({ initialProvider, initialKeyRef }: { initialProvider?: Provider; initialKeyRef?: string } = {}) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [secretNames, setSecretNames] = useState<string[]>([]);
@@ -306,11 +355,13 @@ export function LlmSettings() {
       setSecretNames((secrets?.secrets ?? []).map((s: { name: string }) => s.name));
       setSecretsAvailable(secrets?.available !== false);
       setLoaded(data);
-      setForm(formFrom(data.llm));
+      const stored = formFrom(data.llm);
+      const picked = initialProvider ? withProvider(stored, initialProvider) : stored;
+      setForm(initialKeyRef ? { ...picked, apiKeyRef: initialKeyRef } : picked);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Could not load LLM settings');
     }
-  }, []);
+  }, [initialProvider, initialKeyRef]);
 
   useEffect(() => {
     void load();
@@ -472,7 +523,7 @@ export function LlmSettings() {
           longer re-sync.
         </p>
       )}
-      {!loaded.llm &&
+      {!loaded.llm && !initialKeyRef &&
         (loaded.deploymentDefaults ? (
           <p className="rounded-md border p-3 text-sm text-muted-foreground">
             No LLM settings are saved, so runs use this deployment&apos;s environment settings. Saving here replaces them
@@ -492,6 +543,7 @@ export function LlmSettings() {
           <select
             id={`${id}-provider`}
             value={form.provider}
+            disabled={initialProvider !== undefined}
             onChange={(e) => setForm((prev) => withProvider(prev, e.target.value as Provider))}
             className="h-9 w-full max-w-sm rounded-md border bg-background px-2 text-sm"
           >
@@ -579,12 +631,7 @@ export function LlmSettings() {
               Manage secrets
             </Link>
           </div>
-          {bolt && (
-            <p className="text-xs text-muted-foreground">
-              A Bolt API token with the inference scope, from Bolt → Settings → General → API tokens. Tokens expire after 30
-              days: save a new one to the same secret.
-            </p>
-          )}
+          {initialProvider !== form.provider && <KeyHelp provider={form.provider} />}
           {!secretsAvailable && (
             <p className="text-xs text-muted-foreground">Org secrets are off on this deployment: ENCRYPTION_SECRET isn&apos;t set.</p>
           )}
@@ -931,6 +978,7 @@ function ProviderEditor({
               </option>
             ))}
           </select>
+          <KeyHelp provider={row.provider} />
         </div>
       </div>
       <Button type="button" variant="ghost" size="sm" onClick={onRemove} aria-label={`Remove ${label}`}>

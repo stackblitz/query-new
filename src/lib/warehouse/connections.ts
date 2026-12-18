@@ -42,6 +42,7 @@ export const ADAPTERS: { [T in ConnectionType]: () => Promise<WarehouseAdapter<C
   databricks: async () => (await import('./adapters/databricks')).databricksAdapter,
   clickhouse: async () => (await import('./adapters/clickhouse')).clickhouseAdapter,
   motherduck: async () => (await import('./adapters/motherduck')).motherDuckAdapter,
+  spreadsheet: async () => (await import('./adapters/spreadsheet')).spreadsheetAdapter,
   mysql: async () => (await import('./adapters/mysql')).mysqlAdapter,
 };
 

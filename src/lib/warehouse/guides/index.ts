@@ -25,6 +25,7 @@ export const SETUP_GUIDES = {
   clickhouse: clickHouseSetupGuide,
   motherduck: motherDuckSetupGuide,
   mysql: mysqlSetupGuide,
+  spreadsheet: () => 'Upload a CSV or Excel sheet with column names in the first row. The saved copy is read-only. Upload again to replace it.',
 } as const satisfies { [T in ConnectionType]: (settings: Partial<ConnectionSettings<T>>) => string };
 
 const isUnset = (value: unknown) => value === undefined || value === '' || (Array.isArray(value) && value.length === 0);

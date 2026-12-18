@@ -14,6 +14,7 @@ export const DIALECT_BIND_STYLE: Record<SqlDialect, BindStyle> = {
   postgres: 'dollar',
   redshift: 'dollar',
   duckdb: 'dollar',
+  sqlite: 'question',
   bigquery: 'at-name',
   databricks: 'colon-name',
   clickhouse: 'brace-typed',
@@ -31,6 +32,8 @@ const isRangeParam = (name: string) => name === RANGE_START_PARAM || name === RA
  */
 export function castRangeDate(dialect: SqlDialect, expr: string): string {
   if (dialect === 'snowflake') return expr;
+  // Excel dates are ISO text. CAST(... AS DATE) in SQLite returns only the year.
+  if (dialect === 'sqlite') return `date(${expr})`;
   return `CAST(${expr} AS ${dialect === 'clickhouse' ? 'Date' : 'DATE'})`;
 }
 

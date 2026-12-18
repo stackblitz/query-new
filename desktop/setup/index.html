@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Local files only, no inline code: the page needs nothing else. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Set up Query</title>
+    <link rel="stylesheet" href="setup.css" />
+    <script src="setup.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <img class="brand" src="wordmark.svg" alt="Query" />
+
+      <!-- 1. What Query is, and what setting it up takes. -->
+      <section id="step-welcome" class="step">
+        <h1>Welcome to Query</h1>
+        <p class="lead">Ask your data questions in plain English, and get answers, charts and dashboards you can check.</p>
+        <p>You can start now and finish connecting services later:</p>
+        <ol class="steps">
+          <li>Enter your name. No account, email or password needed.</li>
+          <li>
+            Connect an AI provider, such as Anthropic or OpenAI. You'll need an API key, and Query shows you where to get
+            one.
+          </li>
+          <li>Upload a CSV or Excel spreadsheet, or connect a database like Supabase or Snowflake.</li>
+        </ol>
+        <p class="note" id="solo-note">
+          This app is for one person. Inviting teammates, sharing and comments need Query on a server your team runs,
+          which everyone uses from a browser.
+        </p>
+        <p class="note">
+          What Query saves stays on this computer. Your questions go to the AI provider you choose, and your queries to
+          your own database.
+        </p>
+        <div class="actions">
+          <button type="button" id="start">Get started</button>
+        </div>
+      </section>
+
+      <!-- 2. About you -->
+      <form id="step-profile" class="step" novalidate hidden>
+        <p class="progress">Step 1 of 2</p>
+        <h1>About you</h1>
+        <p class="lead">Query is yours alone on this computer, so there is no account to create and no password to remember.</p>
+        <label for="name">Your name</label>
+        <input id="name" name="name" type="text" autocomplete="name" maxlength="100" aria-describedby="name-hint name-error" required />
+        <p class="hint" id="name-hint">Query makes your sign-in on this computer from it. No account is created anywhere.</p>
+        <p class="note" id="keychain-note" hidden>
+          Next, macOS may ask for your Mac login password so Query can protect saved keys in Keychain. Enter it only in the macOS dialog, never in Query.
+        </p>
+        <p class="error" id="name-error" hidden></p>
+        <div class="actions">
+          <button type="button" class="secondary" id="back">Back</button>
+          <button type="submit" id="finish">Set up Query</button>
+        </div>
+      </form>
+
+      <!-- 3. Ready checks, then the app opens. -->
+      <section id="step-ready" class="step" hidden aria-live="polite">
+        <p class="progress">Step 2 of 2</p>
+        <h1 id="ready-title">Getting ready</h1>
+        <p class="lead">Query checks this computer, then opens. The first time can take a minute.</p>
+        <ul id="ready-checks" class="ready-checks"></ul>
+        <p class="hint" id="ready-progress" hidden></p>
+        <p class="error" id="form-error" role="alert" hidden></p>
+        <p class="hint" id="ready-next" hidden>
+          Once it opens, Query guides you through the rest: your AI provider and the data to ask about.
+        </p>
+        <div class="actions" id="ready-actions" hidden>
+          <button type="button" class="secondary" id="ready-back">Back</button>
+          <button type="button" id="check-again">Check again</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

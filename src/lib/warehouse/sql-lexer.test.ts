@@ -166,17 +166,17 @@ describe('scanSql', () => {
   describe('masks exactly the comment forms each engine lexes as comments', () => {
     type Reading = 'comment' | 'code' | 'refused';
     const forms: Record<string, [string, Record<SqlDialect, Reading>]> = {
-      '--x': ['--x', { postgres: 'comment', redshift: 'comment', duckdb: 'comment', bigquery: 'comment', databricks: 'comment', clickhouse: 'comment', mysql: 'code', mariadb: 'code', snowflake: 'comment' }],
-      '-- x': ['-- x', { postgres: 'comment', redshift: 'comment', duckdb: 'comment', bigquery: 'comment', databricks: 'comment', clickhouse: 'comment', mysql: 'comment', mariadb: 'comment', snowflake: 'comment' }],
-      '#x': ['#x', { postgres: 'code', redshift: 'code', duckdb: 'code', bigquery: 'comment', databricks: 'code', clickhouse: 'code', mysql: 'comment', mariadb: 'comment', snowflake: 'code' }],
-      '#\\tx': ['#\tx', { postgres: 'code', redshift: 'code', duckdb: 'code', bigquery: 'comment', databricks: 'code', clickhouse: 'code', mysql: 'comment', mariadb: 'comment', snowflake: 'code' }],
-      '# x': ['# x', { postgres: 'code', redshift: 'code', duckdb: 'code', bigquery: 'comment', databricks: 'code', clickhouse: 'comment', mysql: 'comment', mariadb: 'comment', snowflake: 'code' }],
-      '#!x': ['#!x', { postgres: 'code', redshift: 'code', duckdb: 'code', bigquery: 'comment', databricks: 'code', clickhouse: 'comment', mysql: 'comment', mariadb: 'comment', snowflake: 'code' }],
-      '//x': ['//x', { postgres: 'code', redshift: 'code', duckdb: 'code', bigquery: 'code', databricks: 'code', clickhouse: 'comment', mysql: 'code', mariadb: 'code', snowflake: 'comment' }],
-      '/* x */': ['/* x */', { postgres: 'comment', redshift: 'comment', duckdb: 'comment', bigquery: 'comment', databricks: 'comment', clickhouse: 'comment', mysql: 'comment', mariadb: 'comment', snowflake: 'comment' }],
-      '/*+ x */': ['/*+ x */', { postgres: 'comment', redshift: 'comment', duckdb: 'comment', bigquery: 'comment', databricks: 'refused', clickhouse: 'comment', mysql: 'refused', mariadb: 'refused', snowflake: 'comment' }],
-      '/*! x */': ['/*! x */', { postgres: 'comment', redshift: 'comment', duckdb: 'comment', bigquery: 'comment', databricks: 'comment', clickhouse: 'comment', mysql: 'refused', mariadb: 'refused', snowflake: 'comment' }],
-      '/*M! x */': ['/*M! x */', { postgres: 'comment', redshift: 'comment', duckdb: 'comment', bigquery: 'comment', databricks: 'comment', clickhouse: 'comment', mysql: 'refused', mariadb: 'refused', snowflake: 'comment' }],
+      '--x': ['--x', { postgres: 'comment', redshift: 'comment', duckdb: 'comment', sqlite: 'comment', bigquery: 'comment', databricks: 'comment', clickhouse: 'comment', mysql: 'code', mariadb: 'code', snowflake: 'comment' }],
+      '-- x': ['-- x', { postgres: 'comment', redshift: 'comment', duckdb: 'comment', sqlite: 'comment', bigquery: 'comment', databricks: 'comment', clickhouse: 'comment', mysql: 'comment', mariadb: 'comment', snowflake: 'comment' }],
+      '#x': ['#x', { postgres: 'code', redshift: 'code', duckdb: 'code', sqlite: 'code', bigquery: 'comment', databricks: 'code', clickhouse: 'code', mysql: 'comment', mariadb: 'comment', snowflake: 'code' }],
+      '#\\tx': ['#\tx', { postgres: 'code', redshift: 'code', duckdb: 'code', sqlite: 'code', bigquery: 'comment', databricks: 'code', clickhouse: 'code', mysql: 'comment', mariadb: 'comment', snowflake: 'code' }],
+      '# x': ['# x', { postgres: 'code', redshift: 'code', duckdb: 'code', sqlite: 'code', bigquery: 'comment', databricks: 'code', clickhouse: 'comment', mysql: 'comment', mariadb: 'comment', snowflake: 'code' }],
+      '#!x': ['#!x', { postgres: 'code', redshift: 'code', duckdb: 'code', sqlite: 'code', bigquery: 'comment', databricks: 'code', clickhouse: 'comment', mysql: 'comment', mariadb: 'comment', snowflake: 'code' }],
+      '//x': ['//x', { postgres: 'code', redshift: 'code', duckdb: 'code', sqlite: 'code', bigquery: 'code', databricks: 'code', clickhouse: 'comment', mysql: 'code', mariadb: 'code', snowflake: 'comment' }],
+      '/* x */': ['/* x */', { postgres: 'comment', redshift: 'comment', duckdb: 'comment', sqlite: 'comment', bigquery: 'comment', databricks: 'comment', clickhouse: 'comment', mysql: 'comment', mariadb: 'comment', snowflake: 'comment' }],
+      '/*+ x */': ['/*+ x */', { postgres: 'comment', redshift: 'comment', duckdb: 'comment', sqlite: 'comment', bigquery: 'comment', databricks: 'refused', clickhouse: 'comment', mysql: 'refused', mariadb: 'refused', snowflake: 'comment' }],
+      '/*! x */': ['/*! x */', { postgres: 'comment', redshift: 'comment', duckdb: 'comment', sqlite: 'comment', bigquery: 'comment', databricks: 'comment', clickhouse: 'comment', mysql: 'refused', mariadb: 'refused', snowflake: 'comment' }],
+      '/*M! x */': ['/*M! x */', { postgres: 'comment', redshift: 'comment', duckdb: 'comment', sqlite: 'comment', bigquery: 'comment', databricks: 'comment', clickhouse: 'comment', mysql: 'refused', mariadb: 'refused', snowflake: 'comment' }],
     };
     for (const [label, [form, expected]] of Object.entries(forms)) {
       it(label, () => {
@@ -197,6 +197,7 @@ describe('scanSql', () => {
         postgres: 'SELECT 1   , 2',
         // Listed both ways (Redshift undocumented; DuckDB, Databricks and ClickHouse by version): refused.
         redshift: null, duckdb: null, databricks: null, clickhouse: null,
+        sqlite: 'SELECT 1   c */ , 2',
         // ZetaSQL's cs_comment and MySQL's consume_comment(0) end at the first */.
         bigquery: 'SELECT 1   c */ , 2', mysql: 'SELECT 1   c */ , 2', mariadb: 'SELECT 1   c */ , 2',
         // Snowflake too (src/lib/warehouse/adapters/snowflake/queries.test.ts: no nesting).

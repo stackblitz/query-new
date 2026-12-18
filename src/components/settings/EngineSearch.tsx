@@ -21,7 +21,7 @@ export function EngineSearch({ renderEngine }: { renderEngine: (type: Connection
         type="search"
         aria-label="Search engines"
         className="max-w-sm"
-        placeholder="Search, e.g. Supabase or PlanetScale"
+        placeholder="Search, e.g. Supabase or Excel"
         autoComplete="off"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -31,7 +31,7 @@ export function EngineSearch({ renderEngine }: { renderEngine: (type: Connection
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" aria-label="Engines">
           {matches.map(({ type, alias }) => (
-            <li key={type}>{renderEngine(type, alias)}</li>
+            <li key={type}>{renderEngine(type, alias ?? (type === 'spreadsheet' ? 'CSV or Excel' : undefined))}</li>
           ))}
         </ul>
       )}

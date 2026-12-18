@@ -2,6 +2,7 @@ import { ClickHouseError } from '@clickhouse/client';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { isQueryInputError, WarehouseLimitError } from '@/lib/warehouse/query-errors';
 import { DatabricksError, QueryTimeoutError as DatabricksQueryTimeoutError } from './adapters/databricks';
+import { SheetQueryError } from './adapters/spreadsheet';
 import { ADAPTERS } from './connections';
 import { QueryTimeoutError } from './errors';
 import { QUERY_FAILED_MESSAGE, QUERY_INPUT_HIDDEN_MESSAGE, queryFailure, redactIdentifying } from './query-failure';
@@ -44,6 +45,7 @@ const FAMILY: Record<ConnectionType, string> = {
   postgres: 'postgres',
   redshift: 'postgres',
   motherduck: 'postgres',
+  spreadsheet: 'sqlite',
   bigquery: 'bigquery',
   databricks: 'databricks',
   clickhouse: 'clickhouse',
@@ -53,6 +55,7 @@ const FAMILY: Record<ConnectionType, string> = {
 const SQL_ERRORS: Record<string, () => unknown> = {
   snowflake: () => wrapped("SQL compilation error: invalid identifier 'ARRR'", { sqlState: '42000', code: '000904' }),
   mysql: () => wrapped('You have an error in your SQL syntax', { errno: 1064, sqlState: '42000', code: 'ER_PARSE_ERROR' }),
+  sqlite: () => new SheetQueryError('Use a read-only SELECT on main.sheet.'),
   postgres: () => wrapped('relation "fct_orderz" does not exist', { code: '42P01' }),
   bigquery: () => wrapped('Syntax error: Unexpected identifier', { errors: [{ reason: 'invalidQuery', message: 'Syntax error' }], code: 400 }),
   databricks: () => new DatabricksError('Query execution failed: [PARSE_SYNTAX_ERROR] Syntax error', { sqlState: '42601' }),
@@ -70,7 +73,7 @@ const UNKNOWN_SHAPES: [string, unknown][] = [
 
 describe('queryFailure', () => {
   it('covers every engine', () => {
-    expect([...engines].sort()).toEqual(['bigquery', 'clickhouse', 'databricks', 'motherduck', 'mysql', 'postgres', 'redshift', 'snowflake']);
+    expect([...engines].sort()).toEqual(['bigquery', 'clickhouse', 'databricks', 'motherduck', 'mysql', 'postgres', 'redshift', 'snowflake', 'spreadsheet']);
   });
 
   describe.each(engines)('on %s', (type) => {

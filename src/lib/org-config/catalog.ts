@@ -166,6 +166,7 @@ function otherConnectionScope(connection: OrgConnection | null): CatalogScope {
 
 /** Where another engine than Snowflake resolves bare and two-part names, against the answer surface `surface`. */
 function engineDefaults(connection: Exclude<OrgConnection, { type: 'snowflake' }>, surface: AnswerSurface): Defaults {
+  if (connection.type === 'spreadsheet') return { defaultDatabase: surface.database, defaultSchema: 'main', listedSchemasOnly: true };
   // MySQL and ClickHouse sessions start in the connection's first database, which the answer surface lists as a schema.
   if (connection.type === 'mysql' || connection.type === 'clickhouse') {
     return { defaultDatabase: surface.database, defaultSchema: connection.settings.databases[0], listedSchemasOnly: true };

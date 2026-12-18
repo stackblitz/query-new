@@ -86,7 +86,7 @@ never produces one.
 | `QN_PACKS_DIR` | no | The packs directory: where a bare pack name in `ORG_CONFIG_PACK`, `DEMO_ORG_PACKS` and `EVAL_PACK` resolves. Absolute, or relative to `/app`. Default `/app/packs`, the packs built into the image. Deployment config only; no request can change it (see [Org configuration](#org-configuration)). |
 | `EMAIL_PROVIDER`, `EMAIL_FROM` | no | The deployment's email sender (see [Email](#email)). Unset: no email. |
 | `ORG_DELETION_PURGE` | no | `paused` stops the hourly purge of deleted orgs. Only while recovering a backup: set it before starting the app on the recovered database, unset it once `scripts/reapply-deletions.ts` has run ([DATA_DELETION.md](DATA_DELETION.md#backups-and-point-in-time-recovery)). Any non-blank value pauses, so a typo pauses rather than purges. Unset or blank: the purge runs. |
-| `QN_MODE` | no | Runtime mode. `server`, the default (unset or blank), is this install. `desktop` is reserved for a desktop shell: it will turn off the Slack bot, email, public sharing and multi-tenant features, and change sign-in, the host policy and the scheduler (`src/lib/mode/capabilities.ts`; not wired yet, so today it changes nothing but the start check). Any other value fails the start. Leave it unset. |
+| `QN_MODE` | no | Runtime mode. `server`, the default (unset or blank), is this install, and what the [desktop app](../desktop/README.md) runs too. `desktop` is reserved and nothing sets it: it would turn off the Slack bot, email, public sharing and multi-tenant features, and change sign-in, the host policy and the scheduler (`src/lib/mode/capabilities.ts`; not wired, so today it changes nothing but the start check). Any other value fails the start. Leave it unset. |
 | `DB_POOL_MAX`, `DB_LOCK_POOL_MAX` | no | Postgres connections the app opens at most: the app pool (default `10`) and the advisory-lock pool that scheduler jobs and org exports hold for their whole run (default `20`). With a fixed 12 for scheduled checks that is 42 by default, against the bundled Postgres's `max_connections` of 100. A value that is not an integer, or is below 2, fails the start: the error is logged and every request, `/api/health` included, gets 500. Size `DB_LOCK_POOL_MAX` for everything that shares it: up to 3 org exports at once each hold a lock connection while they stream, the scheduler's periodic passes each hold one for their whole run (5 start together on the first tick of every hour and after every start, 6 at 03:00 and 14:00 UTC, and all 7 on the first tick after a start at or after 14:00 UTC), and the org-deletion pass takes a second one per org. A job that waits 10 s for one fails until a later tick. |
 | `APP_PORT`, `APP_BIND` | no | Host port and address of the app (default `127.0.0.1:3000`). Keep `APP_BIND` on loopback; see [Reverse proxy](#reverse-proxy). |
 | `TRUST_CLIENT_IP_HEADERS` | no | `true` (the compose file's default) reads the client IP from `X-Real-IP`, else `X-Forwarded-For`, for the per-IP sign-in limits and the MCP audit log. Only behind a proxy that overwrites both on every request; see [Reverse proxy](#reverse-proxy). Anything else: no client IP is read, so per-IP limits are off (the per-address ones stay), and the app warns once when it ignores an `X-Real-IP`. |
@@ -194,7 +194,31 @@ in a secret and the SMTP host (a mail relay on the Docker host too). Hosts set i
 Everything below can be done in Settings; no pack or import is needed. After
 the setup link ([First owner](#first-owner)) signs you in, you land in
 Settings → Admin → Company & sign-in, and the home page lists what is left
-under **Finish setup** until each step is done:
+under **Finish setup** until each step is done. Each line opens the guided
+setup (`/get-started`, admins only, also under Settings → Admin → Guided
+setup), which asks one question per step, says why, marks the recommended
+answer and embeds the settings page that does the work. It skips steps that
+are already done and resumes at the first one still open; nothing about the
+flow itself is stored. Its steps:
+
+- **Company & sign-in** (step 1 below).
+- **Which AI provider can you use?** The key, saved as an org secret, then the
+  LLM page's Test (one live call) and its recommended default model.
+- **Where does your data live?** The engine, then the Databases form with its
+  setup guide (a read-only role, the grant SQL) and Test; then **which schemas
+  hold your reporting tables**, saved as `catalog.answerSurface` (reporting
+  names recommended, raw and staging ones flagged), with three starter
+  questions from their tables when the org has none.
+- **Do you use dbt?** Yes: the dbt connector. No: Draft org config, below.
+- **A few facts about your business**: the company name (Company & sign-in)
+  and what it does, the fiscal year start, time zone and top metrics, as the
+  `## Business facts` section of knowledge.md.
+- **Optional extras**: inviting teammates, and connecting Claude and other AI
+  apps to the MCP server. Never holds setup open.
+- **Ask your first question**, then **Did this look right?**: the chat's own
+  answer rating. Done once you have rated an answer.
+
+The settings pages behind them:
 
 1. **Company & sign-in**: your company name, the email domains that may sign
    in, and how (see [Sign-in](#sign-in)). Saving stores the install's first

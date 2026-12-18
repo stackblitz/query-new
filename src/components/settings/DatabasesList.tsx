@@ -102,7 +102,7 @@ export function EngineGrid() {
     <EngineSearch
       renderEngine={(type, alias) => (
         <Link href={`${ADD_DATABASE_PATH}?type=${type}`} className="flex h-full flex-col justify-center gap-0.5 rounded-md border p-3 text-sm font-medium hover:bg-accent">
-          {CONNECTION_SPECS[type].label}
+          {type === 'spreadsheet' ? 'Upload spreadsheet' : CONNECTION_SPECS[type].label}
           <EngineAlias alias={alias} />
         </Link>
       )}
@@ -213,7 +213,7 @@ export function DatabasesList() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          The databases the agent can query. Each query runs on one database; an answer can use several.
+          Upload a spreadsheet or connect a database. Each query runs on one source; an answer can use several.
         </p>
         {canSave && listed.connections.length > 0 && (
           <Button asChild size="sm">

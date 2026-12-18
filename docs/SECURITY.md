@@ -170,6 +170,7 @@ to the admin asking.
   of those names are refused, including the non-SQL `ts_rewrite` overload.
   Ordinary full-text search (`to_tsvector`, `to_tsquery`, `ts_rank`, `@@`)
   remains allowed. This is defence in depth, not a substitute for a read-only role.
+- **Uploaded spreadsheets.** An admin selects a CSV or an Excel tab in the browser. The reader doesn't run formulas or follow links. It includes hidden rows and columns of the selected tab. Testing and saving send its values (not the workbook) to the server. The saved copy is an encrypted org secret; only its reference goes into config history. The 2 MB snapshot allowance is restricted to validated spreadsheet saves, not general secret writes. Queries use a disposable in-memory SQLite WebAssembly worker with bound values, the shared read-only guard, SQLite authorization and query-only mode, row/byte limits and a termination deadline. They never run on the app's own Postgres. Normal source access, AI provider, answer-sharing, logging and backup policies apply to results. Remove the saved copy as well as the connection when deleting a source. See [first answer](GET_STARTED.md#csv-or-excel-no-database-needed).
 - **Connection hosts.** The database adapters beyond Snowflake
   (`src/lib/warehouse/adapters/`: Postgres, Redshift, MotherDuck, MySQL,
   ClickHouse, Databricks) connect to a host an org admin types in, so
@@ -676,6 +677,21 @@ is ignored; do not force-add reports.
   Kubernetes, a NetworkPolicy that admits the app port (3000) only from the
   proxy's namespace (e.g. `ingress-nginx`, plus node-local traffic for
   kubelet probes) does this, given a CNI that enforces NetworkPolicy.
+- **The desktop app** (`desktop/`) signs its one user in this way, with
+  itself as the proxy. It asks for a name, not an email: the address it signs
+  in as is made from the name under `desktop.localhost`, the only domain it
+  allows, so no real address is ever admitted. The server listens on `127.0.0.1` only, but nothing
+  keeps other programs on the computer from that port, so the header's name
+  is the secret: 32 random bytes made at every start, given to the server as
+  `AUTH_TRUSTED_HEADER`, and sent only by the app itself: when it signs in,
+  and on requests from its own window to its own origin
+  (`desktop/main/request-policy.js`), and only once its own server process
+  has said it holds the port (`desktop/main/server-process.js`): a program
+  that took the port first gets neither the name nor the cookie. The page never sees the name. Another program, or another user of the computer, gets the
+  sign-in page and no further. A program running as the same OS user is not
+  kept out: it can read the app's files and processes, as with any desktop
+  app. What the app installs, and how it verifies an update:
+  [desktop/README.md](../desktop/README.md#what-you-are-trusting).
 - **Dev login** checks no identity. It is automatic only with
   `NODE_ENV=development`; unset, test and unknown modes fail closed on both
   env and stored-config paths. The existing operator override

@@ -55,6 +55,16 @@ errors you add, and also on new findings from the four `react-hooks` rules that
 After a schema change, run `npm run db:generate` and `npm run db:check`, and
 commit the migration with its snapshot.
 
+If you touched the desktop app in `desktop/`, also run its own checks (the
+root tests and type-check leave that folder out; the root ESLint covers it):
+
+```bash
+cd desktop && npm ci && npm run typecheck && npm test
+```
+
+To run the desktop app from the repository, see
+[desktop/README.md](desktop/README.md#develop).
+
 ## Sign off your commits
 
 Every commit in a pull request needs a `Signed-off-by` line with the
@@ -87,9 +97,12 @@ git push --force-with-lease
 
 ## Releases
 
-Maintainers release by bumping `version` in `package.json` in a pull
-request; merging it tags `v<version>` and publishes a GitHub release with
-notes from the merged pull requests (`.github/workflows/release.yml`).
+Maintainers release by bumping `version` in `package.json` and
+`desktop/package.json` in a pull request; merging it tags `v<version>` and
+publishes a GitHub release with notes from the merged pull requests, the
+self-host image and the desktop app's npm package, all from that tag
+(`.github/workflows/release.yml`; the npm package:
+[desktop/README.md](desktop/README.md#releasing)).
 
 ## Code of conduct
 

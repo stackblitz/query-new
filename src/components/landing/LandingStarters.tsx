@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Circle } from 'lucide-react';
-import type { LandingHint, LandingInfo, SetupStepId } from '@/app/api/landing/route';
-import { COMPANY_SETTINGS_PATH, DATABASES_SETTINGS_PATH } from '@/lib/org-config/first-version';
+import type { LandingHint, LandingInfo } from '@/app/api/landing/route';
+import { GET_STARTED_PATH, SETUP_STEP_LABELS, setupStepHref } from '@/lib/setup/steps';
 
 const HINTS: Record<LandingHint, { text: string; link?: { href: string; label: string } }> = {
   'no-semantic-layer': {
@@ -16,18 +16,14 @@ const HINTS: Record<LandingHint, { text: string; link?: { href: string; label: s
   },
 };
 
-const SETUP_STEPS: Record<SetupStepId, { label: string; href: string }> = {
-  company: { label: 'Name your company and choose who can sign in', href: COMPANY_SETTINGS_PATH },
-  warehouse: { label: 'Connect a database', href: DATABASES_SETTINGS_PATH },
-  draft: { label: 'Draft the org config from your warehouse', href: '/settings/onboarding' },
-  llm: { label: 'Choose the LLM', href: '/settings/admin/llm' },
-};
-
 /**
  * Below the landing search box: a new install's "Finish setup" checklist and
  * the org's starter questions (clicking one asks it, as if typed) and, for
  * admins, a line per setup step still open (GET /api/landing decides who sees which). Renders nothing while loading, if
  * the request fails, or when there is nothing to show.
+ *
+ * Each step links into the guided setup (/get-started), and Continue setup
+ * to its next open step.
  */
 export function LandingStarters({ onAsk, disabled }: { onAsk: (question: string) => void; disabled?: boolean }) {
   const [info, setInfo] = useState<LandingInfo | null>(null);
@@ -49,7 +45,12 @@ export function LandingStarters({ onAsk, disabled }: { onAsk: (question: string)
     <div className="mt-4 w-full max-w-4xl mx-auto px-4 space-y-3">
       {info.setup.length > 0 && (
         <section aria-label="Finish setup" className="mx-auto w-full max-w-2xl rounded-lg border p-4">
-          <h2 className="font-medium">Finish setup</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-medium">Finish setup</h2>
+            <Link href={GET_STARTED_PATH} className="text-sm underline underline-offset-2 hover:text-foreground">
+              Continue setup
+            </Link>
+          </div>
           <ol className="mt-2 space-y-1.5">
             {info.setup.map((step) => (
               <li key={step.id} className="flex items-center gap-2 text-sm">
@@ -59,10 +60,10 @@ export function LandingStarters({ onAsk, disabled }: { onAsk: (question: string)
                   <Circle aria-label="To do" className="h-4 w-4 shrink-0 text-muted-foreground" />
                 )}
                 <Link
-                  href={SETUP_STEPS[step.id].href}
+                  href={setupStepHref(step.id)}
                   className={step.done ? 'text-muted-foreground hover:text-foreground' : 'underline underline-offset-2 hover:text-foreground'}
                 >
-                  {SETUP_STEPS[step.id].label}
+                  {SETUP_STEP_LABELS[step.id]}
                 </Link>
               </li>
             ))}

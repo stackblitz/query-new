@@ -19,7 +19,7 @@ export const postgresForm = defineConnectionForm({
     { key: 'port', label: 'Port', kind: 'number', placeholder: '5432', help: 'TCP port.' },
     { key: 'database', label: 'Database', kind: 'text', placeholder: 'analytics', help: 'The database to connect to.' },
     { key: 'user', label: 'User', kind: 'text', placeholder: 'query_reader', help: 'A read-only login role (see the setup guide).' },
-    { key: 'schemas', label: 'Schemas', kind: 'text', placeholder: 'public', help: 'Schemas the agent may answer from. Exact names: Postgres folds unquoted names to lower case.' },
+    { key: 'schemas', label: 'Schemas', kind: 'text', placeholder: 'public', help: 'Where your tables live. Often public for Supabase or Neon. Press Enter after each name.' },
     { key: 'ssl.mode', label: 'TLS', kind: 'select', optionLabels: SSL_MODE_LABELS, help: 'Whether to encrypt, and whether to check the certificate.' },
     {
       key: 'ssl.caRef',

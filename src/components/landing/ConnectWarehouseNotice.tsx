@@ -41,7 +41,7 @@ export function ConnectWarehouseNotice() {
           <p className="font-medium">Connect a database</p>
           <p className="text-sm text-muted-foreground">
             {status.canSetUp
-              ? 'Questions about your data need a database connection. Add one to start.'
+              ? 'Upload a spreadsheet or connect a database to ask questions about your data.'
               : 'No database is connected yet, so questions about your data can’t be answered. Ask an admin to connect one in Settings.'}
           </p>
         </div>

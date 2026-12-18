@@ -22,8 +22,8 @@ the way you would ask a colleague. The agent finds the right tables, writes
 and runs read-only SQL, and answers with numbers, charts and tables. Every
 answer shows the query behind it, so you can check it.
 
-It is one web app you run yourself: with Docker Compose on a server, or from
-this repository for development.
+It is one web app you run yourself: as a desktop app on your own computer,
+with Docker Compose on a server, or from this repository for development.
 
 ## Features
 
@@ -68,6 +68,31 @@ up several, with fallbacks between models (`llm` in
 [docs/ORG_CONFIG.md](docs/ORG_CONFIG.md#llm)).
 
 ## Quick start
+
+### Desktop app
+
+For solo work: one person on one computer. Collaboration (inviting teammates,
+sharing, comments, Slack) is not part of it and needs the self-host bundle
+below. Needs [Node.js](https://nodejs.org) 22.12 or later, on macOS, Windows
+or Linux.
+
+```bash
+npm install -g @stackblitz/query-desktop
+query-desktop
+```
+
+> [!NOTE]
+> Not on npm yet. Until the first release, run it from this repository:
+> [desktop/README.md](desktop/README.md#develop).
+
+It is the self-host bundle below without Docker: the same server, with its
+own Postgres, and nothing to configure by hand. A setup screen asks who you
+are, then the app walks you through connecting an AI provider and your data.
+It tells you when a new version is out, and installs it only after checking
+the release was built by this repository. What it installs, what it trusts and
+where your data lives: [desktop/README.md](desktop/README.md).
+
+[Find your AI key, connect your database and check your first answer](docs/GET_STARTED.md) (desktop and Docker).
 
 ### Self-host with Docker Compose
 
@@ -225,8 +250,8 @@ and commit the migration with its snapshot. Commit messages follow
 `type(scope): summary`, for example `fix(auth): make identity policy defaults
 explicit`, and the body says why. Keep a pull request to one change, and say
 how you verified it. Notes on the codebase's patterns and pitfalls are in
-[CLAUDE.md](CLAUDE.md). Running CI on your fork, reviews and releases:
-[CONTRIBUTING.md](CONTRIBUTING.md).
+[CLAUDE.md](CLAUDE.md). Running CI on your fork, the desktop app's checks,
+reviews and releases: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Logos
 

@@ -23,6 +23,19 @@ Apache-2.0, ISC or BSD. The ones with other terms worth knowing:
 - simple-lru-cache (MIT): its package.json declares no license; its LICENSE
   file is MIT, Copyright (c) 2013 Mercadolibre.com.
 
+The desktop app (desktop/, the npm package @stackblitz/query-desktop) installs,
+and runs unmodified:
+
+- Electron (MIT), with Chromium and its components under their own licenses:
+  LICENSE and LICENSES.chromium.html beside the downloaded binary
+  (node_modules/electron/dist).
+- PostgreSQL (PostgreSQL License), as the binaries of the embedded-postgres
+  packages (MIT), built by zonkyio/embedded-postgres-binaries (Apache-2.0).
+  PostgreSQL Database Management System. Portions Copyright (c) 1996-2026,
+  PostgreSQL Global Development Group. Portions Copyright (c) 1994, The
+  Regents of the University of California. Source at
+  https://www.postgresql.org/ftp/source/.
+
 Fonts: Geist and Geist Mono (SIL Open Font License 1.1), served through
 next/font and, in the WebContainer app template, @fontsource-variable.
 

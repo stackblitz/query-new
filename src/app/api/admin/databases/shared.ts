@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { parseDocument } from 'yaml';
 import { z } from 'zod';
+import { readSheet } from '@/lib/warehouse/spreadsheet';
 import { recordAuditEventBestEffort } from '@/lib/audit';
 import { orgConnections, type OrgConnection } from '@/lib/org-config/connections';
 import { CONNECTION_ID_PATTERN, LEGACY_WAREHOUSE_CONNECTION_ID } from '@/lib/org-config/connections-schema';
@@ -174,10 +175,19 @@ export function settingsFromForm(
       issues.push({ path: key, message: 'Not a secret field of this form' });
       continue;
     }
-    const error = orgSecretValueError(value);
-    if (error) {
-      issues.push({ path: key, message: error });
-      continue;
+    if (form.type === 'spreadsheet') {
+      try {
+        readSheet(value);
+      } catch {
+        issues.push({ path: key, message: 'Invalid spreadsheet. Check the size and format, then upload again.' });
+        continue;
+      }
+    } else {
+      const error = orgSecretValueError(value);
+      if (error) {
+        issues.push({ path: key, message: error });
+        continue;
+      }
     }
     const name = nameOf(key);
     filled[key] = orgSecretRef(name);
@@ -278,7 +288,7 @@ export async function saveWithSecrets(
         for (const secret of typed) {
           const name = names[secret.key];
           try {
-            await setOrgSecret(admin.orgId, name, secret.value, admin.email, { tx });
+            await setOrgSecret(admin.orgId, name, secret.value, admin.email, { tx, ...(secret.key === 'sheetRef' && { spreadsheet: true }) });
           } catch (err) {
             if (err instanceof OrgSecretExistsError) throw new NameHeldElsewhere(name);
             throw err;
