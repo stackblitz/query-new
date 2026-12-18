@@ -122,7 +122,9 @@ async function appWindow(app, { setup } = {}) {
       return title === 'Something needs fixing' || title === "Query couldn't start" ? `the setup screen says "${title}":\n${await readyStep(setup).catch(() => '')}` : null;
     },
   });
-  await page.waitFor("document.readyState === 'complete'", { what: "the app's page to load", timeoutMs: 120_000 });
+  // DevTools advertises the target URL before navigation commits. The initial
+  // about:blank document also reports readyState 'complete'.
+  await page.waitFor(`location.origin === ${js(ORIGIN)} && document.readyState === 'complete'`, { what: "the app's page to load", timeoutMs: 120_000 });
   return page;
 }
 
