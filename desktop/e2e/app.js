@@ -12,8 +12,8 @@ import { Session, endpointsIn, js } from './cdp.js';
  * the OS keychain off, which the app refuses to start without.
  */
 
-// Only what lets a test look in; --remote-allow-origins because Chromium checks who connects.
-export const DEBUG_ARGS = ['--remote-debugging-port=0', '--remote-allow-origins=*', '--inspect=0'];
+// Node connects directly; don't allow browser origins to control the app.
+export const DEBUG_ARGS = ['--remote-debugging-port=0', '--inspect=0'];
 
 /** @param {number} ms */
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -209,19 +209,21 @@ export class App {
   /** Quits as the menu's Quit does, and waits for the launcher to end. @returns {Promise<number | null>} its exit code */
   async quit({ timeoutMs = 90_000 } = {}) {
     await this.pid();
-    // The connection ends with the app: the answer to this may never come.
-    this.evalMain("setTimeout(() => require('electron').app.quit(), 0)").catch(() => {});
+    // Capture require's result while the debugger's command-line API is in scope.
+    // Return no timer object over CDP, and detach before Node waits for us on exit.
+    await this.evalMain("(() => { const { app } = require('electron'); setTimeout(() => app.quit(), 100); })()");
+    this.closeSessions();
     const result = await Promise.race([this.exited, sleep(timeoutMs).then(() => null)]);
     if (!result) {
       await this.kill();
       throw new Error(`The app didn't quit within ${Math.round(timeoutMs / 1000)} s.\n${this.output().slice(-3000)}`);
     }
-    this.closeSessions();
     return result.code;
   }
 
   /** Ends the app at once, as a crash or kill -9 does, and waits for the launcher to end. */
   async kill() {
+    if (this.child.exitCode !== null || this.child.signalCode !== null) return this.closeSessions();
     try {
       const pid = await Promise.race([this.pid(), sleep(3_000).then(() => this.mainPid)]);
       if (pid) process.kill(pid, 'SIGKILL');
