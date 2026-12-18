@@ -11,6 +11,9 @@ import { externalUrl, isAppUrl, signInHeaders } from './request-policy.js';
  */
 export const PARTITION = 'persist:query-desktop';
 
+/** What the app's own pages may be granted: the microphone (voice input), notifications, the clipboard, full screen. Nothing else, to anyone. */
+const PERMISSIONS = new Set(['media', 'notifications', 'clipboard-read', 'clipboard-sanitized-write', 'fullscreen']);
+
 /** No preload and no IPC: the page is the same web app a browser gets, and can ask the shell for nothing. */
 export function webPreferences() {
   return { partition: PARTITION, contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false };
@@ -35,8 +38,8 @@ export async function adoptSignIn(origin, cookies) {
 /**
  * Makes the shell the server's auth proxy for this session (request-policy.js):
  * a window that isn't signed in, or whose sign-in ran out, is signed in by the
- * server's sign-in page without a click. Grants permissions (microphone,
- * clipboard, notifications) to the app's origin only. No URL filter: every
+ * server's sign-in page without a click. Grants the permissions in PERMISSIONS
+ * to the app's origin only. No URL filter: every
  * request passes through, so the sign-in header is also taken off requests
  * that must not carry it.
  * @param {{ origin: string; header: string; email: string }} identity
@@ -46,9 +49,26 @@ export function setUpAppSession(identity) {
   ses.webRequest.onBeforeSendHeaders((details, callback) => {
     callback({ requestHeaders: signInHeaders(details, identity) });
   });
-  ses.setPermissionRequestHandler((_contents, _permission, callback, details) => callback(isAppUrl(details.requestingUrl, identity.origin)));
+  ses.setPermissionRequestHandler((_contents, permission, callback, details) => callback(PERMISSIONS.has(permission) && isAppUrl(details.requestingUrl, identity.origin)));
   // requestingOrigin arrives as a URL ("http://127.0.0.1:4317/"), so it is parsed, not compared.
-  ses.setPermissionCheckHandler((_contents, _permission, requestingOrigin) => isAppUrl(requestingOrigin, identity.origin));
+  ses.setPermissionCheckHandler((_contents, permission, requestingOrigin) => PERMISSIONS.has(permission) && isAppUrl(requestingOrigin, identity.origin));
+}
+
+/**
+ * Ends the session's use of the server: every request is cancelled, the app's
+ * windows are closed and the sign-in is dropped. For a server that stopped
+ * while the app runs: its port is free again, another program could take it,
+ * and a page still open would send that program the sign-in header and cookie
+ * with its next request.
+ */
+export function cutOffAppSession() {
+  const ses = session.fromPartition(PARTITION);
+  ses.webRequest.onBeforeRequest((_details, callback) => callback({ cancel: true }));
+  ses.webRequest.onBeforeSendHeaders((_details, callback) => callback({ cancel: true }));
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (window.webContents.session === ses) window.destroy();
+  }
+  void clearSessionCookies().catch(() => {});
 }
 
 /** @param {string} url */

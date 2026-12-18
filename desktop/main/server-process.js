@@ -15,6 +15,8 @@ const TAIL_LINES = 40;
  * @property {ChildProcess} child
  * @property {Promise<{ code: number | null; signal: NodeJS.Signals | null }>} exited
  * @property {() => string} tail the last lines the server printed, for error messages
+ * @property {(host: string, port: number) => Promise<void>} whenListening resolves once the server's own process
+ *   listens there (server-entry.cjs says so over its IPC channel): what answers on that port is then this server
  */
 
 /**
@@ -52,7 +54,26 @@ export function startServer({ serverDir, env, log, execPath = process.execPath }
     });
     child.once('exit', (code, signal) => resolve({ code, signal }));
   });
-  return { child, exited: /** @type {ServerHandle['exited']} */ (exited), tail: () => lines.join('\n') };
+  /** @type {Set<string>} */
+  const listening = new Set();
+  /** @type {Map<string, (() => void)[]>} */
+  const waiting = new Map();
+  child.on('message', (message) => {
+    const { type, address, port } = /** @type {{ type?: unknown; address?: unknown; port?: unknown }} */ (typeof message === 'object' && message !== null ? message : {});
+    if (type !== 'listening' || typeof address !== 'string' || !Number.isInteger(port)) return;
+    const key = `${address}:${port}`;
+    listening.add(key);
+    for (const resolve of waiting.get(key) ?? []) resolve();
+    waiting.delete(key);
+  });
+  /** @type {ServerHandle['whenListening']} */
+  const whenListening = (host, port) =>
+    new Promise((resolve) => {
+      const key = `${host}:${port}`;
+      if (listening.has(key)) resolve();
+      else waiting.set(key, [...(waiting.get(key) ?? []), resolve]);
+    });
+  return { child, exited: /** @type {ServerHandle['exited']} */ (exited), tail: () => lines.join('\n'), whenListening };
 }
 
 export class ServerStartError extends Error {
@@ -64,15 +85,18 @@ export class ServerStartError extends Error {
 }
 
 /**
- * Waits until `url` (/api/health?probe=ready: the database answers) returns
- * 200. Throws ServerStartError when the server exits, when it answers 500 (a
+ * Waits until the server's own process listens on `url`'s port, then until
+ * `url` (/api/health?probe=ready: the database answers) returns 200. No
+ * request is made before the server says it holds the port: another program
+ * could have taken it since the shell's check (port.js), and the requests that
+ * follow this one carry the sign-in header. Throws ServerStartError when the server exits, when it answers 500 (a
  * failed start: Next keeps listening after src/instrumentation.ts throws, and
  * answers every request with 500, e.g. a database at another schema), or at
  * the deadline. Refused connections and 503 (database not answering yet) are
  * retried.
  * @param {{
  *   url: string;
- *   server: Pick<ServerHandle, 'exited' | 'tail'>;
+ *   server: Pick<ServerHandle, 'exited' | 'tail' | 'whenListening'>;
  *   timeoutMs?: number;
  *   intervalMs?: number;
  *   fetch?: typeof globalThis.fetch;
@@ -83,6 +107,22 @@ export async function waitForHealth({ url, server, timeoutMs = 90_000, intervalM
   const state = { exit: null };
   void server.exited.then((result) => (state.exit = result));
   const deadline = Date.now() + timeoutMs;
+  const { hostname, port } = new URL(url);
+  /** @type {NodeJS.Timeout | undefined} */
+  let timer;
+  const held = await Promise.race([
+    server.whenListening(hostname, Number(port)).then(() => true),
+    server.exited.then(() => false),
+    new Promise((resolve) => (timer = setTimeout(() => resolve(false), timeoutMs))),
+  ]);
+  clearTimeout(timer);
+  if (!held) {
+    // Let the exit, if that is what ended the wait, be seen.
+    await new Promise((resolve) => setImmediate(resolve));
+    const { exit } = state;
+    if (exit) throw new ServerStartError(`The Query server stopped while starting (${exit.code ?? exit.signal ?? 'unknown'}).`, server.tail());
+    throw new ServerStartError(`The Query server didn't start listening on port ${port} in ${Math.round(timeoutMs / 1000)} s.`, server.tail());
+  }
   let last = 'no answer';
   for (;;) {
     const { exit } = state;

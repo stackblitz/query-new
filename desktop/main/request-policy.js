@@ -92,21 +92,35 @@ export function isAppRequest(details, origin) {
   }
 }
 
+/** Whether two URLs name the same host, whatever the scheme and port. @param {string} url @param {string} origin */
+function sameHost(url, origin) {
+  try {
+    return new URL(url).hostname === new URL(origin).hostname;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The request's headers as the proxy sends them on: the sign-in header set on
  * the app's own requests, and removed from every other one, as a proxy must
  * (a header that arrives twice is refused by the server, and a page that
- * somehow learned the name still couldn't send it anywhere).
+ * somehow learned the name still couldn't send it anywhere). The sign-in
+ * cookie is removed from requests to another port of the app's host.
  * @param {RequestLike} details
  * @param {{ origin: string; header: string; email: string }} identity
  * @returns {Record<string, string>}
  */
 export function signInHeaders(details, { origin, header, email }) {
   const ours = header.toLowerCase();
+  // Cookies are kept by host, not by port: a request to another port of this computer would
+  // carry the app's sign-in to whichever program listens there.
+  const otherPort = !isAppUrl(details.url, origin) && sameHost(details.url, origin);
   /** @type {Record<string, string>} */
   const headers = {};
   for (const [name, value] of Object.entries(details.requestHeaders)) {
-    if (name.toLowerCase() !== ours) headers[name] = value;
+    const lower = name.toLowerCase();
+    if (lower !== ours && !(otherPort && lower === 'cookie')) headers[name] = value;
   }
   if (isAppRequest(details, origin)) headers[header] = email;
   return headers;

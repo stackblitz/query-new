@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -198,6 +198,21 @@ describe('withPrivateTmpdir', () => {
     const inside = await withPrivateTmpdir(dir, async () => osTmpdir());
     expect(inside).toBe(dir);
     expect(osTmpdir()).toBe(before);
+  });
+
+  it("removes the password file initdb was given: one a killed start left, and one a failed call leaves", async () => {
+    const dir = path.join(tempDir(), 'private');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, 'pg-password-left'), 'secret\n');
+    writeFileSync(path.join(dir, 'other-file'), 'kept');
+    const failed = withPrivateTmpdir(dir, async () => {
+      // Gone before initdb writes its own.
+      expect(readdirSync(dir)).toEqual(['other-file']);
+      writeFileSync(path.join(dir, 'pg-password-new'), 'secret\n');
+      throw new Error('initdb was killed');
+    });
+    await expect(failed).rejects.toThrow('initdb was killed');
+    expect(readdirSync(dir)).toEqual(['other-file']);
   });
 });
 

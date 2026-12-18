@@ -1,4 +1,5 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -66,6 +67,42 @@ describe('startServer and waitForHealth', () => {
     const { server, url } = start({ EXIT_AT_START: '1' });
     const error = await waitForHealth({ url, server, timeoutMs: 10_000 }).catch((e) => e);
     expect(error.message).toContain('stopped while starting (3)');
+  });
+
+  it('asks nothing of a port its own server does not hold, whatever answers there', async () => {
+    // Another program on the port, as another user's would be: it answers every request with 200.
+    /** @type {string[]} */
+    const asked = [];
+    const other = createServer((req, res) => {
+      asked.push(String(req.url));
+      res.end('ok');
+    });
+    const port = nextPort++;
+    await new Promise((resolve) => other.listen(port, '127.0.0.1', () => resolve(undefined)));
+    try {
+      const dir = mkdtempSync(path.join(tmpdir(), 'qd-server-'));
+      dirs.push(dir);
+      // The app's server, slow to start: it listens nowhere yet.
+      writeFileSync(path.join(dir, 'server.js'), 'setInterval(() => {}, 1000);');
+      const server = startServer({ serverDir: dir, env: { PATH: process.env.PATH ?? '' } });
+      servers.push(server);
+      const error = await waitForHealth({ url: `http://127.0.0.1:${port}/api/health?probe=ready`, server, timeoutMs: 1_500 }).catch((e) => e);
+      expect(error).toBeInstanceOf(ServerStartError);
+      expect(error.message).toContain(`didn't start listening on port ${port}`);
+      // (A development machine may probe a new port's "/" by itself: only the app's own request counts.)
+      expect(asked.filter((url) => url.startsWith('/api/'))).toEqual([]);
+    } finally {
+      await new Promise((resolve) => other.close(() => resolve(undefined)));
+    }
+  });
+
+  it('knows its server listens from the server itself, on that address and port only', async () => {
+    const { server, port } = start();
+    await server.whenListening('127.0.0.1', port);
+    const elsewhere = await Promise.race([server.whenListening('127.0.0.1', port + 1).then(() => 'listening'), new Promise((resolve) => setTimeout(() => resolve('not listening'), 300))]);
+    expect(elsewhere).toBe('not listening');
+    // Already listening: asked again, it answers at once.
+    await server.whenListening('127.0.0.1', port);
   });
 
   it('refuses a directory without server.js', () => {

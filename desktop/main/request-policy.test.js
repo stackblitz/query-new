@@ -82,6 +82,17 @@ describe('signInHeaders', () => {
     expect(signInHeaders(request({ frame: { origin: 'https://preview.example', parent: top } }), identity)).toEqual({ Accept: '*/*' });
   });
 
+  it("keeps the sign-in cookie on the app's own port: cookies are kept by host, and another program may hold another port", () => {
+    const withCookie = { Accept: '*/*', Cookie: 'authjs.session-token=secret', [header.toLowerCase()]: 'mallory@example.com' };
+    for (const url of ['http://127.0.0.1:4318/steal', 'http://127.0.0.1/steal', 'https://127.0.0.1:4317/steal', 'ws://127.0.0.1:9/steal']) {
+      expect(signInHeaders(request({ url, requestHeaders: withCookie }), identity), url).toEqual({ Accept: '*/*' });
+    }
+    expect(signInHeaders(request({ url: 'http://127.0.0.1:4318/steal', requestHeaders: { cookie: 'a=b' } }), identity)).toEqual({});
+    // The app's own requests keep it, and other hosts keep theirs.
+    expect(signInHeaders(request({ requestHeaders: { Cookie: 'authjs.session-token=secret' } }), identity)).toEqual({ Cookie: 'authjs.session-token=secret', [header]: 'ada@example.com' });
+    expect(signInHeaders(request({ url: 'https://preview.example/', requestHeaders: { Cookie: 'theirs=1' } }), identity)).toEqual({ Cookie: 'theirs=1' });
+  });
+
   it("overwrites a copy the page sent, whatever its case, so the server never sees it twice", () => {
     const fromPage = { Accept: '*/*', [header.toLowerCase()]: 'mallory@example.com' };
     expect(signInHeaders(request({ requestHeaders: fromPage }), identity)).toEqual({ Accept: '*/*', [header]: 'ada@example.com' });

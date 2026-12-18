@@ -18,9 +18,9 @@ import { appUrlFor, migrateEnv, newTrustedHeader, serverEnv } from './server-env
 import { startServer, stopServer, waitForHealth } from './server-process.js';
 import { setUpIfNeeded } from './setup-wizard.js';
 import { SMOKE_EMAIL, SMOKE_NAME, isSmokeRun, runSmoke, smokeDir } from './smoke.js';
-import { snapshotBeforeUpdate } from './snapshot.js';
+import { snapshotBeforeUpdate, snapshotServed } from './snapshot.js';
 import { setUpUpdates } from './updates-ui.js';
-import { adoptSignIn, clearSessionCookies, createAppWindow, guardNavigation, setUpAppSession } from './window.js';
+import { cutOffAppSession, adoptSignIn, clearSessionCookies, createAppWindow, guardNavigation, setUpAppSession } from './window.js';
 
 /** @import { ServerHandle } from './server-process.js' */
 /** @import { EmbeddedDatabase } from './postgres.js' */
@@ -72,6 +72,9 @@ function fail(title, error) {
   console.error(`[query-desktop] ${title}: ${message}`);
   if (quitting) return;
   quitting = true;
+  // Before the dialog, which waits for a click: a window left open would keep asking a port
+  // its server may no longer hold.
+  cutOffAppSession();
   dialog.showErrorBox(title, message);
   void stopAll().finally(() => app.exit(1));
 }
@@ -152,6 +155,7 @@ async function start() {
     if (recovered !== 'none') log.write(`[query-desktop] What an earlier start left of the database was ${recovered === 'kept' ? 'left to Postgres' : `cleared (${recovered})`}.\n`);
     const copied = snapshotBeforeUpdate({ userDataDir: userData, postgresDir, lastVersion: config.lastVersion, version });
     if (copied === 'copied') log.write(`[query-desktop] Copied the database ${config.lastVersion} left aside, before ${version} opens it.\n`);
+    if (copied === 'kept') log.write(`[query-desktop] Kept the copy of the database ${config.lastVersion} left: an earlier start of ${version} made it and didn't finish.\n`);
 
     const postgresLog = logStream(path.join(logsDir, 'postgres.log'));
     postgres = await startEmbeddedPostgres({
@@ -165,6 +169,7 @@ async function start() {
     databaseUrl = postgres.databaseUrl;
     await migrateDatabase({ serverDir: SERVER_DIR, env: migrateEnv(databaseUrl), log });
     if (config.lastVersion !== version) updateConfig(userData, { lastVersion: version });
+    snapshotServed({ userDataDir: userData, version });
   } catch (error) {
     setup.report({ ...DATABASE_CHECK, status: 'failed', fix: error instanceof Error ? error.message : String(error) });
     throw error;

@@ -129,6 +129,21 @@ describe('ensureMacBundle', () => {
     expect(run).toHaveBeenCalledWith('codesign', expect.any(Array));
   });
 
+  it("leaves another app of that name alone, and replaces one it made even without its stamp", () => {
+    const { inputs, run } = setUp();
+    const app = path.join(inputs.applicationsDir, 'Query.app');
+    mkdirSync(path.join(app, 'Contents'), { recursive: true });
+    writeFileSync(path.join(app, 'Contents', 'Info.plist'), PLIST.replace('com.github.Electron', 'com.example.other-query'));
+    writeFileSync(path.join(app, 'Contents', 'theirs.txt'), 'someone else\'s app');
+    expect(() => ensureMacBundle(inputs)).toThrow('is another app');
+    expect(run).not.toHaveBeenCalled();
+    expect(readFileSync(path.join(app, 'Contents', 'theirs.txt'), 'utf8')).toBe('someone else\'s app');
+    // Ours, by its identifier, with the stamp lost: remade.
+    writeFileSync(path.join(app, 'Contents', 'Info.plist'), PLIST.replace('com.github.Electron', 'new.query.desktop'));
+    expect(ensureMacBundle(inputs)).toBe(path.join(app, 'Contents', 'MacOS', 'Electron'));
+    expect(existsSync(path.join(app, 'Contents', 'theirs.txt'))).toBe(false);
+  });
+
   it('copies without cloning off APFS, and keeps the old bundle when signing fails', () => {
     const { inputs } = setUp();
     ensureMacBundle(inputs);

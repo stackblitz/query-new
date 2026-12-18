@@ -684,7 +684,9 @@ is ignored; do not force-add reports.
   is the secret: 32 random bytes made at every start, given to the server as
   `AUTH_TRUSTED_HEADER`, and sent only by the app itself: when it signs in,
   and on requests from its own window to its own origin
-  (`desktop/main/request-policy.js`). The page never sees the name. Another program, or another user of the computer, gets the
+  (`desktop/main/request-policy.js`), and only once its own server process
+  has said it holds the port (`desktop/main/server-process.js`): a program
+  that took the port first gets neither the name nor the cookie. The page never sees the name. Another program, or another user of the computer, gets the
   sign-in page and no further. A program running as the same OS user is not
   kept out: it can read the app's files and processes, as with any desktop
   app. What the app installs, and how it verifies an update:

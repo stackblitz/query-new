@@ -104,7 +104,10 @@ certificate; trust comes from how it is installed.
   page on npmjs.com shows it, and the app checks it before it installs an
   update ([Updates](#updates)).
 - Its `npm-shrinkwrap.json` pins every dependency by hash, so `npm install`
-  fetches exactly the files the release was tested with.
+  from the registry fetches exactly the files the release was tested with.
+  npm reads that file only for a package it installs from the registry, so the
+  app's own update, which installs a file it has verified, then runs `npm ci`
+  in the installed package to the same effect.
 - Electron's binary comes from Electron's own releases, checked against the
   checksums inside the pinned `electron` package. The app ignores the
   environment variables that would skip that check or run another binary.
@@ -126,12 +129,23 @@ certificate; trust comes from how it is installed.
   app sends it only itself, when it signs in and on its own window's requests
   to its own address. Another program on the computer, or another user of it,
   gets the sign-in page and nothing else.
+- The app sends that header only to a port its own server process holds. At
+  start it waits for the server to say it is listening before it asks the
+  port anything, so a program that took the port first gets nothing; and when
+  the server stops, the app closes its windows before it says so. What is
+  left is the instant between a server crash and the app noticing.
+- The window may use the microphone, notifications, the clipboard and full
+  screen, and nothing else. Its sign-in cookie goes to the app's own port
+  only.
 - The window is sandboxed, has no access to Node or to the app's internals,
   and opens every other site in your browser. Its sign-in cookie is cleared at
   every start and quit.
 - The app's passwords are encrypted with a key from your keychain (macOS
-  Keychain, Windows DPAPI, a Linux keyring) and never written in plain text.
-  Without a keychain the app doesn't start.
+  Keychain, Windows DPAPI, a Linux keyring). Without a keychain the app
+  doesn't start. One exception: when the database is first made, Postgres's
+  own tool reads its password from a file. That file is in a folder only you
+  can open, and is removed when the tool ends, or at the next start if the
+  app was killed meanwhile.
 - **Your user account is the boundary.** A program running as you can read
   what the app can, as with any desktop app.
 
@@ -186,16 +200,19 @@ day. When there is one it tells you once, and the menu item reads **Update to
 3. checks that the attestation is for exactly the downloaded file, and was
    signed by this repository's `release.yml` running on `main`: the name in
    its Sigstore certificate, which no other build can get;
-4. installs that same file with `npm install -g`, running no install scripts,
-   and opens the app again.
+4. installs that same file with `npm install -g`, running no install scripts;
+5. installs the dependencies the release pins, each checked against its hash
+   (`npm ci` in the installed package), and opens the app again.
 
-If any step fails it installs nothing, opens the version you had, and says
-why. That includes an npm too old to show provenance (update it with
-`npm install -g npm@latest`). Details are in `logs/update.log`.
+If a step up to the fourth fails it installs nothing, opens the version you
+had, and says why. If the fifth fails, the new version is installed without
+its pinned dependencies, and the app says which command finishes the job.
+Details are in `logs/update.log`.
 
-When the app can't update itself (it wasn't installed with `npm install -g`,
-npm's folder needs `sudo`, or it can't find npm), it shows the command to run
-instead.
+When the app can't update itself, it shows the command to run instead: it
+wasn't installed with `npm install -g`, npm's folder needs `sudo`, it can't
+find npm, or npm is too old to report provenance (npm 10, which comes with
+Node 22, is; `npm install -g npm@latest` updates it).
 
 ### Going back to the previous version
 
@@ -210,8 +227,9 @@ one can't open it after that. To go back:
    (`postgres-before-update/QUERY_SNAPSHOT.json` names it).
 
 What you did after the update stays in `postgres-new`; delete it when you no
-longer want it. One copy is kept: the next update replaces it. Starting an
-older version never replaces it.
+longer want it. One copy is kept: the next update replaces it, once the update
+it was made for has finished. An update that stopped halfway keeps the copy it
+made, and starting an older version never replaces it.
 
 ## Uninstall
 

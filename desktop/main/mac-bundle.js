@@ -97,6 +97,15 @@ export function isStaleBundle({ running, installed }) {
   return running.app !== installed.app || running.electron !== installed.electron;
 }
 
+/** Whether the bundle at `target` names this app as its identifier. @param {string} target */
+function isOurBundle(target) {
+  try {
+    return readFileSync(path.join(target, 'Contents', 'Info.plist'), 'utf8').includes(`<string>${BUNDLE_ID}</string>`);
+  } catch {
+    return false;
+  }
+}
+
 /** @typedef {(command: string, args: string[]) => unknown} Run */
 /** @type {Run} */
 const runCommand = (command, args) => execFileSync(command, args, { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -121,6 +130,10 @@ export function ensureMacBundle(inputs) {
     // No stamp, or a damaged one: remade below.
   }
 
+  // Only a bundle this app made is replaced: another app of that name is someone's own.
+  if (existsSync(target) && !existsSync(stampFile) && !isOurBundle(target)) {
+    throw new Error(`${target} is another app, so Query didn't replace it: rename or remove it to have Query in Launchpad.`);
+  }
   onBuild?.();
   const electronApp = path.resolve(electronBinary, '..', '..', '..');
   mkdirSync(applicationsDir, { recursive: true });

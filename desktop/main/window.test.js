@@ -8,7 +8,10 @@ const electron = vi.hoisted(() => {
   const ses = {
     cookies,
     clearStorageData: vi.fn(async () => {}),
-    webRequest: { onBeforeSendHeaders: vi.fn((/** @type {Function} */ listener) => void (handlers.beforeSendHeaders = listener)) },
+    webRequest: {
+      onBeforeSendHeaders: vi.fn((/** @type {Function} */ listener) => void (handlers.beforeSendHeaders = listener)),
+      onBeforeRequest: vi.fn((/** @type {Function} */ listener) => void (handlers.beforeRequest = listener)),
+    },
     setPermissionRequestHandler: vi.fn((/** @type {Function} */ handler) => void (handlers.permissionRequest = handler)),
     setPermissionCheckHandler: vi.fn((/** @type {Function} */ handler) => void (handlers.permissionCheck = handler)),
   };
@@ -26,7 +29,13 @@ const electron = vi.hoisted(() => {
       this.loadURL = vi.fn(async () => {
         if (state.loadFails) throw new Error('ERR_CONNECTION_REFUSED');
       });
+      this.destroy = vi.fn();
+      /** @type {{ session: unknown }} */
+      this.webContents = { session: ses };
       windows.push(this);
+    }
+    static getAllWindows() {
+      return windows;
     }
     /** @param {string} event @param {Function} listener */
     once(event, listener) {
@@ -37,7 +46,7 @@ const electron = vi.hoisted(() => {
 });
 vi.mock('electron', () => ({ app: {}, BrowserWindow: electron.BrowserWindow, session: { fromPartition: electron.fromPartition }, shell: { openExternal: electron.openExternal } }));
 
-const { PARTITION, adoptSignIn, clearSessionCookies, createAppWindow, guardNavigation, setUpAppSession, webPreferences } = await import('./window.js');
+const { PARTITION, adoptSignIn, clearSessionCookies, createAppWindow, cutOffAppSession, guardNavigation, setUpAppSession, webPreferences } = await import('./window.js');
 
 const origin = 'http://127.0.0.1:4317';
 const header = `X-Query-Desktop-${'ab'.repeat(32)}`;
@@ -112,6 +121,42 @@ describe('setUpAppSession', () => {
     expect(electron.handlers.permissionCheck({}, 'clipboard-read', `${origin}/`)).toBe(true);
     expect(electron.handlers.permissionCheck({}, 'clipboard-read', 'https://preview.example/')).toBe(false);
     expect(electron.handlers.permissionCheck(null, 'notifications', '')).toBe(false);
+  });
+
+  it('grants the app the few permissions it uses, and no other to anyone', () => {
+    setUpAppSession(identity);
+    /** @param {string} permission */
+    const asked = (permission) => {
+      const callback = vi.fn();
+      electron.handlers.permissionRequest({}, permission, callback, { requestingUrl: `${origin}/chat/1` });
+      return callback.mock.calls[0][0];
+    };
+    for (const permission of ['media', 'notifications', 'clipboard-read', 'clipboard-sanitized-write', 'fullscreen']) expect(asked(permission), permission).toBe(true);
+    // openExternal would start another program from a frame, past the navigation guards.
+    for (const permission of ['openExternal', 'geolocation', 'display-capture', 'fileSystem', 'usb', 'serial', 'hid', 'midiSysex', 'pointerLock', 'unknown']) {
+      expect(asked(permission), permission).toBe(false);
+      expect(electron.handlers.permissionCheck({}, permission, `${origin}/`), permission).toBe(false);
+    }
+  });
+});
+
+describe('cutOffAppSession', () => {
+  it("cancels every request, closes the app's windows and drops the sign-in", () => {
+    setUpAppSession(identity);
+    const appWindow = createAppWindow({ url: origin, state: null });
+    const other = createAppWindow({ url: origin, state: null });
+    /** @type {any} */ (other).webContents = { session: {} };
+    cutOffAppSession();
+    for (const listener of [electron.handlers.beforeRequest, electron.handlers.beforeSendHeaders]) {
+      const callback = vi.fn();
+      listener({ url: `${origin}/api/notifications/stream`, webContentsId: 1, frame: { origin, parent: null }, requestHeaders: {} }, callback);
+      // Cancelled: no header, no cookie, no request.
+      expect(callback).toHaveBeenCalledExactlyOnceWith({ cancel: true });
+    }
+    expect(appWindow.destroy).toHaveBeenCalledOnce();
+    // A window of another session (the setup screen) stays: it shows what went wrong.
+    expect(other.destroy).not.toHaveBeenCalled();
+    expect(electron.ses.clearStorageData).toHaveBeenCalledWith({ storages: ['cookies'] });
   });
 });
 

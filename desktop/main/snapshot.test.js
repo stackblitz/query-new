@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { SNAPSHOT_DIR, SNAPSHOT_NOTE, snapshotBeforeUpdate } from './snapshot.js';
+import { SNAPSHOT_DIR, SNAPSHOT_NOTE, snapshotBeforeUpdate, snapshotServed } from './snapshot.js';
 
 /** @type {string} */
 let userDataDir;
@@ -32,9 +32,48 @@ describe('snapshotBeforeUpdate', () => {
 
   it('keeps one copy: the next update replaces it', () => {
     snapshot();
+    snapshotServed({ userDataDir, version: '0.2.0', now });
     writeFileSync(path.join(postgresDir, 'base', '1'), 'rows as 0.2.0 left them');
     expect(snapshot({ lastVersion: '0.2.0', version: '0.3.0' })).toBe('copied');
     expect(readFileSync(copyOf('postgres', 'base', '1'), 'utf8')).toBe('rows as 0.2.0 left them');
+    expect(readdirSync(userDataDir).sort()).toEqual(['postgres', SNAPSHOT_DIR]);
+  });
+
+  it('keeps the copy an update that never finished made: a second one would be of a half-migrated database', () => {
+    expect(snapshot()).toBe('copied');
+    // 0.2.0's migration stopped halfway: the database is changed, and the last version still 0.1.0.
+    writeFileSync(path.join(postgresDir, 'base', '1'), 'rows half migrated');
+    expect(snapshot()).toBe('kept');
+    expect(readFileSync(copyOf('postgres', 'base', '1'), 'utf8')).toBe('rows as 0.1.0 left them');
+    // A later version tried after that failure: still the only good copy.
+    expect(snapshot({ version: '0.3.0' })).toBe('kept');
+    expect(readFileSync(copyOf('postgres', 'base', '1'), 'utf8')).toBe('rows as 0.1.0 left them');
+    expect(JSON.parse(readFileSync(copyOf(SNAPSHOT_NOTE), 'utf8'))).toEqual({ from: '0.1.0', to: '0.2.0', at: '2027-01-05T10:00:00.000Z' });
+  });
+
+  it('replaces a copy once the update it was made for has finished, or when it is not a whole copy', () => {
+    snapshot();
+    snapshotServed({ userDataDir, version: '0.2.0', now: new Date('2027-01-05T10:01:00Z') });
+    expect(JSON.parse(readFileSync(copyOf(SNAPSHOT_NOTE), 'utf8'))).toEqual({ from: '0.1.0', to: '0.2.0', at: '2027-01-05T10:00:00.000Z', migratedAt: '2027-01-05T10:01:00.000Z' });
+    // Noted once: another version's start, or a second call, changes nothing.
+    snapshotServed({ userDataDir, version: '0.3.0' });
+    snapshotServed({ userDataDir, version: '0.2.0' });
+    expect(JSON.parse(readFileSync(copyOf(SNAPSHOT_NOTE), 'utf8')).migratedAt).toBe('2027-01-05T10:01:00.000Z');
+    // Someone went back to 0.1.0 with that copy, worked on, and updates again: a new copy, of the newer rows.
+    writeFileSync(path.join(postgresDir, 'base', '1'), 'rows after going back');
+    expect(snapshot()).toBe('copied');
+    expect(readFileSync(copyOf('postgres', 'base', '1'), 'utf8')).toBe('rows after going back');
+    // A copy whose database was moved out (going back, as the README says) is no copy to keep.
+    rmSync(copyOf('postgres'), { recursive: true });
+    expect(snapshot()).toBe('copied');
+    expect(existsSync(copyOf('postgres', 'PG_VERSION'))).toBe(true);
+  });
+
+  it('clears what a copy cut short left behind, and notes nothing where there is no copy', () => {
+    mkdirSync(path.join(userDataDir, `${SNAPSHOT_DIR}.4242.tmp`, 'postgres'), { recursive: true });
+    snapshotServed({ userDataDir, version: '0.2.0' });
+    expect(existsSync(copyOf())).toBe(false);
+    expect(snapshot()).toBe('copied');
     expect(readdirSync(userDataDir).sort()).toEqual(['postgres', SNAPSHOT_DIR]);
   });
 

@@ -380,7 +380,9 @@ export function freePort() {
 /**
  * Runs `fn` with os.tmpdir() in `dir` (mode 0700). embedded-postgres writes
  * the superuser password to os.tmpdir() for initdb's --pwfile, world-readable
- * by default, and /tmp is shared on Linux.
+ * by default, and /tmp is shared on Linux. It removes that file when initdb
+ * ends, but not when the app is quit or killed meanwhile: what such a start
+ * left is removed here, before and after.
  * @template T
  * @param {string} dir
  * @param {() => Promise<T>} fn
@@ -388,12 +390,19 @@ export function freePort() {
  */
 export async function withPrivateTmpdir(dir, fn) {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const removePasswordFiles = () => {
+    for (const name of readdirSync(dir)) {
+      if (name.startsWith('pg-password-')) rmSync(path.join(dir, name), { force: true });
+    }
+  };
+  removePasswordFiles();
   const names = /** @type {const} */ (['TMPDIR', 'TMP', 'TEMP']);
   const saved = names.map((name) => process.env[name]);
   for (const name of names) process.env[name] = dir;
   try {
     return await fn();
   } finally {
+    removePasswordFiles();
     names.forEach((name, i) => {
       if (saved[i] === undefined) delete process.env[name];
       else process.env[name] = saved[i];
