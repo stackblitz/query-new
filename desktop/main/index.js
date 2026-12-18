@@ -13,7 +13,7 @@ import { assertPortFree } from './port.js';
 import { recoverPostmasterPid, startEmbeddedPostgres } from './postgres.js';
 import { DATABASE_CHECK, runReadyChecks } from './ready-checks.js';
 import { isAppUrl, isSignInUrl } from './request-policy.js';
-import { KeychainUnavailableError, loadSecrets } from './secrets.js';
+import { loadSecrets } from './secrets.js';
 import { appUrlFor, migrateEnv, newTrustedHeader, serverEnv } from './server-env.js';
 import { startServer, stopServer, waitForHealth } from './server-process.js';
 import { setUpIfNeeded } from './setup-wizard.js';
@@ -119,13 +119,8 @@ async function start() {
     if (!existed) updateConfig(userData, {});
     return loadedSecrets;
   };
-  try {
-    await ensureSecrets();
-  } catch (error) {
-    // Before setup, a missing keychain is one of the setup screen's ready checks,
-    // which says what to do and checks again.
-    if (savedConfig.profile || !(error instanceof KeychainUnavailableError)) throw error;
-  }
+  // On first run the ready checks open the Keychain only after the name
+  // screen has explained the macOS prompt. Never persist a profile first.
   // A first start asks the setup screen's questions; the screen stays up until
   // the app's window replaces it. Null: it was closed, and the app is quitting.
   const setup = await setUpIfNeeded({

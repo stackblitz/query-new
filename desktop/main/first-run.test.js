@@ -36,6 +36,7 @@ function fakeServer({ owner = 'ada@example.com', version = null, putStatus = 200
         : json({ url: `${appUrl}/login?error=CredentialsSignin` });
     }
     if (path === '/api/auth/session') return json(signedIn ? { user: { email: owner } } : null, 200, signedIn ? ['authjs.callback-url=; Path=/; Max-Age=0'] : []);
+    if (path === '/api/admin/branding' && signedIn && init.method === 'PUT') return json({ version: 2 });
     if (path === '/api/admin/company') {
       if (!signedIn) return json({ error: 'Unauthorized' }, 401);
       if (init.method === 'PUT') {
@@ -83,10 +84,12 @@ describe('signInAsShell', () => {
 });
 
 describe('saveCompanyIfUnset', () => {
-  it("saves the domain of the profile's address, and nothing else, on a new install", async () => {
+  it("sets the local domain and the Dock name only on the config it just created", async () => {
     const server = fakeServer({ owner: 'ada@desktop.localhost' });
     const session = await signInAsShell({ appUrl, header, email: 'ada@desktop.localhost', fetch: server.fetch });
     expect(await saveCompanyIfUnset({ session, email: 'ada@desktop.localhost' })).toBe('saved');
+    const branding = server.calls.find((call) => call.path === '/api/admin/branding');
+    expect(JSON.parse(branding?.body ?? 'null')).toEqual({ expectedVersion: 1, branding: { productName: 'Query', theme: {} } });
     // No company name (the guided setup asks what the business is), no sign-in method, no real domain.
     expect(server.state.saved).toEqual({ expectedVersion: null, signIn: { allowedEmailDomains: ['desktop.localhost'], providers: [] } });
   });

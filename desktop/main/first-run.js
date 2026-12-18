@@ -99,7 +99,17 @@ export async function saveCompanyIfUnset({ session, email }) {
       signIn: { allowedEmailDomains: [emailDomain(email)], providers: [] },
     }),
   });
-  if (saved.ok) return 'saved';
+  if (saved.ok) {
+    // Match the Dock on a brand-new install. Use the version we just created,
+    // never a later one: a custom name or a concurrent edit always wins.
+    const { version: created } = await saved.json();
+    await session.request('/api/admin/branding', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ expectedVersion: created, branding: { productName: 'Query', theme: {} } }),
+    }).catch(() => undefined); // Cosmetic only: the sign-in is already saved.
+    return 'saved';
+  }
   // 409: saved meanwhile (another window of a second launch can't exist; a retry of this one can).
   if (saved.status === 409) return 'kept';
   const body = /** @type {{ error?: string }} */ (await saved.json().catch(() => ({})));

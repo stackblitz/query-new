@@ -220,13 +220,23 @@ describe.sequential('the desktop app, end to end', () => {
 
     // The first step of the guided setup is done, with the screen's answers; the rest is the user's.
     const company = await getJson(page, '/api/admin/company');
+    expect((await getJson(page, '/api/admin/branding')).body).toMatchObject({ branding: { productName: 'Query' } });
     // Only the app's own domain may sign in: no real address is admitted.
-    expect(company.body).toMatchObject({ version: 1, signIn: { allowedEmailDomains: [DOMAIN], providers: [] } });
+    expect(company.body).toMatchObject({ version: 2, signIn: { allowedEmailDomains: [DOMAIN], providers: [] } });
     // The guided setup says the install is for one person, where a server offers invitations.
     const extras = await page.evaluate("fetch('/get-started?step=extras').then((res) => res.text())");
     expect([extras.includes('This install is for one person'), extras.includes('Invite your teammates')]).toEqual([true, false]);
     const guided = await getJson(page, '/api/admin/setup');
-    expect(guided.body.steps.map((/** @type {{ id: string; done: boolean }} */ step) => `${step.id}:${step.done}`).slice(0, 3)).toEqual(['company:true', 'llm:false', 'warehouse:false']);
+    expect(guided.body.steps.map((/** @type {{ id: string; done: boolean }} */ step) => `${step.id}:${step.done}`).slice(0, 3)).toEqual(['llm:false', 'warehouse:false', 'schemas:false']);
+
+    // The installed package must include the SQL worker and WASM on every OS.
+    // Test a temporary sheet without changing the first-run configuration.
+    const sheetRef = JSON.stringify({ headers: ['Item', 'Sales'], rows: [['Tea', '3.50']] });
+    const test = JSON.stringify({ type: 'spreadsheet', values: {}, secrets: { sheetRef } });
+    const result = await page.evaluate(`fetch('/api/admin/databases/test-connection', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: ${js(test)}
+    }).then((res) => res.json())`);
+    expect(result).toMatchObject({ ok: true });
 
     // What is on disk: answers and a version in the config, secrets that are not readable, files for this user only.
     expect(config()).toMatchObject({ version: 1, profile: { email: EMAIL, name: NAME }, port: PORT, lastVersion: VERSION, guidedSetupOpened: true });
@@ -294,7 +304,7 @@ describe.sequential('the desktop app, end to end', () => {
     expect((await app.windowUrls()).some(isSetupScreen)).toBe(false);
     expect(await signedInAs(page)).toBe(EMAIL);
     // What was saved on the first start is the admin's now: kept, not saved again.
-    expect((await getJson(page, '/api/admin/company')).body).toMatchObject({ version: 1, signIn: { allowedEmailDomains: [DOMAIN] } });
+    expect((await getJson(page, '/api/admin/company')).body).toMatchObject({ version: 2, signIn: { allowedEmailDomains: [DOMAIN] } });
     // The home page lists what is left of the setup.
     await page.waitFor("document.body.innerText.includes('Finish setup')", { what: 'the home page to list what is left of the setup', timeoutMs: 60_000 });
 
@@ -341,7 +351,7 @@ describe.sequential('the desktop app, end to end', () => {
     expect(await signedInAs(recovered)).toBe(EMAIL);
     if (left !== 'nothing') expect(read(path.join('logs', 'server.log'))).toContain(`What an earlier start left of the database was cleared (${left}).`);
     expect(Number(/** @type {string[]} */ (postmaster())[0])).not.toBe(databasePid);
-    expect((await getJson(recovered, '/api/admin/company')).body).toMatchObject({ version: 1, signIn: { allowedEmailDomains: [DOMAIN] } });
+    expect((await getJson(recovered, '/api/admin/company')).body).toMatchObject({ version: 2, signIn: { allowedEmailDomains: [DOMAIN] } });
     expect(await next.quit()).toBe(0);
     expect(postmaster()).toBeNull();
   });
@@ -376,7 +386,7 @@ describe.sequential('the desktop app, end to end', () => {
     const app = await start();
     const page = await appWindow(app);
     expect(await signedInAs(page)).toBe(EMAIL);
-    expect((await getJson(page, '/api/admin/company')).body).toMatchObject({ version: 1, signIn: { allowedEmailDomains: [DOMAIN] } });
+    expect((await getJson(page, '/api/admin/company')).body).toMatchObject({ version: 2, signIn: { allowedEmailDomains: [DOMAIN] } });
     expect(await app.quit()).toBe(0);
   });
 

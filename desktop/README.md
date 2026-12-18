@@ -31,7 +31,8 @@ query-desktop
   against the checksums that came with the package.
 - **macOS:** after the first start, Query is also in Launchpad and Spotlight
   (`~/Applications/Query.app`). macOS asks to let "Query Safe Storage" use
-  your keychain: choose Always Allow. It may ask again after an update,
+  your keychain. Enter your Mac login password only in the macOS dialog,
+  never in Query. It may ask again after an update,
   because the app isn't signed with a developer certificate.
 - **Windows and Linux:** start it with `query-desktop` each time.
 - **Windows:** needs the
@@ -54,15 +55,15 @@ including Supabase and Snowflake. No environment variables or config files to ed
    your computer and starts the app. There is no account, email or password.
    The server knows people by an address, so the app makes a local one from
    your name (`ada@desktop.localhost`): it is nobody's mailbox, and nothing is
-   ever sent to it.
+   ever sent to it. On a new install, the in-app name starts as Query to match the Dock. Existing branding is left alone.
 2. **The guided setup** opens in the app and asks one question at a time:
 
    | Step | What you need | Where it comes from |
    | --- | --- | --- |
    | AI provider | An API key for Anthropic, OpenAI, OpenRouter or Amazon Bedrock | The step links to where each provider issues keys, and tests yours with one live call |
-   | Your data | A read-only login for the database to ask about: Supabase, Snowflake, BigQuery, PostgreSQL, Redshift, Databricks, ClickHouse, MotherDuck or MySQL | Each engine has a guide beside its form: where every field is found, and the SQL that makes a read-only role |
-   | Reporting schemas | Nothing | You pick from the schemas found in your database |
-   | Table descriptions | A dbt repository on GitHub, or nothing | Without dbt, the app drafts descriptions from the database for you to review |
+   | Your data | A CSV or Excel file, or a read-only login for the database to ask about: Supabase, Snowflake, BigQuery, PostgreSQL, Redshift, Databricks, ClickHouse, MotherDuck or MySQL | Each engine has a guide beside its form: where every field is found, and the SQL that makes a read-only role |
+   | Reporting schemas (live databases only) | Nothing | You pick from the schemas found in your database |
+   | Table descriptions (live databases only) | A dbt repository on GitHub, or nothing | Without dbt, the app drafts descriptions from the database for you to review |
    | Business facts | A sentence on what you do, your fiscal year, time zone and top metrics | You |
    | First question | Nothing | Three suggested questions from your own tables |
 
@@ -89,8 +90,11 @@ What follows from running on one computer rather than a server:
   only this computer can open, and nobody else can sign in. Invitations,
   sharing, comments and the Slack bot need a server: [self-host](../docs/SELF_HOST.md)
   for a team. The guided setup says so in place of "Invite your teammates".
-- **A database on `localhost` can't be a data source**, as on every install
-  ([docs/SECURITY.md](../docs/SECURITY.md), Connection hosts).
+- **A database on `localhost` can't be connected directly**, as on every install
+  ([docs/SECURITY.md](../docs/SECURITY.md), Connection hosts). Export a CSV and
+  choose **Upload spreadsheet**. CSV and Excel imports save an encrypted copy of
+  one tab, not a live link. Replace it in **Settings → Admin → Databases**.
+  The file and imported values must each fit in 2 MB. Query results may go to your AI provider.
 
 ## What you are trusting
 
@@ -167,7 +171,7 @@ One folder holds everything (Help → Show Data Folder):
 
 | In it | What it is |
 | --- | --- |
-| `postgres/` | The database: chats, dashboards, papers, settings |
+| `postgres/` | The database: chats, dashboards, papers, settings, encrypted spreadsheet snapshots |
 | `secrets.bin` | The app's passwords and keys, encrypted with your keychain's key |
 | `config.json` | Your name and the local address made from it, the port (`4317`), the window's size |
 | `postgres-before-update/` | The database as it was before the last update ([Going back](#going-back-to-the-previous-version)) |

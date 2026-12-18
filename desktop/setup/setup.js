@@ -21,6 +21,7 @@ const bridge = /** @type {any} */ (window).queryDesktop;
 
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+byId('keychain-note').hidden = !navigator.platform.startsWith('Mac');
 const STEPS = { welcome: byId('step-welcome'), profile: byId('step-profile'), ready: byId('step-ready') };
 const nameInput = /** @type {HTMLInputElement} */ (byId('name'));
 

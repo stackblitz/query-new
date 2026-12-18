@@ -27,7 +27,7 @@
             Connect an AI provider, such as Anthropic or OpenAI. You'll need an API key, and Query shows you where to get
             one.
           </li>
-          <li>Connect the data you want to ask about: Supabase, Snowflake, BigQuery, PostgreSQL and more.</li>
+          <li>Upload a CSV or Excel spreadsheet, or connect a database like Supabase or Snowflake.</li>
         </ol>
         <p class="note" id="solo-note">
           This app is for one person. Inviting teammates, sharing and comments need Query on a server your team runs,
@@ -50,6 +50,9 @@
         <label for="name">Your name</label>
         <input id="name" name="name" type="text" autocomplete="name" maxlength="100" aria-describedby="name-hint name-error" required />
         <p class="hint" id="name-hint">Query makes your sign-in on this computer from it. No account is created anywhere.</p>
+        <p class="note" id="keychain-note" hidden>
+          Next, macOS may ask for your Mac login password so Query can protect saved keys in Keychain. Enter it only in the macOS dialog, never in Query.
+        </p>
         <p class="error" id="name-error" hidden></p>
         <div class="actions">
           <button type="button" class="secondary" id="back">Back</button>
