@@ -124,7 +124,10 @@ jobs:
       # The lockfile that pins every dependency by hash has to be in the package.
       - run: tar -tzf stackblitz-query-desktop-*.tgz | grep -x package/npm-shrinkwrap.json
       - run: npm install --global --ignore-scripts ./stackblitz-query-desktop-*.tgz
-      # Electron needs a display on Linux: xvfb-run gives it one.
+      # Electron needs a display on Linux: xvfb-run gives it one. The run has to
+      # say it passed, not only exit 0: one cut short must not count.
       - name: query-desktop --smoke
         run: |
-          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a query-desktop --smoke; else query-desktop --smoke; fi
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a query-desktop --smoke 2>&1 | tee smoke.log; else query-desktop --smoke 2>&1 | tee smoke.log; fi
+          grep -F "A window opened signed in" smoke.log
+          grep -F "[query-desktop] Passed" smoke.log

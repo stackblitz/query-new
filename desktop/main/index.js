@@ -320,14 +320,26 @@ if (isSmokeRun(process.argv)) {
   // Electron's own profile goes in the smoke's folder too.
   const dir = smokeDir();
   app.setPath('userData', path.join(dir, 'electron'));
+  // Only the run's own end ends it. Electron quits when its last window closes,
+  // which the window check's do, and a run cut short there would exit 0.
+  let finished = false;
+  app.on('window-all-closed', () => {});
+  app.on('before-quit', (event) => {
+    if (!finished) event.preventDefault();
+  });
+  /** @param {number} code */
+  const end = (code) => {
+    finished = true;
+    app.exit(code);
+  };
   app
     .whenReady()
     .then(() => runSmoke({ dir, serverDir: SERVER_DIR, windowCheck: windowSignsIn }))
     .then(
-      () => app.exit(0),
+      () => end(0),
       (error) => {
         console.error(`[query-desktop] ${error instanceof Error ? error.message : String(error)}`);
-        app.exit(1);
+        end(1);
       },
     );
 } else if (handOverIfStale()) {

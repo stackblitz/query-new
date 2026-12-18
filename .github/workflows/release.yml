@@ -167,9 +167,12 @@ jobs:
       - name: The packed app starts
         working-directory: desktop
         run: |
+          set -o pipefail
           tar -tzf "stackblitz-query-desktop-$VERSION.tgz" | grep -x package/npm-shrinkwrap.json
           npm install --global --ignore-scripts "./stackblitz-query-desktop-$VERSION.tgz"
-          xvfb-run -a query-desktop --smoke
+          # It has to say it passed, not only exit 0: a run cut short must not count.
+          xvfb-run -a query-desktop --smoke 2>&1 | tee smoke.log
+          grep -F "[query-desktop] Passed" smoke.log
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
