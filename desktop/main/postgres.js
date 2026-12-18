@@ -109,14 +109,21 @@ export function processAlive(pid) {
 }
 
 /**
- * A process's command line, or null where it can't be read (Windows).
+ * A process's command line, or null where it can't be read: on Windows, and
+ * wherever `ps` can't be run or knows no such process.
  * @param {number} pid
+ * @param {{ platform?: string; run?: typeof execFile }} [options]
  * @returns {Promise<string | null>}
  */
-export function processCommand(pid) {
-  if (process.platform === 'win32') return Promise.resolve(null);
+export function processCommand(pid, { platform = process.platform, run = execFile } = {}) {
+  if (platform === 'win32') return Promise.resolve(null);
   return new Promise((resolve) => {
-    execFile('ps', ['-p', String(pid), '-o', 'command='], (error, stdout) => resolve(error ? null : stdout.trim()));
+    try {
+      run('ps', ['-p', String(pid), '-o', 'command='], (error, stdout) => resolve(error ? null : String(stdout).trim() || null));
+    } catch {
+      // A sandbox that forbids ps throws here, rather than in the callback.
+      resolve(null);
+    }
   });
 }
 
@@ -124,9 +131,9 @@ export function processCommand(pid) {
  * SIGINT (fast shutdown), then SIGQUIT (immediate: recovery replays the WAL
  * at the next start) if it is still up after `graceMs`.
  * @param {number} pid
- * @param {{ graceMs?: number; isAlive?: (pid: number) => boolean }} [options]
+ * @param {{ graceMs?: number; quitMs?: number; isAlive?: (pid: number) => boolean }} [options]
  */
-export async function stopPostmaster(pid, { graceMs = 20_000, isAlive = processAlive } = {}) {
+export async function stopPostmaster(pid, { graceMs = 20_000, quitMs = 5_000, isAlive = processAlive } = {}) {
   /** @param {number} ms */
   const waitForExit = async (ms) => {
     for (const deadline = Date.now() + ms; Date.now() < deadline; ) {
@@ -138,7 +145,7 @@ export async function stopPostmaster(pid, { graceMs = 20_000, isAlive = processA
   process.kill(pid, 'SIGINT');
   if (await waitForExit(graceMs)) return;
   process.kill(pid, 'SIGQUIT');
-  if (!(await waitForExit(5_000))) throw new Error(`The previous Postgres (PID ${pid}) didn't stop.`);
+  if (!(await waitForExit(quitMs))) throw new Error(`The previous Postgres (PID ${pid}) didn't stop.`);
 }
 
 /**
@@ -159,10 +166,14 @@ export async function postmasterStatus(dataDir, { pgCtl, run = execFile } = {}) 
     return 'unknown';
   }
   return new Promise((resolve) => {
-    run(binary, ['status', '-D', dataDir], { windowsHide: true, timeout: 15_000 }, (error) => {
-      if (!error) resolve('running');
-      else resolve(error.code === 3 ? 'stopped' : 'unknown');
-    });
+    try {
+      run(binary, ['status', '-D', dataDir], { windowsHide: true, timeout: 15_000 }, (error) => {
+        if (!error) resolve('running');
+        else resolve(error.code === 3 ? 'stopped' : 'unknown');
+      });
+    } catch {
+      resolve('unknown');
+    }
   });
 }
 
@@ -180,7 +191,8 @@ async function stopWithPgCtl(dataDir) {
  *   file, and refuses a data directory a live postmaster still uses.
  * - "stopped": it is our own postmaster, orphaned by a shell that crashed
  *   (the single-instance lock means no running app owns it). Known by its
- *   command line, or by pg_ctl where that can't be read (Windows).
+ *   command line, or by pg_ctl where that can't be read (Windows, a sandbox
+ *   without ps).
  * - "kept": the PID is alive and neither could say whose it is: Postgres
  *   decides.
  * @param {{

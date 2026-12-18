@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -163,5 +163,63 @@ describe('prompts', () => {
     expect(resultPrompt({ ...available, command: 'npm i -g x' }).detail).toContain('quit Query and run:\n\nnpm i -g x');
     expect(resultPrompt({ ...initialState('0.1.0'), status: 'current', latest: '0.1.0' }).message).toBe("You're up to date");
     expect(resultPrompt({ ...initialState('0.1.0'), status: 'error', message: 'offline' })).toMatchObject({ type: 'warning', detail: 'offline' });
+  });
+});
+
+describe('the edges', () => {
+  it('orders prereleases as semver does: numbers by value, numbers before words, shorter first', () => {
+    expect(compareVersions('1.0.0-2', '1.0.0-10')).toBe(-1);
+    expect(compareVersions('1.0.0-10', '1.0.0-2')).toBe(1);
+    expect(compareVersions('1.0.0-1', '1.0.0-alpha')).toBe(-1);
+    expect(compareVersions('1.0.0-alpha', '1.0.0-1')).toBe(1);
+    expect(compareVersions('1.0.0-alpha', '1.0.0-beta')).toBe(-1);
+    expect(compareVersions('1.0.0-beta', '1.0.0-alpha')).toBe(1);
+    expect(compareVersions('1.0.0-rc.1', '1.0.0-rc')).toBe(1);
+    expect(compareVersions('1.0.0-rc.1', '1.0.0-rc.1')).toBe(0);
+    expect(compareVersions('1.0.0-rc.1', '1.0.0')).toBe(-1);
+    expect(compareVersions('2.0.0', '10.0.0')).toBe(-1);
+    expect(() => compareVersions('1.0.0', '1.0')).toThrow('Not a version: 1.0');
+  });
+
+  it("reads a registry answer that isn't JSON as naming no version", async () => {
+    const html = vi.fn(async () => new Response('<html>captive portal</html>', { status: 200 }));
+    await expect(latestVersion({ fetch: html })).rejects.toThrow('named no version');
+  });
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)("knows a global folder it can't write to, by asking the file system", () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'qd-updates-'));
+    dirs.push(root);
+    const appDir = path.join(root, ...PACKAGE_NAME.split('/'));
+    mkdirSync(appDir, { recursive: true });
+    expect(installKind({ appDir, globalRoot: root })).toBe('global');
+    chmodSync(root, 0o555);
+    try {
+      expect(installKind({ appDir, globalRoot: root })).toBe('global-read-only');
+    } finally {
+      chmodSync(root, 0o755);
+    }
+  });
+
+  it("is the same install through a link to it, as npm's global folder often is", () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'qd-updates-'));
+    dirs.push(root);
+    const appDir = path.join(root, ...PACKAGE_NAME.split('/'));
+    mkdirSync(appDir, { recursive: true });
+    const real = (/** @type {string} */ p) => (p === '/link/to/app' ? appDir : p);
+    expect(installKind({ appDir: '/link/to/app', globalRoot: root, real })).toBe('global');
+  });
+});
+
+describe('globalRoot, where npm cannot be run', () => {
+  it('is null, not an error, when starting npm throws at once', async () => {
+    const forbidden = /** @type {any} */ (() => {
+      throw new Error('spawn EPERM');
+    });
+    expect(await globalRoot(npm, { execFileFn: forbidden })).toBeNull();
+    expect(await checkForUpdate({ current: '0.1.0', appDir: '/g/app', npm, fetch: registry({ version: '0.2.0' }), execFileFn: forbidden })).toMatchObject({
+      status: 'available',
+      canInstall: false,
+      command: 'npm i -g @stackblitz/query-desktop@0.2.0',
+    });
   });
 });

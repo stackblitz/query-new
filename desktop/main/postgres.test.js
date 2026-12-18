@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
@@ -8,6 +9,7 @@ import {
   APP_ROLE,
   appDatabaseUrl,
   appRoleStatements,
+  assertMsvcRuntime,
   checkDataDir,
   ensureAppDatabase,
   freePort,
@@ -16,11 +18,14 @@ import {
   pgCtlStopArgs,
   postgresFlags,
   postmasterStatus,
+  processAlive,
+  processCommand,
   readPostmasterPid,
   recoverPostmasterPid,
   runPgCtl,
   startEmbeddedPostgres,
   stopIfRunning,
+  stopPostmaster,
   withPrivateTmpdir,
 } from './postgres.js';
 
@@ -448,5 +453,107 @@ describe('pg_ctl (Windows)', () => {
     await expect(runPgCtl(process.execPath, ['-e', "console.error('pg_ctl: could not start server'); process.exit(1)"], logFile)).rejects.toThrow(
       /pg_ctl -e failed \(1\): pg_ctl: could not start server\n\nFATAL: {2}lock file/,
     );
+  });
+});
+
+describe('stopPostmaster, processAlive and processCommand, on real processes', () => {
+  /** @type {import('node:child_process').ChildProcess[]} */
+  const children = [];
+  afterEach(() => children.splice(0).forEach((child) => child.kill('SIGKILL')));
+  /** A Node process that says "up" once its handlers are set. @param {string} handlers */
+  const running = (handlers) =>
+    new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, ['-e', `${handlers}; console.log('up'); setInterval(() => {}, 1000)`], { stdio: ['ignore', 'pipe', 'ignore'] });
+      children.push(child);
+      child.once('error', reject);
+      child.stdout?.once('data', () => resolve(/** @type {number} */ (child.pid)));
+    });
+
+  it('stops a process with the fast-shutdown signal', async () => {
+    const pid = /** @type {number} */ (await running("process.on('SIGINT', () => process.exit(0))"));
+    expect(processAlive(pid)).toBe(true);
+    await stopPostmaster(pid, { graceMs: 10_000 });
+    expect(processAlive(pid)).toBe(false);
+  });
+
+  it.skipIf(process.platform === 'win32')('goes on to an immediate shutdown when the first signal is ignored', async () => {
+    const pid = /** @type {number} */ (await running("process.on('SIGINT', () => {})"));
+    await stopPostmaster(pid, { graceMs: 200, quitMs: 10_000 });
+    expect(processAlive(pid)).toBe(false);
+  });
+
+  it.skipIf(process.platform === 'win32')("says so when it won't stop either way", async () => {
+    const pid = /** @type {number} */ (await running("process.on('SIGINT', () => {}); process.on('SIGQUIT', () => {})"));
+    await expect(stopPostmaster(pid, { graceMs: 100, quitMs: 200 })).rejects.toThrow(`The previous Postgres (PID ${pid}) didn't stop.`);
+    expect(processAlive(pid)).toBe(true);
+  });
+
+  it('reads a command line with ps, and nothing where there is none to read', async () => {
+    /** @param {unknown} error @param {string} [stdout] */
+    const ps = (error, stdout = '') => /** @type {any} */ (vi.fn((_file, _args, callback) => callback(error, stdout)));
+    const found = ps(null, '/x/bin/postgres -D /data -p 5432\n');
+    expect(await processCommand(4242, { platform: 'linux', run: found })).toBe('/x/bin/postgres -D /data -p 5432');
+    expect(found.mock.calls[0].slice(0, 2)).toEqual(['ps', ['-p', '4242', '-o', 'command=']]);
+    // No such process, an empty answer, Windows, and a sandbox where ps may not run at all.
+    expect(await processCommand(4242, { platform: 'linux', run: ps(new Error('exit 1')) })).toBeNull();
+    expect(await processCommand(4242, { platform: 'darwin', run: ps(null, '\n') })).toBeNull();
+    expect(await processCommand(4242, { platform: 'win32', run: found })).toBeNull();
+    const forbidden = /** @type {any} */ (vi.fn(() => {
+      throw Object.assign(new Error('spawn EPERM'), { code: 'EPERM' });
+    }));
+    expect(await processCommand(4242, { platform: 'linux', run: forbidden })).toBeNull();
+  });
+
+  it('knows a process that is gone from one that runs', async () => {
+    const pid = /** @type {number} */ (await running(''));
+    expect(processAlive(pid)).toBe(true);
+    children[0].kill('SIGKILL');
+    await new Promise((resolve) => children[0].once('exit', resolve));
+    expect(processAlive(pid)).toBe(false);
+    // On a real system, ps then has nothing to say either.
+    expect(await processCommand(pid)).toBeNull();
+  });
+
+  it("takes pg_ctl's word where ps can't be run, as on Windows", async () => {
+    const dir = tempDir();
+    writeFileSync(path.join(dir, 'postmaster.pid'), `4242\n${dir}\n0\n5432\n`);
+    const stopByPgCtl = vi.fn(async () => {});
+    expect(await recoverPostmasterPid({ dataDir: dir, isAlive: () => true, commandOf: (pid) => processCommand(pid, { platform: 'linux', run: /** @type {any} */ (() => { throw new Error('spawn EPERM'); }) }), statusOf: async () => 'running', stopByPgCtl })).toBe('stopped');
+    expect(stopByPgCtl).toHaveBeenCalledWith(dir);
+  });
+
+  it("doesn't let a pg_ctl that can't be run pass for an answer", async () => {
+    const forbidden = /** @type {any} */ (() => {
+      throw new Error('spawn EPERM');
+    });
+    expect(await postmasterStatus('/data', { pgCtl: '/x/bin/pg_ctl', run: forbidden })).toBe('unknown');
+  });
+});
+
+describe('hydratePostgresSymlinks, with a damaged package', () => {
+  it("says the file list can't be read, or isn't one, and to reinstall", () => {
+    const pkg = tempDir();
+    mkdirSync(path.join(pkg, 'native'));
+    writeFileSync(path.join(pkg, 'native', 'pg-symlinks.json'), '{ not json');
+    expect(() => hydratePostgresSymlinks(pkg)).toThrow(/file list in .* is unreadable: .*Reinstall Query\./);
+    writeFileSync(path.join(pkg, 'native', 'pg-symlinks.json'), '{"source":"a","target":"b"}');
+    expect(() => hydratePostgresSymlinks(pkg)).toThrow(/is not a list\. Reinstall Query\./);
+  });
+});
+
+describe('assertMsvcRuntime', () => {
+  it('asks nothing of macOS and Linux', () => {
+    expect(() => assertMsvcRuntime({ platform: 'darwin', env: {} })).not.toThrow();
+    expect(() => assertMsvcRuntime({ platform: 'linux', env: {} })).not.toThrow();
+  });
+
+  it('names what to install on a Windows without the Visual C++ runtime, and passes once it is there', () => {
+    const systemRoot = tempDir();
+    expect(() => assertMsvcRuntime({ platform: 'win32', env: { SystemRoot: systemRoot } })).toThrow(
+      "Query needs the Microsoft Visual C++ Redistributable (x64), which this computer doesn't have: install it from https://aka.ms/vs/17/release/vc_redist.x64.exe, then try again.",
+    );
+    mkdirSync(path.join(systemRoot, 'System32'));
+    writeFileSync(path.join(systemRoot, 'System32', 'vcruntime140.dll'), '');
+    expect(() => assertMsvcRuntime({ platform: 'win32', env: { SystemRoot: systemRoot } })).not.toThrow();
   });
 });

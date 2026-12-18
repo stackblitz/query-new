@@ -96,9 +96,13 @@ export function npmFromEnv(env = process.env) {
  */
 export function globalRoot(npm, { execFileFn = /** @type {ExecFileFn} */ (/** @type {unknown} */ (execFile)), env = process.env } = {}) {
   return new Promise((resolve) => {
-    execFileFn(npm.node, [npm.cli, 'root', '--global'], { env, timeout: NPM_TIMEOUT_MS, windowsHide: true, encoding: 'utf8' }, (error, stdout) => {
-      resolve(error ? null : String(stdout).trim() || null);
-    });
+    try {
+      execFileFn(npm.node, [npm.cli, 'root', '--global'], { env, timeout: NPM_TIMEOUT_MS, windowsHide: true, encoding: 'utf8' }, (error, stdout) => {
+        resolve(error ? null : String(stdout).trim() || null);
+      });
+    } catch {
+      resolve(null);
+    }
   });
 }
 
