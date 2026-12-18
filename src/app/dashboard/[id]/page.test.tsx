@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import type { Dashboard } from '@/types';
 import { RANGE_START_PARAM, RANGE_END_PARAM, RANGE_PRESET_KEY } from '@/lib/dashboards/time-range';
 import { buildHashFragment, writePendingPrompt } from '@/lib/pending-prompt';
@@ -15,6 +15,7 @@ import { buildHashFragment, writePendingPrompt } from '@/lib/pending-prompt';
 const state = vi.hoisted(() => ({
   canRefresh: true,
   canEdit: false,
+  isMobile: false,
   refreshWidgets: undefined as unknown as ReturnType<typeof import('vitest').vi.fn>,
   refetchDashboard: undefined as unknown as ReturnType<typeof import('vitest').vi.fn>,
   grid: null as Record<string, unknown> | null,
@@ -41,7 +42,7 @@ vi.mock('next/navigation', () => ({
 }));
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), warning: vi.fn() }));
 vi.mock('sonner', () => ({ toast }));
-vi.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => false }));
+vi.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => state.isMobile }));
 vi.mock('@/hooks/useDashboardThumbnail', () => ({ useDashboardThumbnail: () => {} }));
 vi.mock('@/hooks/useExportDashboardImage', () => ({ useExportDashboardImage: () => ({ exportImage: vi.fn(), exporting: false }) }));
 vi.mock('@/hooks/useDashboard', () => ({
@@ -103,6 +104,7 @@ beforeEach(() => {
   state.refreshWidgets = vi.fn();
   state.refetchDashboard = vi.fn(async () => {});
   state.canEdit = false;
+  state.isMobile = false;
   state.filterBar = state.picker = state.header = state.grid = state.sidebar = null;
   DASHBOARD.filter_values = SAVED_FILTER_VALUES;
 });
@@ -276,5 +278,42 @@ describe('dashboard page pending prompt', () => {
     openWith({});
     await waitFor(() => expect(state.sidebar?.initialPrompt).toBe('Churn by plan'));
     expect(state.sidebar?.initialConnectionIds).toEqual([]);
+  });
+
+  // Below `md` the chat starts closed, and only the chat sends the prompt.
+  describe('below md', () => {
+    beforeEach(() => { state.isMobile = true; });
+
+    it('keeps the chat closed without a pending prompt', () => {
+      state.canEdit = true;
+      render(<DashboardViewPage />);
+      expect(state.sidebar).toBeNull();
+      expect(state.header?.chatOpen).toBe(false);
+    });
+
+    it('opens the chat so it sends the prompt', async () => {
+      openWith({});
+      await waitFor(() => expect(state.sidebar?.initialPrompt).toBe('Churn by plan'));
+      expect(state.header?.chatOpen).toBe(true);
+    });
+
+    it('keeps the chat open once the prompt is sent', async () => {
+      openWith({});
+      await waitFor(() => expect(state.sidebar?.initialPrompt).toBe('Churn by plan'));
+      act(() => (state.sidebar?.onInitialPromptConsumed as () => void)());
+      expect(state.sidebar?.initialPrompt).toBeUndefined();
+      expect(state.header?.chatOpen).toBe(true);
+    });
+
+    // Guards the read-once hand-off, not the pin.
+    it('does not hand the prompt over again after a reload', async () => {
+      openWith({});
+      await waitFor(() => expect(state.sidebar?.initialPrompt).toBe('Churn by plan'));
+      cleanup();
+      state.sidebar = null;
+      render(<DashboardViewPage />);
+      expect(state.sidebar).toBeNull();
+      expect(state.header?.chatOpen).toBe(false);
+    });
   });
 });

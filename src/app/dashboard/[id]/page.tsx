@@ -50,6 +50,10 @@ export default function DashboardViewPage() {
     if (!nonce) return;
     const data = readPendingPrompt(nonce);
     if (data && data.mode === 'dashboard') {
+      // Only the chat sidebar sends the prompt, and below `md` the chat starts
+      // closed, so open it or the run never starts. Pinned rather than derived
+      // from initialPrompt, which clears once sent and would close it mid-run.
+      setChatOpenOverride(true);
       setInitialPrompt(data.prompt);
       setInitialNotifyOnComplete(data.notifyOnComplete === true);
       if (Array.isArray(data.connectionIds)) {
