@@ -7,7 +7,9 @@
  *   self-host. Every value below is today's behaviour, so an unset QN_MODE
  *   changes nothing.
  * - "desktop": the self-host build started by a desktop shell for one user,
- *   on an embedded Postgres.
+ *   on an embedded Postgres. Reserved, and nothing sets it: the desktop app
+ *   (desktop/) starts the server in "server" mode, so it is the self-host app
+ *   unchanged.
  *
  * Nothing reads these yet beyond the start check and the root layout; each
  * area wires its own capability in a later change. Where a capability is

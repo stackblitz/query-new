@@ -10,7 +10,7 @@ issue, discussion or pull request for it.
 Include what you can of:
 
 - the version or commit,
-- how Query runs (Docker Compose self-host or local development),
+- how Query runs (the desktop app, Docker Compose self-host or local development),
 - steps to reproduce, and the impact you expect.
 
 ## What to expect
@@ -27,8 +27,10 @@ is supported.
 
 ## Scope
 
-The code in this repository. How the app handles sign-in, secrets, warehouse
-access and sharing, and which roles it trusts (an org admin is trusted), is in
+The code in this repository, including the desktop app and its update
+mechanism ([desktop/README.md](desktop/README.md#what-you-are-trusting)). How
+the app handles sign-in, secrets, warehouse access and sharing, and which
+roles it trusts (an org admin is trusted), is in
 [docs/SECURITY.md](docs/SECURITY.md). Out of scope: the configuration of your
 own deployment, and vulnerabilities in warehouses, LLM providers or other
 third-party services, which go to their vendors.
