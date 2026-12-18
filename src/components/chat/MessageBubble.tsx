@@ -43,6 +43,7 @@ import { TRUNCATED_DOWNLOAD_NOTICE } from '@/lib/download/csv';
 import { statementConnection } from '@/lib/artifacts/sql';
 import type { StoryBlock } from '@/lib/story/types';
 import { StoryBlockView } from '@/components/story/StoryBlockView';
+import { splitMentions } from '@/lib/comments/mentions';
 
 // Admins only, and only once opened: it brings the eval case schema and its SQL parser.
 const SaveAsEvalDialog = lazy(() => import('./SaveAsEvalDialog').then((m) => ({ default: m.SaveAsEvalDialog })));
@@ -245,7 +246,12 @@ export function MessageBubble({ message, sessionId, enableCollaboration = false,
             {actionsMenu}
             <MessageImages message={message} />
             <MessageFiles message={message} />
-            <ClampedPrompt>{displayContent}</ClampedPrompt>
+            <ClampedPrompt>
+              {/* A person @mentioned from the composer's list reads as "@Jane Doe", not the stored "@[Jane Doe](jane@acme.com)". */}
+              {splitMentions(displayContent).map((part, i) =>
+                part.mention ? <span key={i} className="font-semibold" title={part.mention}>{part.text}</span> : part.text,
+              )}
+            </ClampedPrompt>
           </div>
           <div className="flex flex-row-reverse items-center gap-1.5 px-1">
             {showSenderLabel && (

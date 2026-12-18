@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { activeMention, insertMention, MentionField, unlinkedMentions, type MentionTarget } from './MentionField';
+import { activeMention, insertMention, MentionField, mentionableUrl, unlinkedMentions, type MentionTarget } from './MentionField';
 import { ASSISTANT_NAME } from '@/lib/paper/assistant';
 
 describe('activeMention', () => {
@@ -30,6 +30,13 @@ describe('insertMention', () => {
     expect(insertMention('hey @jan, ok', 4, 7, 'Jane')).toEqual({ text: 'hey @Jane , ok', caret: 10 });
     expect(insertMention('@ja', 0, 3, 'Jane')).toEqual({ text: '@Jane ', caret: 6 });
     expect(insertMention('@प्रि ok', 0, 3, 'Priya')).toEqual({ text: '@Priya ok', caret: 7 });
+  });
+});
+
+describe('mentionableUrl', () => {
+  it("asks the comments endpoint for a comment's target, and the chat's own for a session", () => {
+    expect(mentionableUrl({ messageId: 'm1', shareId: 'sh1' }, 'ja')).toBe('/api/comments/mentionable?q=ja&messageId=m1&shareId=sh1');
+    expect(mentionableUrl({ sessionId: 's1' }, 'ja ne')).toBe('/api/sessions/s1/mentionable?q=ja+ne');
   });
 });
 
@@ -165,6 +172,28 @@ describe('MentionField', () => {
     expect(options[0].textContent).toContain(`@${ASSISTANT_NAME}`);
     type('@Qu');
     expect((await screen.findAllByRole('option'))[0].textContent).toContain(`@${ASSISTANT_NAME}`);
+  });
+
+  it("in a chat, says who a pick will invite as a viewer, and uses the caller's hint", async () => {
+    const fetchMock = vi.fn(async (_url: string) => ({ ok: true, json: async () => ({ people: [{ ...PEOPLE[0], hasAccess: false }, { ...PEOPLE[1], hasAccess: true }] }) }) as Response);
+    vi.stubGlobal('fetch', fetchMock);
+    function ChatBox() {
+      const [value, setValue] = useState('');
+      return <MentionField aria-label="Comment" target={{ sessionId: 's1' }} notifyHint={(names) => `Invites ${names}`} value={value} onValueChange={setValue} />;
+    }
+    render(<ChatBox />);
+    const box = type('@th');
+    expect((await screen.findByRole('option', { name: /Dana/ })).textContent).toContain('dw@example.com · Invites them as a viewer');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/sessions/s1/mentionable?q=th');
+    expect(screen.getByRole('option', { name: /theo/ }).textContent).not.toContain('Invites');
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(screen.getByText('Invites Dana Whitfield')).toBeTruthy();
+  });
+
+  it("passes the caller's ref the field", () => {
+    const ref = { current: null as HTMLTextAreaElement | null };
+    render(<MentionField aria-label="Comment" target={{}} value="" onValueChange={() => {}} ref={ref} />);
+    expect(ref.current).toBe(screen.getByRole('combobox', { name: 'Comment' }));
   });
 
   it('shows the names of a stored comment being edited, and follows a value cleared from outside', async () => {

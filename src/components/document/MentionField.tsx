@@ -1,17 +1,29 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type ComponentType, type ComponentProps, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ComponentType, type ComponentProps, type KeyboardEvent } from 'react';
 import { Textarea } from '@/components/ui/textarea';
 import type { MentionSuggestion } from '@/lib/comments/mentionable';
 import { mentionLabel, mentionsForEditing, splitMentions, storedMentions } from '@/lib/comments/mentions';
 import { cn } from '@/lib/utils';
 
-/** What the comment is on, as GET /api/comments/mentionable takes it. */
+/**
+ * What the comment is on, as GET /api/comments/mentionable takes it; or, for a
+ * chat message, the conversation (GET /api/sessions/[id]/mentionable).
+ */
 export interface MentionTarget {
   paperId?: string;
   artifactId?: string;
   messageId?: string;
   shareId?: string;
+  sessionId?: string;
+}
+
+/** Where the @ list for `target` comes from. */
+export function mentionableUrl({ sessionId, ...comment }: MentionTarget, query: string): string {
+  const params = new URLSearchParams({ q: query });
+  if (sessionId) return `/api/sessions/${encodeURIComponent(sessionId)}/mentionable?${params}`;
+  for (const [key, v] of Object.entries(comment)) if (v) params.set(key, v);
+  return `/api/comments/mentionable?${params}`;
 }
 
 // The @ starts a word, as in MENTION_RE (src/lib/comments/mentions.ts); what
@@ -68,6 +80,8 @@ type MentionFieldProps = Omit<ComponentProps<'textarea'>, 'value' | 'onChange'> 
   as?: ComponentType<ComponentProps<'textarea'>>;
   /** The paper agent's name, offered first as @name. */
   assistant?: string;
+  /** The hint under the box for the people the text mentions; "Notifies A and B" by default. */
+  notifyHint?: (names: string) => string;
 };
 
 /**
@@ -79,8 +93,14 @@ type MentionFieldProps = Omit<ComponentProps<'textarea'>, 'value' | 'onChange'> 
  * keys move, Enter or Tab picks, Escape closes. `maxLength` bounds the stored
  * comment, as the API does, not the shorter text the box shows.
  */
-export function MentionField({ value, onValueChange, target, as: Field = Textarea, assistant, maxLength, onKeyDown, onBlur, ...props }: MentionFieldProps) {
-  const ref = useRef<HTMLTextAreaElement>(null);
+export function MentionField({ value, onValueChange, target, as: Field = Textarea, assistant, notifyHint = (names) => `Notifies ${names}`, maxLength, onKeyDown, onBlur, ref: outerRef, ...props }: MentionFieldProps) {
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+  // The caller's ref (e.g. the composer's, which sizes the box) sees the same element.
+  const setRef = useCallback((el: HTMLTextAreaElement | null) => {
+    ref.current = el;
+    if (typeof outerRef === 'function') outerRef(el);
+    else if (outerRef) outerRef.current = el;
+  }, [outerRef]);
   const listId = useId();
   const hintId = useId();
   // What the box shows for `value`; re-read when the value changes from outside (cleared after posting).
@@ -109,15 +129,13 @@ export function MentionField({ value, onValueChange, target, as: Field = Textare
   const [highlight, setHighlight] = useState(0);
 
   const query = active?.query ?? null;
-  const { paperId, artifactId, messageId, shareId } = target;
+  const { paperId, artifactId, messageId, shareId, sessionId } = target;
   useEffect(() => {
     if (query === null) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
-      const params = new URLSearchParams({ q: query });
-      for (const [key, v] of Object.entries({ paperId, artifactId, messageId, shareId })) if (v) params.set(key, v);
       try {
-        const res = await fetch(`/api/comments/mentionable?${params}`, { signal: controller.signal });
+        const res = await fetch(mentionableUrl({ paperId, artifactId, messageId, shareId, sessionId }, query), { signal: controller.signal });
         if (!res.ok) return;
         const { people } = (await res.json()) as { people: MentionSuggestion[] };
         setResults({ query, people });
@@ -129,7 +147,7 @@ export function MentionField({ value, onValueChange, target, as: Field = Textare
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, paperId, artifactId, messageId, shareId]);
+  }, [query, paperId, artifactId, messageId, shareId, sessionId]);
 
   const options: Option[] = query === null ? [] : [
     ...(assistant && assistant.toLowerCase().startsWith(query.toLowerCase()) ? [{ insert: assistant, email: null, label: `@${assistant}`, detail: `Ask ${assistant} to act on this thread` }] : []),
@@ -138,7 +156,8 @@ export function MentionField({ value, onValueChange, target, as: Field = Textare
           const name = p.name ? mentionLabel(p.name) : '';
           // A name already standing for someone else in this comment: the email tells them apart.
           const insert = name && (view.labels[name] ?? p.email.toLowerCase()) === p.email.toLowerCase() ? name : p.email;
-          return { insert, email: p.email.toLowerCase(), label: p.name ?? p.email, detail: p.name ? p.email : null };
+          const invites = p.hasAccess === false ? 'Invites them as a viewer' : null;
+          return { insert, email: p.email.toLowerCase(), label: p.name ?? p.email, detail: [p.name ? p.email : null, invites].filter(Boolean).join(' · ') || null };
         })
       : []),
   ];
@@ -146,6 +165,8 @@ export function MentionField({ value, onValueChange, target, as: Field = Textare
   const current = Math.min(highlight, options.length - 1);
 
   const track = (el: HTMLTextAreaElement) => {
+    // Read-only (the composer while it records): nothing to pick into.
+    if (el.readOnly) return setActive(null);
     setActive(activeMention(el.value, el.selectionStart ?? el.value.length));
     setHighlight(0);
   };
@@ -169,11 +190,12 @@ export function MentionField({ value, onValueChange, target, as: Field = Textare
   const hint = loose.length > 0
     ? { warn: true, text: `${listOf(loose)} ${loose.length === 1 ? "isn't" : "aren't"} linked to anyone, so nobody is notified. Type @ and pick a name from the list.` }
     : notified.length > 0
-      ? { warn: false, text: `Notifies ${listOf([...new Set(notified)])}` }
+      ? { warn: false, text: notifyHint(listOf([...new Set(notified)])) }
       : null;
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (open && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    // An IME's Enter commits its candidate, not a pick.
+    if (open && !e.metaKey && !e.ctrlKey && !e.altKey && !e.nativeEvent.isComposing) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
         setHighlight((current + (e.key === 'ArrowDown' ? 1 : options.length - 1)) % options.length);
@@ -199,7 +221,7 @@ export function MentionField({ value, onValueChange, target, as: Field = Textare
     <div className="relative">
       <Field
         {...props}
-        ref={ref}
+        ref={setRef}
         // What the named mentions add to the stored comment leaves that much less room in the box.
         maxLength={maxLength === undefined ? undefined : Math.max(0, maxLength - (view.stored.length - view.text.length))}
         value={view.text}
@@ -234,7 +256,7 @@ export function MentionField({ value, onValueChange, target, as: Field = Textare
         >
           {options.map((option, i) => (
             <li
-              key={option.insert}
+              key={option.email ?? option.insert}
               id={`${listId}-${i}`}
               role="option"
               aria-selected={i === current}

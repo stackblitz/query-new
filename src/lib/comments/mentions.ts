@@ -58,6 +58,18 @@ export function mentionsAsText(content: string): string {
   return splitMentions(content).map((part) => part.text).join('');
 }
 
+/**
+ * The text for readers who shouldn't learn a mentioned person's address (a public
+ * share's visitors, a session title): a named mention as "@Jane Doe", and one
+ * stored as an email ("@jane@acme.com", a pick of someone without a name, or
+ * typed) as "@jane".
+ */
+export function mentionsWithoutEmails(content: string): string {
+  return splitMentions(content)
+    .map((part) => (part.mention && part.label === undefined ? part.text.slice(0, part.text.lastIndexOf('@')) : part.text))
+    .join('');
+}
+
 /** A name that fits in a named mention: no brackets or parentheses, on one line. */
 export function mentionLabel(name: string): string {
   return name.replace(/[[\]()]/g, '').replace(/\s+/g, ' ').trim().slice(0, 100);

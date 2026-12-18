@@ -9,8 +9,10 @@ import type { ChatMessage, SessionMember } from '@/types';
  * itself is covered in SqlDownloadDialog.test.tsx.
  */
 
-vi.mock('./MessageList', () => ({ MessageList: () => null }));
-vi.mock('./InputArea', () => ({ InputArea: () => null }));
+// The props each was last rendered with.
+const rendered = vi.hoisted(() => ({ list: {} as Record<string, unknown>, input: {} as Record<string, unknown> }));
+vi.mock('./MessageList', () => ({ MessageList: (props: Record<string, unknown>) => { rendered.list = props; return null; } }));
+vi.mock('./InputArea', () => ({ InputArea: (props: Record<string, unknown>) => { rendered.input = props; return null; } }));
 vi.mock('./ParticipantList', () => ({ ParticipantList: () => null }));
 vi.mock('./InviteModal', () => ({ InviteModal: () => null }));
 vi.mock('./QueueBanner', () => ({ QueueBanner: () => null }));
@@ -126,5 +128,36 @@ describe('ChatPanel contents', () => {
     const list = screen.getByRole('navigation', { name: 'Conversation contents' });
     fireEvent.click(within(list).getByRole('button', { name: 'II. Drivers' }));
     expect(goTo).toHaveBeenCalledWith(1, 1);
+  });
+});
+
+// A question card's answer quotes the agent's text: only the composer's sends may invite.
+describe('ChatPanel @mention invites', () => {
+  type Send = (message: string, images?: unknown, files?: unknown, opts?: { notifyOnComplete?: boolean }) => void;
+
+  it("marks the owner's composer sends and steers as mentionInvites, never a question card's answer", async () => {
+    const onSend = vi.fn();
+    const onSteer = vi.fn(async () => 'sent' as const);
+    renderPanel({ canDownload: false, isOwner: true, mentionInvites: true, onSend, onSteer });
+
+    (rendered.input.onSend as Send)('hi @[Jane](jane@acme.com)', undefined, undefined, { notifyOnComplete: true });
+    expect(onSend).toHaveBeenLastCalledWith('hi @[Jane](jane@acme.com)', undefined, undefined, { notifyOnComplete: true, mentionInvites: true });
+    await (rendered.input.onSteer as (m: string) => Promise<unknown>)('and @[Jane](jane@acme.com)');
+    expect(onSteer).toHaveBeenLastCalledWith('and @[Jane](jane@acme.com)', { mentionInvites: true });
+
+    (rendered.list.onAnswerQuestions as (text: string) => void)('- Loop in @jane@acme.com? → Yes');
+    expect(onSend).toHaveBeenLastCalledWith('- Loop in @jane@acme.com? → Yes', undefined, undefined, undefined);
+  });
+
+  it('marks nothing without mention invites, or for a non-owner', () => {
+    const onSend = vi.fn();
+    renderPanel({ canDownload: false, isOwner: true, onSend });
+    (rendered.input.onSend as Send)('hi', undefined, undefined, { notifyOnComplete: false });
+    expect(onSend).toHaveBeenLastCalledWith('hi', undefined, undefined, { notifyOnComplete: false });
+    cleanup();
+
+    renderPanel({ canDownload: false, isOwner: false, canEdit: true, mentionInvites: true, onSend });
+    (rendered.input.onSend as Send)('hi', undefined, undefined, { notifyOnComplete: false });
+    expect(onSend).toHaveBeenLastCalledWith('hi', undefined, undefined, { notifyOnComplete: false });
   });
 });

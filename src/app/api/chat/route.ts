@@ -27,6 +27,8 @@ import { ImageAttachment, FileAttachment } from '@/types';
 import { resolveRunSurface } from '@/lib/agent/run-surface';
 import { getTrustedRequestAppUrlFrom } from '@/lib/request-url';
 import { parsePickedConnectionIds } from '@/lib/warehouse/run-connections';
+import { inviteChatMentions } from '@/lib/sessions/chat-mentions';
+import { mentionsWithoutEmails } from '@/lib/comments/mentions';
 
 async function isDashboardDrilldownSession(sessionId: string): Promise<boolean> {
   const [seedMessage] = await db
@@ -50,6 +52,11 @@ interface ChatRequest {
   paperId?: string;
   model?: string;
   notifyOnComplete?: boolean;
+  /**
+   * Sent from the composer only: the message's @mentions may invite (inviteChatMentions).
+   * A question card's answer quotes the agent's own text, so it never sets this.
+   */
+  mentionInvites?: boolean;
   /** The sender's "Visual story" setting; only `false` is sent (on is the default). */
   storyBlocks?: boolean;
   /** The connection ids picked in the composer's Sources; absent or empty: every connection. */
@@ -120,7 +127,7 @@ export async function POST(request: NextRequest) {
     // Sessions created empty (a workflow's "+ New Chat", an app view) are
     // named by their first message.
     if (!access.title && access.ownerId === user.id) {
-      const title = deriveSessionTitle(message);
+      const title = deriveSessionTitle(mentionsWithoutEmails(message));
       if (title) await db.update(sessions).set({ title }).where(and(eq(sessions.id, sessionId), eq(sessions.orgId, orgId)));
     }
 
@@ -161,11 +168,13 @@ export async function POST(request: NextRequest) {
   // Create or get session
   let currentSessionId = sessionId;
   if (!currentSessionId) {
+    // A title can go out with a public share: a mentioned teammate is in it by name, not by address.
+    const titleText = mentionsWithoutEmails(message);
     const [newSession] = await db
       .insert(sessions)
       .values({
         userId: user.id,
-        title: deriveSessionTitle(message) ?? message.slice(0, 100),
+        title: deriveSessionTitle(titleText) ?? titleText.slice(0, 100),
         workflowId: workflowId ?? null,
         orgId,
       })
@@ -238,6 +247,20 @@ export async function POST(request: NextRequest) {
 
   if (isQueued) {
     await notifyQueueChanged(currentSessionId!);
+  }
+
+  // The owner's @mentions in a plain conversation invite those people as viewers and DM them.
+  // Detached like the run: it never throws, and the sender needn't wait on Slack. After the
+  // run is admitted, so a refused message invites no one.
+  if (body.mentionInvites === true && sessionId && savedMessageId && userRole === 'owner' && !dashboardId && !workflowId && !paperId) {
+    void inviteChatMentions({
+      sessionId,
+      messageId: savedMessageId,
+      content: message,
+      author: user,
+      orgId,
+      appUrl: getTrustedRequestAppUrlFrom(request),
+    });
   }
 
   if (!isQueued) {

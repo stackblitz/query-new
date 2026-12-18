@@ -79,6 +79,23 @@ describe('toPublicShareDTO', () => {
     ]);
   });
 
+  it("shows a user message's picked @mention by name, without the teammate's email", () => {
+    const mentioned = { ...userMessage, content: 'cc @[Jane Doe](jane@acme.com) on this' };
+    const [shared] = toPublicShareDTO(session, [mentioned], []).messages;
+    expect(shared.content).toBe('cc @Jane Doe on this');
+  });
+
+  // A pick of someone without a name is stored as "@email", and a title can be the first message's text.
+  it("shows no teammate's email for a mention stored as an email, in a message or the title", () => {
+    const mentioned = { ...userMessage, content: 'cc @jane@acme.com and @[Bob](bob@acme.com)' };
+    const shared = toPublicShareDTO({ ...session, title: 'cc @jane@acme.com and @[Bob](bob@acme.com)' }, [mentioned, { ...reply, content: 'Asked jane@acme.com' }], []);
+    expect(shared.messages[0].content).toBe('cc @jane and @Bob');
+    expect(shared.session?.title).toBe('cc @jane and @Bob');
+    // Only what the user wrote is rewritten: the agent's reply is its own text.
+    expect(shared.messages[1].content).toBe('Asked jane@acme.com');
+    expect(toPublicShareDTO({ ...session, title: null }, [], []).session?.title).toBeNull();
+  });
+
   it("keeps what the page draws of an artifact, not its SQL or connection", () => {
     expect(dto.artifacts).toEqual([
       { id: 'a1', message_id: 'm2', type: 'chart', title: 'Signups', data: artifact.data, created_at: CREATED },

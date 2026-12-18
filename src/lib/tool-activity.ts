@@ -2,6 +2,7 @@ import type { ToolActivity } from '@/types';
 import { CONNECTOR_ACTIVITY_LABELS } from '@/lib/agent/connectors/activity-labels';
 import type { ActivityLabel } from '@/lib/agent/connectors/types';
 import { canonicalToolName, RUN_SQL_TOOL } from '@/lib/agent/tool-names';
+import { mentionsAsText } from '@/lib/comments/mentions';
 
 const CONNECTOR_LABELS = new Map<string, ActivityLabel>(
   Object.values(CONNECTOR_ACTIVITY_LABELS).flatMap((labels) => Object.entries(labels ?? {})),
@@ -154,7 +155,8 @@ export function applyUserNote(activities: ToolActivity[], note: UserNoteEvent): 
     {
       id: note.messageId,
       toolName: USER_NOTE,
-      label: note.content,
+      // As the message's bubble reads: a picked mention is "@Jane Doe", not the stored "@[Jane Doe](jane@acme.com)".
+      label: mentionsAsText(note.content),
       status: 'done',
       ...(note.senderEmail ? { senderEmail: note.senderEmail } : {}),
     },
