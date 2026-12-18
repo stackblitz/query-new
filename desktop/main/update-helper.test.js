@@ -215,7 +215,7 @@ describe('runUpdate', () => {
     expect(npmCalls[3]).toContain('--ignore-scripts');
     // A file install takes the newest dependencies in range; `npm ci` in the installed package makes them the pinned ones.
     expect(npmCalls[4]).toEqual(['ci', '--ignore-scripts', '--omit=dev', '--no-audit', '--no-fund']);
-    expect(cwds[4]).toBe(path.resolve('/g/app'));
+    expect(cwds[4]).toBe(path.dirname(path.dirname(job.bin)));
     // npm runs in folders of the user's own: its staging folder for the registry, the installed package for its dependencies.
     expect(cwds.slice(0, 3).every((cwd) => cwd.startsWith(job.workDir) && path.basename(cwd) === 'stage'), cwds.join()).toBe(true);
     expect(result()).toEqual({ from: '0.1.0', version, ok: true, message: null, at: '2027-01-05T10:00:00.000Z' });
