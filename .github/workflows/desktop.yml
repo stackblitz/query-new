@@ -145,3 +145,73 @@ jobs:
           grep -F "[query-desktop] Passed" bundle.log
           codesign --verify --deep --strict ~/Applications/Query.app
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' ~/Applications/Query.app/Contents/Info.plist)" = Query
+
+  # The installed package again, this time used: desktop/e2e starts the app
+  # through its launcher and drives it from outside (its windows over Chromium's
+  # DevTools endpoint, its main process over Node's inspector), on the OS's own
+  # keychain, a real Postgres, and Chromium's sandbox. A first start by clicks
+  # through the setup screen; later starts; a crash and what the next start
+  # does about it; the copy before a newer version, and going back to it; a
+  # port that is taken; Linux without a keyring.
+  desktop-e2e:
+    needs: desktop-server
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-server
+          path: desktop
+      - run: tar -xzf desktop-server.tgz && rm desktop-server.tgz
+      - run: npm pack --ignore-scripts
+      - run: npm install --global --ignore-scripts ./stackblitz-query-desktop-*.tgz
+      # The tests' own tools (vitest). The app they start is the installed package.
+      - run: npm ci --ignore-scripts
+      # Linux: what a desktop session has and a CI runner lacks, a keyring.
+      - name: A keyring (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q gnome-keyring libsecret-1-0 dbus-x11
+      # PROBE, to be replaced by what it finds: does Chromium's sandbox start as npm installed it?
+      - name: Chromium's sandbox, as installed (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          app="$(npm root -g)/@stackblitz/query-desktop"
+          node -e "require('$app/node_modules/electron')"
+          ls -la "$app/node_modules/electron/dist/chrome-sandbox"
+          for f in /proc/sys/kernel/apparmor_restrict_unprivileged_userns /proc/sys/kernel/unprivileged_userns_clone; do if [ -e "$f" ]; then echo "$f = $(cat "$f")"; fi; done
+          set +e
+          out="$(xvfb-run -a "$app/node_modules/electron/dist/electron" "$app" --smoke 2>&1)"
+          echo "exit code $?"
+          echo "$out" | tail -30
+          sudo chown root:root "$app/node_modules/electron/dist/chrome-sandbox"
+          sudo chmod 4755 "$app/node_modules/electron/dist/chrome-sandbox"
+          out="$(xvfb-run -a "$app/node_modules/electron/dist/electron" "$app" --smoke 2>&1)"
+          echo "with a setuid chrome-sandbox: exit code $?"
+          echo "$out" | tail -12
+      - name: npm run test:e2e
+        env:
+          # macOS: through ~/Applications/Query.app, as the Dock starts it.
+          QUERY_DESKTOP_E2E_BUNDLE: ${{ runner.os == 'macOS' && '1' || '0' }}
+        run: |
+          export QUERY_DESKTOP_E2E_APP="$(npm root -g)/@stackblitz/query-desktop"
+          if [ "$RUNNER_OS" = Linux ]; then
+            dbus-run-session -- bash -c 'echo -n e2e | gnome-keyring-daemon --unlock --components=secrets > /dev/null && xvfb-run -a npm run test:e2e'
+          else
+            npm run test:e2e
+          fi

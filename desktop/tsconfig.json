@@ -18,6 +18,7 @@
   },
   "include": [
     "bin",
+    "e2e",
     "main",
     "preload",
     "scripts",

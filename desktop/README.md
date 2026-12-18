@@ -230,8 +230,11 @@ npm start              # electron .
 ```
 
 Checks: `npm test` and `npm run typecheck` here; the root `eslint` lints
-`desktop/`. CI runs both on macOS, Windows and Linux, then installs the packed
-package on each and runs `query-desktop --smoke`
+`desktop/`. `npm run test:e2e` starts the app itself and uses it (`e2e/`): a
+first start through the setup screen, later starts, a crash, the copy before a
+newer version. It takes the app's port and asks the OS keychain, so quit Query
+first. CI runs all of these on macOS, Windows and Linux, against the packed
+package installed with no install scripts, and `query-desktop --smoke` on each
 (`.github/workflows/desktop.yml`).
 
 | Variable (development only) | What it does |

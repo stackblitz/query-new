@@ -148,7 +148,8 @@ async function start() {
   try {
     // A newer version than the one that last opened the database: a copy first (snapshot.js),
     // of files no Postgres an earlier launch left behind still writes.
-    if (existsSync(postgresDir)) await recoverPostmasterPid({ dataDir: postgresDir });
+    const recovered = existsSync(postgresDir) ? await recoverPostmasterPid({ dataDir: postgresDir }) : 'none';
+    if (recovered !== 'none') log.write(`[query-desktop] What an earlier start left of the database was ${recovered === 'kept' ? 'left to Postgres' : `cleared (${recovered})`}.\n`);
     const copied = snapshotBeforeUpdate({ userDataDir: userData, postgresDir, lastVersion: config.lastVersion, version });
     if (copied === 'copied') log.write(`[query-desktop] Copied the database ${config.lastVersion} left aside, before ${version} opens it.\n`);
 

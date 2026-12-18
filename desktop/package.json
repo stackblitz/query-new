@@ -40,7 +40,8 @@
     "build:server": "node scripts/build-server.js",
     "prepack": "node scripts/build-server.js",
     "typecheck": "tsc --noEmit -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "vitest run --config vitest.e2e.config.js"
   },
   "dependencies": {
     "electron": "45.8.2",
