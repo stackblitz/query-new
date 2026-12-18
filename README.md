@@ -79,11 +79,21 @@ cd query-new/selfhost
 cp .env.example .env
 # Fill in APP_URL, AUTH_SECRET, ENCRYPTION_SECRET and DATABASE_PASSWORD;
 # generate each secret with: openssl rand -hex 32
+# Then a sign-in method: email (EMAIL_PROVIDER) or OIDC/Google (AUTH_*), see below
 docker compose up -d --build                 # app on 127.0.0.1:3000
 docker compose logs app | grep setup         # one-time link to become the owner
 ```
 
 This runs the app and Postgres 16, and migrates the database on start.
+
+The setup link signs you in once. To sign in again, and before Settings →
+Admin → Company & sign-in will save (Databases and the other admin pages wait
+for that save), the install needs a sign-in method in `.env`: an email sender
+(`EMAIL_PROVIDER`, then add **Email link** in Company & sign-in) or OIDC or
+Google (`AUTH_OIDC_*`, `AUTH_GOOGLE_*`). Set it before the first start, or
+add it and run `docker compose up -d` again:
+[Sign-in method](docs/SELF_HOST.md#sign-in-method).
+
 `docker compose --profile tls up -d --build` adds Caddy for HTTPS on
 `APP_URL`. Upgrades, backups, sign-in and email:
 [docs/SELF_HOST.md](docs/SELF_HOST.md).
@@ -121,12 +131,71 @@ npm run dev                        # http://localhost:3000
 seeds the example pack [packs/acme](packs/acme/README.md) into your database.
 Sign in with any `@example.com` address: the email-only dev login is on
 outside production, and the first user to sign in becomes owner. To query
-data, add a connection in Settings → Admin → Databases, or build the Acme
-sample warehouse in your own Snowflake account
+data, add a connection in Settings → Admin → Databases: load the
+[sample data](#try-it-on-sample-data) into Postgres, or build the Acme sample
+warehouse in your own Snowflake account
 ([packs/acme/warehouse/README.md](packs/acme/warehouse/README.md)).
 
 Scripts, the code layout and every environment variable:
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+### Try it on sample data
+
+`scripts/sample-data/postgres.mjs --load` loads Acme Freight, a fictional
+freight company's reporting tables (schema `marts`, nine tables), into a
+PostgreSQL database in one transaction, and prints its totals and the grants
+for a read-only role. It refuses a database that already has a `marts`
+schema. `--replace` reloads the sample: it drops only the sample's nine tables
+(with anything added to them, such as indexes or grants) and then the schema,
+so it refuses, changing nothing, when `marts` isn't the sample's, holds another
+table, view or function, or has a table something else (a view, say) depends on.
+
+With [Local development](#local-development)'s `query-postgres` container:
+
+```bash
+docker exec query-postgres createdb -U querynew acme
+node scripts/sample-data/postgres.mjs --load postgres://querynew:querynew@localhost:5432/acme
+docker exec -i query-postgres psql -U querynew -d acme <<'SQL'
+CREATE ROLE qn_reader LOGIN PASSWORD 'choose-a-password';
+GRANT CONNECT ON DATABASE acme TO qn_reader;
+GRANT USAGE ON SCHEMA marts TO qn_reader;
+GRANT SELECT ON ALL TABLES IN SCHEMA marts TO qn_reader;
+ALTER ROLE qn_reader SET default_transaction_read_only = on;
+SQL
+```
+
+With Docker Compose, from `selfhost/`: the `db` service has no host port, so
+the loader runs in the app's image on the Compose network, with the
+checkout's scripts mounted:
+
+```bash
+docker compose exec db createdb -U querynew acme
+docker compose run --rm --no-deps \
+  -v ../scripts/sample-data:/app/scripts/sample-data:ro -v ../scripts/acme:/app/scripts/acme:ro \
+  app sh -c 'PGPASSWORD="$DATABASE_PASSWORD" node scripts/sample-data/postgres.mjs --load postgres://querynew@db:5432/acme'
+docker compose exec -T db psql -U querynew -d acme <<'SQL'
+CREATE ROLE qn_reader LOGIN PASSWORD 'choose-a-password';
+GRANT CONNECT ON DATABASE acme TO qn_reader;
+GRANT USAGE ON SCHEMA marts TO qn_reader;
+GRANT SELECT ON ALL TABLES IN SCHEMA marts TO qn_reader;
+ALTER ROLE qn_reader SET default_transaction_read_only = on;
+SQL
+```
+
+This puts the sample and its role on the app's own PostgreSQL server, which is
+fine for trying the app out; put real data on a separate server.
+
+Then add it in Settings → Admin → Databases → PostgreSQL:
+
+| Field | Local development | Docker Compose |
+| --- | --- | --- |
+| Host | Your machine's LAN address (`ipconfig getifaddr en0` on macOS, the first address of `hostname -I` on Linux): the app refuses `localhost` | `db` |
+| Port, Database, User | `5432`, `acme`, `qn_reader` | the same |
+| Schemas, TLS | `marts`, Off | the same |
+| Password | the role's | the same |
+
+Then ask, for example, "What was recognized revenue by region in Q3 2026?"
+The data runs from 2025-01-01 to 2026-09-30.
 
 ## How it works
 

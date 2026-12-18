@@ -55,10 +55,38 @@ scratch; later starts print `Database migrations are already up to date.`
 - **Remove:** `docker compose down` keeps the data volume; `down -v` deletes it.
 - **First sign-in:** the first start prints a one-time setup link
   (`docker compose logs app | grep setup`). Open it to become the install's
-  owner ([First owner](#first-owner)), then follow [Set up](#set-up).
+  owner ([First owner](#first-owner)), then follow [Set up](#set-up). Set up
+  a [sign-in method](#sign-in-method) first, or right after.
 - **Snowflake:** the app needs a read-only role and a service user:
   [SNOWFLAKE_SETUP.md](SNOWFLAKE_SETUP.md). Security model, including what
   org-config admins can do: [SECURITY.md](SECURITY.md).
+
+### Sign-in method
+
+The setup link signs the first owner in once. Until Company & sign-in is
+saved, the install then admits only the owner, by exact address, with the
+`AUTH_*` methods in `selfhost/.env`, and there are none by default: sign
+out, or let the session lapse, and nobody can sign in. Company & sign-in also
+refuses to save without a method that works for you ("No sign-in method would
+be available after saving"), and Databases, LLM and the other admin pages
+refuse until it is saved. Before the first start or right after setup, set
+one up in `selfhost/.env` and apply it with `docker compose up -d` (a
+`restart` doesn't reread `.env`):
+
+- **Email link:** `EMAIL_PROVIDER=smtp` with `SMTP_URL` (or `SMTP_HOST`
+  and the rest), or `EMAIL_PROVIDER=resend` with `AUTH_RESEND_KEY`, and
+  `EMAIL_FROM` ([Email](#email)). Then, still in the setup link's session,
+  open Company & sign-in, **Add sign-in method**, pick **Email link**, and
+  save. It counts only once saved: with nothing saved, an email sender alone
+  signs nobody in.
+- **OIDC or Google:** register `<APP_URL>/api/auth/callback/oidc` (or
+  `/google`) as the redirect URI with the identity provider, and set
+  `AUTH_OIDC_ISSUER`, `AUTH_OIDC_ID` and `AUTH_OIDC_SECRET` (or
+  `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`). The owner can sign in with it
+  at once, and Company & sign-in saves with no method listed: a stored config
+  that lists none uses these.
+
+Locked out anyway: [Locked out before sign-in is saved](#first-owner).
 
 ### Environment
 
