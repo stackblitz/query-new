@@ -1,5 +1,5 @@
 import net from 'node:net';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PORT, PortInUseError, assertPortFree, parsePort } from './port.js';
 
 describe('parsePort', () => {
@@ -53,6 +53,18 @@ describe('assertPortFree, on addresses this computer may not have', () => {
   });
 
   it("doesn't call any other failure a free port", async () => {
-    await expect(assertPortFree(4317, { hosts: ['not a host name'] })).rejects.toThrow();
+    // A real lookup can take longer than the test timeout on a slow resolver.
+    const server = net.createServer();
+    const error = Object.assign(new Error('lookup failed'), { code: 'ENOTFOUND' });
+    vi.spyOn(server, 'listen').mockImplementationOnce(() => {
+      server.emit('error', error);
+      return server;
+    });
+    const create = vi.spyOn(net, 'createServer').mockReturnValueOnce(server);
+    try {
+      await expect(assertPortFree(4317)).rejects.toBe(error);
+    } finally {
+      create.mockRestore();
+    }
   });
 });
