@@ -23,20 +23,22 @@ describe('security automation', () => {
     ]);
   });
 
-  it('keeps weekly version updates bounded, grouped below major, for the root lockfile, base images and actions', () => {
+  it('keeps weekly version updates bounded, grouped below major, for the root lockfile, the desktop app, base images and actions', () => {
     const dependabot = config('.github/dependabot.yml');
     expect(dependabot.version).toBe(2);
     expect(dependabot.updates.map((update: { 'package-ecosystem': string; directory: string }) =>
       [update['package-ecosystem'], update.directory],
-    )).toEqual([['npm', '/'], ['docker', '/'], ['docker-compose', '/selfhost'], ['github-actions', '/']]);
+    )).toEqual([['npm', '/'], ['npm', '/desktop'], ['docker', '/'], ['docker-compose', '/selfhost'], ['github-actions', '/']]);
     for (const update of dependabot.updates) {
       expect(update.schedule).toEqual({ interval: 'weekly' });
       expect(update['open-pull-requests-limit']).toBe(3);
       expect(update.groups).toEqual({ 'version-updates': { patterns: ['*'], 'update-types': ['minor', 'patch'] } });
     }
-    // Node majors move LTS to LTS by hand; a Postgres major can't open older self-host volumes.
+    // Node majors move LTS to LTS by hand; a Postgres major can't open older self-host volumes,
+    // nor the desktop app's data (embedded-postgres's major is Postgres's).
     expect(dependabot.updates.map((update: { ignore?: unknown }) => update.ignore)).toEqual([
       undefined,
+      [{ 'dependency-name': 'embedded-postgres', 'update-types': ['version-update:semver-major'] }],
       [{ 'dependency-name': 'node', 'update-types': ['version-update:semver-major'] }],
       [{ 'dependency-name': 'postgres', 'update-types': ['version-update:semver-major'] }],
       undefined,

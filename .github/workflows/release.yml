@@ -2,9 +2,12 @@
 # (v<version>) when "version" changed, publishes a GitHub release with notes on
 # the PRs merged since the previous v* release, and publishes the self-host
 # image to the repository's own package, ghcr.io/<owner>/<repo>:<version> and
-# :latest. Bump "version" in a PR, and merging it releases; other package.json
-# changes (dependencies, the license field) release nothing. A manual run
-# releases main's version if it isn't released yet.
+# :latest, and the desktop app to npm, @stackblitz/query-desktop@<version>, both
+# built from that tag. Bump "version" in a PR (package.json and
+# desktop/package.json, which src/lib/ci/desktop-package.test.ts keeps equal),
+# and merging it releases; other package.json changes (dependencies, the
+# license field) release nothing. A manual run releases main's version if it
+# isn't released yet.
 name: release
 
 on:
@@ -111,3 +114,95 @@ jobs:
             org.opencontainers.image.version=${{ env.VERSION }}
             org.opencontainers.image.licenses=MIT
             org.opencontainers.image.title=query.new
+
+  # The desktop app (desktop/): the same server, built from the same tag, as an
+  # npm package. Two jobs, so that nothing a build runs (the repository's
+  # dependencies, their install scripts, Next) is ever in a job that can
+  # publish: desktop-build makes the tarball with read-only rights and starts
+  # it once; desktop-package publishes that file and runs nothing else.
+  # Published with npm's trusted publishing: no token is stored anywhere, the
+  # registry checks the run's identity (id-token), and attaches a provenance
+  # attestation signed as this workflow on main. The app's own updater installs
+  # a release only once it has verified that (desktop/main/update-helper.mjs
+  # RELEASE_SOURCE), so renaming this file, or publishing any other way, makes a
+  # release existing installs refuse.
+  # Off until npmjs.com trusts this workflow: set the repository variable
+  # PUBLISH_DESKTOP to "true" once the package's trusted publisher is configured
+  # (desktop/README.md, "Releasing").
+  desktop-build:
+    needs: github-release
+    if: needs.github-release.outputs.version != '' && vars.PUBLISH_DESKTOP == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.github-release.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: v${{ needs.github-release.outputs.version }}
+          persist-credentials: false
+
+      # No dependency cache: a release is built from what the lockfile names.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: The desktop package is this release's version
+        run: test "$(node -p "require('./desktop/package.json').version")" = "$VERSION"
+
+      # The root's dependencies build the server; the package installs its own.
+      - run: npm ci
+
+      # prepack builds the server (CONNECTOR_PACK=none, as the image above) into
+      # the package, and refuses where the build would pick up local settings.
+      - name: Build and pack
+        working-directory: desktop
+        env:
+          # Next's type-check runs out of Node's default heap.
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: npm pack
+
+      # What a user gets: with the lockfile that pins every dependency by hash,
+      # installed with no install scripts, started, signed in.
+      - name: The packed app starts
+        working-directory: desktop
+        run: |
+          tar -tzf "stackblitz-query-desktop-$VERSION.tgz" | grep -x package/npm-shrinkwrap.json
+          npm install --global --ignore-scripts "./stackblitz-query-desktop-$VERSION.tgz"
+          xvfb-run -a query-desktop --smoke
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-package
+          path: desktop/stackblitz-query-desktop-*.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  desktop-package:
+    needs: [github-release, desktop-build]
+    if: needs.github-release.outputs.version != '' && vars.PUBLISH_DESKTOP == 'true'
+    runs-on: ubuntu-latest
+    # Named in the package's trusted publisher on npmjs.com; restrict it to main.
+    environment: npm
+    permissions:
+      id-token: write # npm trusted publishing and the provenance attestation
+    env:
+      VERSION: ${{ needs.github-release.outputs.version }}
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
+      - run: npm install --global npm@11.21.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-package
+
+      # The file desktop-build made, as it is: no checkout, no install, no build.
+      - name: Publish to npm
+        run: |
+          npm publish "./stackblitz-query-desktop-$VERSION.tgz"
+          echo "Published @stackblitz/query-desktop@$VERSION." >> "$GITHUB_STEP_SUMMARY"

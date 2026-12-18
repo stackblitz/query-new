@@ -9,6 +9,22 @@ updates:
       version-updates:
         patterns: ["*"]
         update-types: [minor, patch]
+  # The desktop app (desktop/npm-shrinkwrap.json): Electron's security releases above all.
+  - package-ecosystem: npm
+    directory: /desktop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      version-updates:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    # embedded-postgres's major is Postgres's own, and a new one can't open an
+    # older major's data directory: that move needs a migration path for
+    # everyone's data first.
+    ignore:
+      - dependency-name: embedded-postgres
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /
     schedule:

@@ -1,0 +1,130 @@
+# The desktop app's checks (desktop/): its own tests and type-check, and the npm
+# package installed and started on macOS, Windows and Linux.
+# Not required checks: the merge queue's ruleset names tsc, unit-tests,
+# migrations-check, build and dco, and these job names are not among them. A
+# workflow of its own, without merge_group: the queue waits only on required
+# checks, and src/lib/ci/merge-queue.test.ts holds it to exactly those. So it
+# may be path-filtered: a pull request that can't change what the package
+# ships doesn't run it, and every push to main does.
+name: desktop
+
+on:
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - 'src/**'
+      - 'drizzle/**'
+      - 'scripts/migrate.mjs'
+      - 'public/**'
+      - 'packs/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'next.config.ts'
+      - 'connector-pack.mjs'
+      - '.github/workflows/desktop.yml'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# As in checks.yml: a PR's newer push cancels its older run, main pushes don't.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # The root vitest.config.ts and tsconfig.json leave desktop/ out: its tests
+  # and tsc run here, on every OS the app supports. Neither needs Electron's
+  # binary, which the electron package only downloads when it is first run.
+  desktop-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/npm-shrinkwrap.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+
+  # The server the package ships: the self-host image's build (no connector
+  # pack), assembled into desktop/server. JavaScript and wasm only
+  # (build-server.js refuses native modules), so it is built once for every OS.
+  desktop-server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build and assemble desktop/server
+        env:
+          # Next's type-check runs out of Node's default heap.
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: node desktop/scripts/build-server.js
+      # One file: the upload is slow file by file, and the server is thousands.
+      - run: tar -czf desktop-server.tgz -C desktop server
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-server
+          path: desktop-server.tgz
+          retention-days: 1
+
+  # What `npm i -g @stackblitz/query-desktop` gets, installed and started on
+  # each OS. `npm pack --ignore-scripts` packs the server built above without
+  # rebuilding it. The install runs no install scripts either, as npm 12 runs
+  # none by default: the app has to work without them (Electron's binary
+  # downloads on first run, checked against the package's checksums; the
+  # Postgres library links are made at start). `query-desktop --smoke`
+  # (desktop/main/smoke.js) then starts the embedded Postgres, migrates it,
+  # starts the server under Electron's Node, signs in as the shell, saves the
+  # first setup step, and has a window nobody sees sign itself in.
+  desktop-smoke:
+    needs: desktop-server
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-server
+          path: desktop
+      - run: tar -xzf desktop-server.tgz && rm desktop-server.tgz
+      - run: npm pack --ignore-scripts
+      # The lockfile that pins every dependency by hash has to be in the package.
+      - run: tar -tzf stackblitz-query-desktop-*.tgz | grep -x package/npm-shrinkwrap.json
+      - run: npm install --global --ignore-scripts ./stackblitz-query-desktop-*.tgz
+      # Electron needs a display on Linux: xvfb-run gives it one.
+      - name: query-desktop --smoke
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a query-desktop --smoke; else query-desktop --smoke; fi
