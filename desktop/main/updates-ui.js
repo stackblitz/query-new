@@ -1,6 +1,6 @@
 import { dialog } from 'electron';
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -101,8 +101,11 @@ export function setUpUpdates(context) {
     if (installing) return { status: 'error', message: 'The update is already being installed.' };
     installing = true;
     try {
-      // A folder of its own (0700): the helper removes it when it is done.
-      const work = mkdtempSync(path.join(os.tmpdir(), 'query-desktop-helper-'));
+      // A folder of its own (0700) in the app's data folder, not the system's temp folder, which is
+      // shared on Linux: the helper removes it when it is done.
+      const workDir = path.join(userDataDir, 'tmp');
+      mkdirSync(workDir, { recursive: true, mode: 0o700 });
+      const work = mkdtempSync(path.join(workDir, 'query-desktop-helper-'));
       const helper = path.join(work, 'update-helper.mjs');
       copyFileSync(HELPER, helper);
       const job = path.join(work, 'job.json');
@@ -117,11 +120,18 @@ export function setUpUpdates(context) {
           bin: path.join(appDir, 'bin', 'query-desktop.js'),
           logFile: path.join(logsDir, 'update.log'),
           resultFile: path.join(userDataDir, UPDATE_RESULT_FILE),
+          workDir,
         }),
       );
       const childEnv = { ...env };
       delete childEnv.ELECTRON_RUN_AS_NODE;
-      spawn(npm.node, [helper, job], { detached: true, stdio: 'ignore', cwd: os.homedir(), env: childEnv, windowsHide: true }).unref();
+      const child = spawn(npm.node, [helper, job], { detached: true, stdio: 'ignore', cwd: os.homedir(), env: childEnv, windowsHide: true });
+      // Quit only once the helper runs: without it nothing would start the app again.
+      await new Promise((resolve, reject) => {
+        child.once('spawn', () => resolve(undefined));
+        child.once('error', reject);
+      });
+      child.unref();
       setTimeout(quit, 200);
       return { status: 'restarting' };
     } catch (error) {

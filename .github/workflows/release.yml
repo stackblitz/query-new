@@ -137,9 +137,11 @@ jobs:
     env:
       VERSION: ${{ needs.github-release.outputs.version }}
     steps:
+      # The commit this run is for, which is the one the provenance names: not the tag, which
+      # someone who can push tags (but not to main) could have made, or moved, on another commit.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: v${{ needs.github-release.outputs.version }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       # No dependency cache: a release is built from what the lockfile names.
@@ -163,13 +165,16 @@ jobs:
         run: npm pack
 
       # What a user gets: with the lockfile that pins every dependency by hash,
-      # installed with no install scripts, started, signed in.
+      # installed with no install scripts, started, signed in. npm reads a package's
+      # lockfile only from the registry, so `npm ci` in the installed package makes
+      # the dependencies the pinned ones, as the app's own update does.
       - name: The packed app starts
         working-directory: desktop
         run: |
           set -o pipefail
           tar -tzf "stackblitz-query-desktop-$VERSION.tgz" | grep -x package/npm-shrinkwrap.json
           npm install --global --ignore-scripts "./stackblitz-query-desktop-$VERSION.tgz"
+          (cd "$(npm root --global)/@stackblitz/query-desktop" && npm ci --ignore-scripts --omit=dev --no-audit --no-fund)
           # It has to say it passed, not only exit 0: a run cut short must not count.
           xvfb-run -a query-desktop --smoke 2>&1 | tee smoke.log
           grep -F "[query-desktop] Passed" smoke.log
@@ -205,7 +210,9 @@ jobs:
           name: desktop-package
 
       # The file desktop-build made, as it is: no checkout, no install, no build.
+      # --provenance: a publish without the attestation fails here, rather than
+      # succeed as a release no installed app would take (update-helper.mjs).
       - name: Publish to npm
         run: |
-          npm publish "./stackblitz-query-desktop-$VERSION.tgz"
+          npm publish --provenance "./stackblitz-query-desktop-$VERSION.tgz"
           echo "Published @stackblitz/query-desktop@$VERSION." >> "$GITHUB_STEP_SUMMARY"

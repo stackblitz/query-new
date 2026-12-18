@@ -67,6 +67,9 @@ describe('findNpmCli', () => {
     const beside = cli('opt', 'homebrew', 'lib', 'node_modules');
     const appDir = abs('opt', 'homebrew', 'lib', 'node_modules', '@stackblitz', 'query-desktop');
     expect(findNpmCli({ execPath: abs('opt', 'homebrew', 'Cellar', 'node', '24.2.0', 'bin', 'node'), npmExecPath: undefined, appDir, exists: exists(beside) })).toBe(beside);
+    // From a checkout, two folders up is not npm's: /tmp/x/desktop would name /tmp/npm, which anyone can make.
+    const checkout = abs('tmp', 'x', 'desktop');
+    expect(findNpmCli({ execPath: abs('nowhere', 'bin', 'node'), npmExecPath: undefined, appDir: checkout, exists: () => true })).not.toBe(abs('tmp', 'npm', 'bin', 'npm-cli.js'));
   });
 
   it('else the one installed with this Node', () => {

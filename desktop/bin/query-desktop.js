@@ -81,9 +81,12 @@ export function stableNode({ execPath, pathVar, known, real = realPath }) {
  */
 export function findNpmCli({ execPath, npmExecPath, appDir, pathVar, exists = existsSync, real = realPath }) {
   const cli = path.join('npm', 'bin', 'npm-cli.js');
+  // Beside this package only where it is installed as one (node_modules/@stackblitz/query-desktop):
+  // two folders up from a checkout is anyone's.
+  const installed = appDir && path.basename(path.dirname(appDir)) === '@stackblitz' && path.basename(path.resolve(appDir, '..', '..')) === 'node_modules';
   return [
     npmExecPath,
-    appDir && path.resolve(appDir, '..', '..', cli),
+    installed ? path.resolve(appDir, '..', '..', cli) : undefined,
     path.join(path.dirname(execPath), 'node_modules', cli),
     path.join(path.dirname(path.dirname(execPath)), 'lib', 'node_modules', cli),
     ...onPath('npm', pathVar).map(real),

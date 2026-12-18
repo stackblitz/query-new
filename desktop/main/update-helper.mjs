@@ -11,9 +11,11 @@
 //    with exactly this hash, and signed by RELEASE_SOURCE (the identity in its
 //    Sigstore certificate, which a build can't choose).
 // 4. `npm pack` fetches that tarball; its hash must be the attested one.
-// 5. `npm install --global <that file>`: what was checked is what is installed,
-//    and its npm-shrinkwrap.json pins every dependency by hash in turn. No
-//    install scripts run, as in the staging folder.
+// 5. `npm install --global <that file>`: what was checked is what is installed.
+// 6. `npm ci` in the installed package: npm reads a package's npm-shrinkwrap.json
+//    only when it installs from the registry, so step 5 took the newest
+//    dependencies in range. This makes them the pinned ones, each by hash.
+// No install scripts run in any step.
 // Anything short of that installs nothing, says why, and starts the app
 // again as it was.
 import { spawn, spawnSync } from 'node:child_process';
@@ -43,6 +45,8 @@ const WAIT_FOR_EXIT_MS = 60 * 1000;
  * @property {string} bin bin/query-desktop.js of the global install, the same path after it
  * @property {string} logFile
  * @property {string} resultFile
+ * @property {string} workDir a folder of the user's own to work in (the app's data folder): npm reads the
+ *   settings of every folder above the one it runs in, and the system's temp folder is shared on Linux
  */
 
 /** A release that can't be tied to RELEASE_SOURCE; its message is shown to the user. */
@@ -60,7 +64,10 @@ const isObject = (value) => typeof value === 'object' && value !== null;
 /** The in-toto statement a verified attestation bundle signs, or null. @param {unknown} bundle */
 function statementOf(bundle) {
   try {
-    const payload = /** @type {any} */ (bundle)?.bundle?.dsseEnvelope?.payload;
+    const content = /** @type {any} */ (bundle)?.bundle;
+    // One thing signed, the statement: a bundle that also carries a plain signature leaves open which of the two npm verified.
+    if (content?.messageSignature != null) return null;
+    const payload = content?.dsseEnvelope?.payload;
     return typeof payload === 'string' ? JSON.parse(Buffer.from(payload, 'base64').toString('utf8')) : null;
   } catch {
     return null;
@@ -80,7 +87,11 @@ function statementOf(bundle) {
 function signerOf(bundle) {
   try {
     const material = /** @type {any} */ (bundle)?.bundle?.verificationMaterial;
-    const raw = material?.certificate?.rawBytes ?? material?.x509CertificateChain?.certificates?.[0]?.rawBytes;
+    // Exactly one certificate, and no key: a bundle may carry several of these, npm's verifier uses one of them, and
+    // reading another here would take the name from a certificate nobody checked the signature against.
+    const carried = ['publicKey', 'x509CertificateChain', 'certificate'].filter((key) => material?.[key] != null);
+    if (carried.length !== 1 || carried[0] === 'publicKey') return null;
+    const raw = carried[0] === 'certificate' ? material.certificate.rawBytes : material.x509CertificateChain.certificates?.[0]?.rawBytes;
     return typeof raw === 'string' ? (new X509Certificate(Buffer.from(raw, 'base64')).subjectAltName ?? null) : null;
   } catch {
     return null;
@@ -160,7 +171,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * @returns {Promise<boolean>} whether the new version was installed
  */
 export async function runUpdate(job, deps = {}) {
-  const { spawnSyncFn = spawnSync, spawnFn = spawn, alive = isAlive, wait = sleep, now = () => new Date(), waitMs = WAIT_FOR_EXIT_MS, env = process.env, tmpdir = os.tmpdir(), source = RELEASE_SOURCE } = deps;
+  const { spawnSyncFn = spawnSync, spawnFn = spawn, alive = isAlive, wait = sleep, now = () => new Date(), waitMs = WAIT_FOR_EXIT_MS, env = process.env, tmpdir = job.workDir, source = RELEASE_SOURCE } = deps;
   const log = (/** @type {string} */ line) => fs.appendFileSync(job.logFile, `[${now().toISOString()}] ${line}\n`);
   const name = `${job.packageName}@${job.version}`;
 
@@ -196,8 +207,11 @@ export async function runUpdate(job, deps = {}) {
     return { ok: result.status === 0 && !result.error, stdout: String(result.stdout ?? '') };
   };
 
-  const work = fs.mkdtempSync(path.join(tmpdir, 'query-desktop-update-'));
+  /** @type {string | undefined} */
+  let work;
   try {
+    fs.mkdirSync(tmpdir, { recursive: true, mode: 0o700 });
+    work = fs.mkdtempSync(path.join(tmpdir, 'query-desktop-update-'));
     const stage = path.join(work, 'stage');
     fs.mkdirSync(stage);
     fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify({ name: 'query-desktop-update-check', private: true }) + '\n');
@@ -225,7 +239,7 @@ export async function runUpdate(job, deps = {}) {
 
     const packed = path.join(work, 'packed');
     fs.mkdirSync(packed);
-    const tarball = npm(['pack', name, '--pack-destination', packed, '--ignore-scripts'], work).ok ? fs.readdirSync(packed).find((file) => file.endsWith('.tgz')) : undefined;
+    const tarball = npm(['pack', name, '--pack-destination', packed, '--ignore-scripts'], stage).ok ? fs.readdirSync(packed).find((file) => file.endsWith('.tgz')) : undefined;
     if (!tarball) return finish(false, `npm couldn't download ${job.version}. Its output is in ${job.logFile}.`);
     const file = path.join(packed, tarball);
     const integrity = `sha512-${createHash('sha512').update(fs.readFileSync(file)).digest('base64')}`;
@@ -234,10 +248,23 @@ export async function runUpdate(job, deps = {}) {
       return finish(false, `${job.version} wasn't installed: the file npm downloaded is not the one that was verified.`);
     }
 
-    const installed = npm(['install', '--global', '--ignore-scripts', '--no-audit', '--no-fund', file], os.homedir()).ok;
-    return finish(installed, installed ? null : `npm couldn't install ${job.version}. Its output is in ${job.logFile}.`);
+    if (!npm(['install', '--global', '--ignore-scripts', '--no-audit', '--no-fund', file], os.homedir()).ok) {
+      return finish(false, `npm couldn't install ${job.version}. Its output is in ${job.logFile}.`);
+    }
+    // The installed package, where job.bin is: its own npm-shrinkwrap.json names every dependency, by hash.
+    const packageDir = path.dirname(path.dirname(job.bin));
+    const pinned = ['ci', '--ignore-scripts', '--omit=dev', '--no-audit', '--no-fund'];
+    if (!npm(pinned, packageDir).ok && !npm(pinned, packageDir).ok) {
+      log(`The dependencies of ${job.version} are not the pinned ones.`);
+      return finish(false, `${job.version} was installed, but not with the exact dependencies it was tested with. To finish, quit Query and run: npm i -g ${name}`);
+    }
+    return finish(true, null);
+  } catch (error) {
+    // Whatever it was (a full disk, a folder that can't be made): the app is started again, and says so.
+    log(`The update stopped: ${error instanceof Error && error.stack ? error.stack : error}`);
+    return finish(false, `The update to ${job.version} stopped: ${error instanceof Error ? error.message : String(error)}`);
   } finally {
-    fs.rmSync(work, { recursive: true, force: true, maxRetries: 3 });
+    if (work) fs.rmSync(work, { recursive: true, force: true, maxRetries: 3 });
   }
 }
 

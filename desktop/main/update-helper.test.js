@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -110,6 +110,22 @@ describe('verifyRelease', () => {
     }
   });
 
+  it("refuses a bundle that carries more than one thing npm's verifier could have used: the name must come from the one it checked", () => {
+    const mallory = certificate('https://github.com/mallory/query-new/.github/workflows/release.yml@refs/heads/main');
+    const release = { rawBytes: releaseCertificate };
+    // Signed with mallory's certificate (npm's verifier reads the chain first), with the release's own copied in beside it.
+    const both = provenance({ signedWith: { x509CertificateChain: { certificates: [{ rawBytes: mallory }] }, certificate: release } });
+    expect(() => verify(audit([both]))).toThrow('was signed by an unknown signer');
+    // And the other way round, and with a key beside a certificate.
+    for (const signedWith of [{ certificate: { rawBytes: mallory }, x509CertificateChain: { certificates: [release] } }, { publicKey: { hint: 'a key' }, certificate: release }, { publicKey: { hint: 'a key' }, x509CertificateChain: { certificates: [release] } }]) {
+      expect(() => verify(audit([provenance({ signedWith })]))).toThrow('was signed by an unknown signer');
+    }
+    // A plain signature beside the statement: which of the two was verified is open, so neither counts.
+    const signed = provenance();
+    const twoContents = { ...signed, bundle: { ...signed.bundle, messageSignature: { signature: 'AAAA' } } };
+    expect(() => verify(audit([twoContents]))).toThrow('has no build provenance');
+  });
+
   it('refuses provenance with no certificate to say who signed it', () => {
     for (const signedWith of [{}, { publicKey: { hint: 'a key' } }, { certificate: {} }, { certificate: { rawBytes: 'bm90IGEgY2VydGlmaWNhdGU=' } }]) {
       expect(() => verify(audit([provenance({ signedWith })]))).toThrow('was signed by an unknown signer');
@@ -161,42 +177,52 @@ describe('runUpdate', () => {
   function setup({ report = audit(), packed = TARBALL, fail } = {}) {
     const dir = mkdtempSync(path.join(tmpdir(), 'qd-update-'));
     dirs.push(dir);
-    const job = { parentPid: 4242, npm: { node: '/n/bin/node', cli: '/n/npm-cli.js' }, packageName, from: '0.1.0', version, bin: '/g/app/bin/query-desktop.js', logFile: path.join(dir, 'update.log'), resultFile: path.join(dir, 'update-result.json') };
+    const job = { parentPid: 4242, npm: { node: '/n/bin/node', cli: '/n/npm-cli.js' }, packageName, from: '0.1.0', version, bin: '/g/app/bin/query-desktop.js', logFile: path.join(dir, 'update.log'), resultFile: path.join(dir, 'update-result.json'), workDir: path.join(dir, 'temp') };
     /** @type {string[][]} */
     const npmCalls = [];
+    /** @type {string[]} */
+    const cwds = [];
+    let failures = 0;
     const spawnSyncFn = vi.fn((command, args, options) => {
       const [cli, ...rest] = /** @type {string[]} */ (args);
       expect([command, cli]).toEqual(['/n/bin/node', '/n/npm-cli.js']);
       expect(options.shell).toBeUndefined();
       npmCalls.push(rest);
+      cwds.push(options.cwd);
       const sub = rest[0] === 'audit' ? 'audit' : rest.includes('--global') ? 'install-global' : rest[0];
-      if (sub === fail) return { status: 1, stdout: '', stderr: 'npm error' };
+      // 'ci-once': the first try only.
+      if (sub === fail || (fail === 'ci-once' && sub === 'ci' && failures++ === 0)) return { status: 1, stdout: '', stderr: 'npm error' };
       if (sub === 'install') writeFileSync(path.join(options.cwd, 'package-lock.json'), JSON.stringify(lock));
       if (sub === 'audit') return { status: 0, stdout: JSON.stringify(report), stderr: '' };
       if (sub === 'pack') writeFileSync(path.join(rest[rest.indexOf('--pack-destination') + 1], 'stackblitz-query-desktop-0.2.0.tgz'), packed);
       return { status: 0, stdout: '', stderr: '' };
     });
     const spawnFn = vi.fn(() => ({ unref: vi.fn() }));
-    const deps = { spawnSyncFn: /** @type {any} */ (spawnSyncFn), spawnFn: /** @type {any} */ (spawnFn), alive: () => false, wait: async () => {}, now: () => new Date('2027-01-05T10:00:00Z'), env: { PATH: '/bin', ELECTRON_RUN_AS_NODE: '1' }, tmpdir: dir };
+    const deps = { spawnSyncFn: /** @type {any} */ (spawnSyncFn), spawnFn: /** @type {any} */ (spawnFn), alive: () => false, wait: async () => {}, now: () => new Date('2027-01-05T10:00:00Z'), env: { PATH: '/bin', ELECTRON_RUN_AS_NODE: '1' } };
     const result = () => JSON.parse(readFileSync(job.resultFile, 'utf8'));
-    return { dir, job, npmCalls, spawnFn, deps, result };
+    return { dir, job, npmCalls, cwds, spawnFn, deps, result };
   }
 
   it('stages, verifies, then installs the very file it verified, and starts the app again', async () => {
-    const { dir, job, npmCalls, spawnFn, deps, result } = setup();
+    const { job, npmCalls, cwds, spawnFn, deps, result } = setup();
     expect(await runUpdate(job, deps)).toBe(true);
-    expect(npmCalls.map((call) => call.slice(0, 2).join(' '))).toEqual(['install --ignore-scripts', 'audit signatures', `pack ${packageName}@${version}`, 'install --global']);
+    expect(npmCalls.map((call) => call.slice(0, 2).join(' '))).toEqual(['install --ignore-scripts', 'audit signatures', `pack ${packageName}@${version}`, 'install --global', 'ci --ignore-scripts']);
     expect(npmCalls[0]).toEqual(['install', '--ignore-scripts', '--omit=optional', '--no-audit', '--no-fund', `${packageName}@${version}`]);
     expect(npmCalls[1]).toEqual(['audit', 'signatures', '--json', '--include-attestations']);
     // The global install is of the packed file, not of a name the registry could answer differently.
     expect(npmCalls[3].at(-1)).toMatch(/packed[\\/]stackblitz-query-desktop-0\.2\.0\.tgz$/);
     // No install scripts, in the staging folder or in the install itself.
     expect(npmCalls[3]).toContain('--ignore-scripts');
+    // A file install takes the newest dependencies in range; `npm ci` in the installed package makes them the pinned ones.
+    expect(npmCalls[4]).toEqual(['ci', '--ignore-scripts', '--omit=dev', '--no-audit', '--no-fund']);
+    expect(cwds[4]).toBe(path.resolve('/g/app'));
+    // npm runs in folders of the user's own: its staging folder for the registry, the installed package for its dependencies.
+    expect(cwds.slice(0, 3).every((cwd) => cwd.startsWith(job.workDir) && path.basename(cwd) === 'stage'), cwds.join()).toBe(true);
     expect(result()).toEqual({ from: '0.1.0', version, ok: true, message: null, at: '2027-01-05T10:00:00.000Z' });
     expect(spawnFn).toHaveBeenCalledWith('/n/bin/node', ['/g/app/bin/query-desktop.js'], expect.objectContaining({ detached: true, env: { PATH: '/bin' } }));
     expect(readFileSync(job.logFile, 'utf8')).toContain('Verified: built by https://github.com/stackblitz/query-new (.github/workflows/release.yml) from commit c0ffee.');
     // The staging folder is gone.
-    expect(readdirSync(dir).filter((entry) => entry.startsWith('query-desktop-update-'))).toEqual([]);
+    expect(readdirSync(job.workDir)).toEqual([]);
   });
 
   it('installs nothing it could not verify, says why, and starts the old version again', async () => {
@@ -231,6 +257,27 @@ describe('runUpdate', () => {
     expect(result()).toMatchObject({ ok: false, message: `npm couldn't install 0.2.0. Its output is in ${job.logFile}.` });
   });
 
+  it('says so, and how to finish, when the pinned dependencies could not be installed; one failure is tried again', async () => {
+    const { job, npmCalls, deps, result } = setup({ fail: 'ci' });
+    expect(await runUpdate(job, deps)).toBe(false);
+    expect(npmCalls.filter((call) => call[0] === 'ci')).toHaveLength(2);
+    expect(result()).toMatchObject({ ok: false, message: '0.2.0 was installed, but not with the exact dependencies it was tested with. To finish, quit Query and run: npm i -g @stackblitz/query-desktop@0.2.0' });
+    const flaky = setup({ fail: 'ci-once' });
+    expect(await runUpdate(flaky.job, flaky.deps)).toBe(true);
+    expect(flaky.npmCalls.filter((call) => call[0] === 'ci')).toHaveLength(2);
+  });
+
+  it('starts the app again, and says why, whatever stops the update', async () => {
+    const { dir, job, npmCalls, spawnFn, deps, result } = setup();
+    // Its folder can't be made: a file is in the way.
+    writeFileSync(path.join(dir, 'in-the-way'), '');
+    expect(await runUpdate({ ...job, workDir: path.join(dir, 'in-the-way', 'temp') }, deps)).toBe(false);
+    expect(npmCalls).toEqual([]);
+    expect(result()).toMatchObject({ ok: false, message: expect.stringContaining('The update to 0.2.0 stopped:') });
+    expect(spawnFn).toHaveBeenCalledWith('/n/bin/node', ['/g/app/bin/query-desktop.js'], expect.objectContaining({ detached: true }));
+    expect(readFileSync(job.logFile, 'utf8')).toContain('The update stopped:');
+  });
+
   it("waits for the app to quit, and installs nothing if it doesn't", async () => {
     const { job, npmCalls, deps, result } = setup();
     let checks = 0;
@@ -240,7 +287,7 @@ describe('runUpdate', () => {
     expect(await runUpdate(stuck.job, { ...stuck.deps, alive: () => true, waitMs: 500 })).toBe(false);
     expect(stuck.npmCalls).toEqual([]);
     expect(stuck.result().message).toBe("Query didn't quit, so the update wasn't installed.");
-    expect(existsSync(job.resultFile) && result().ok && npmCalls.length === 4).toBe(true);
+    expect(existsSync(job.resultFile) && result().ok && npmCalls.length === 5).toBe(true);
   });
 });
 
@@ -252,10 +299,10 @@ describe('runUpdate, when npm itself fails', () => {
   it("installs nothing when npm can't be started, and logs why", async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'qd-update-'));
     dirs.push(dir);
-    const job = { parentPid: 4242, npm: { node: '/n/bin/node', cli: '/n/npm-cli.js' }, packageName, from: '0.1.0', version, bin: '/g/app/bin/query-desktop.js', logFile: path.join(dir, 'update.log'), resultFile: path.join(dir, 'update-result.json') };
+    const job = { parentPid: 4242, npm: { node: '/n/bin/node', cli: '/n/npm-cli.js' }, packageName, from: '0.1.0', version, bin: '/g/app/bin/query-desktop.js', logFile: path.join(dir, 'update.log'), resultFile: path.join(dir, 'update-result.json'), workDir: path.join(dir, 'temp') };
     const spawnSyncFn = /** @type {any} */ (vi.fn(() => ({ error: new Error('spawn /n/bin/node ENOENT'), status: null, stdout: null, stderr: null })));
     const spawnFn = /** @type {any} */ (vi.fn(() => ({ unref: vi.fn() })));
-    expect(await runUpdate(job, { spawnSyncFn, spawnFn, alive: () => false, wait: async () => {}, tmpdir: dir })).toBe(false);
+    expect(await runUpdate(job, { spawnSyncFn, spawnFn, alive: () => false, wait: async () => {} })).toBe(false);
     expect(readFileSync(job.logFile, 'utf8')).toContain('spawn /n/bin/node ENOENT');
     expect(JSON.parse(readFileSync(job.resultFile, 'utf8'))).toMatchObject({ ok: false, message: expect.stringContaining("npm couldn't download 0.2.0") });
     // The version it had is started again.
@@ -265,7 +312,7 @@ describe('runUpdate, when npm itself fails', () => {
   it("reads a report it can't parse as no verification, whatever npm's exit code says", async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'qd-update-'));
     dirs.push(dir);
-    const job = { parentPid: 4242, npm: { node: '/n/bin/node', cli: '/n/npm-cli.js' }, packageName, from: '0.1.0', version, bin: '/g/app/bin/query-desktop.js', logFile: path.join(dir, 'update.log'), resultFile: path.join(dir, 'update-result.json') };
+    const job = { parentPid: 4242, npm: { node: '/n/bin/node', cli: '/n/npm-cli.js' }, packageName, from: '0.1.0', version, bin: '/g/app/bin/query-desktop.js', logFile: path.join(dir, 'update.log'), resultFile: path.join(dir, 'update-result.json'), workDir: path.join(dir, 'temp') };
     /** @type {string[][]} */
     const calls = [];
     const spawnSyncFn = /** @type {any} */ (
@@ -277,7 +324,7 @@ describe('runUpdate, when npm itself fails', () => {
         return { status: 0, stdout: rest[0] === 'audit' ? 'npm warn something\n' : '', stderr: '' };
       })
     );
-    expect(await runUpdate(job, { spawnSyncFn, spawnFn: /** @type {any} */ (vi.fn(() => ({ unref: vi.fn() }))), alive: () => false, wait: async () => {}, tmpdir: dir })).toBe(false);
+    expect(await runUpdate(job, { spawnSyncFn, spawnFn: /** @type {any} */ (vi.fn(() => ({ unref: vi.fn() }))), alive: () => false, wait: async () => {} })).toBe(false);
     expect(calls.some((call) => call.includes('--global') || call[0] === 'pack')).toBe(false);
     expect(JSON.parse(readFileSync(job.resultFile, 'utf8')).message).toContain('npm printed no verification report.');
   });
@@ -306,6 +353,7 @@ if (args[0] === 'install' && !args.includes('--global')) fs.copyFileSync(path.jo
 if (args[0] === 'audit') process.stdout.write(fs.readFileSync(path.join(dir, 'audit.json')));
 if (args[0] === 'pack') fs.copyFileSync(path.join(dir, 'release.tgz'), path.join(args[args.indexOf('--pack-destination') + 1], 'stackblitz-query-desktop-0.2.0.tgz'));
 if (args[0] === 'install' && args.includes('--global')) fs.copyFileSync(args.at(-1), path.join(dir, 'installed.tgz'));
+if (args[0] === 'ci') fs.writeFileSync(path.join(dir, 'pinned-in.txt'), process.cwd());
 `;
   const FAKE_APP = `
 const fs = require('node:fs');
@@ -331,7 +379,7 @@ fs.writeFileSync(path.join(process.env.FAKE_NPM_DIR, 'relaunched.json'), JSON.st
     // The app that is quitting: the helper waits for this process to be gone.
     const app = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
     children.push(app);
-    const job = { parentPid: app.pid, npm: { node: process.execPath, cli }, packageName, from: '0.1.0', version, bin, logFile: path.join(dir, 'update.log'), resultFile: path.join(dir, 'update-result.json') };
+    const job = { parentPid: app.pid, npm: { node: process.execPath, cli }, packageName, from: '0.1.0', version, bin, logFile: path.join(dir, 'update.log'), resultFile: path.join(dir, 'update-result.json'), workDir: temp };
     const helper = path.join(work, 'update-helper.mjs');
     copyFileSync(fileURLToPath(new URL('./update-helper.mjs', import.meta.url)), helper);
     const jobFile = path.join(work, 'job.json');
@@ -359,7 +407,9 @@ fs.writeFileSync(path.join(process.env.FAKE_NPM_DIR, 'relaunched.json'), JSON.st
   it('waits for the app to quit, verifies, installs the file it verified, starts the app again and clears up', async () => {
     const { dir, temp, work, calls, result, log, relaunched } = await runHelper(audit());
     expect(result).toMatchObject({ from: '0.1.0', version, ok: true, message: null });
-    expect(calls.map((call) => call.args.slice(0, 2).join(' '))).toEqual(['install --ignore-scripts', 'audit signatures', `pack ${packageName}@${version}`, 'install --global']);
+    expect(calls.map((call) => call.args.slice(0, 2).join(' '))).toEqual(['install --ignore-scripts', 'audit signatures', `pack ${packageName}@${version}`, 'install --global', 'ci --ignore-scripts']);
+    // The pinned dependencies go into the installed package itself.
+    expect(realpathSync(readFileSync(path.join(dir, 'pinned-in.txt'), 'utf8'))).toBe(realpathSync(path.join(dir, 'app')));
     // npm runs as plain Node, in the staging folder for the first two, and never through a shell.
     expect(calls.every((call) => call.runAsNode === null)).toBe(true);
     expect(path.basename(calls[0].cwd)).toBe('stage');

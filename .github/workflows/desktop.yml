@@ -126,6 +126,10 @@ jobs:
       # The lockfile that pins every dependency by hash has to be in the package.
       - run: tar -tzf stackblitz-query-desktop-*.tgz | grep -x package/npm-shrinkwrap.json
       - run: npm install --global --ignore-scripts ./stackblitz-query-desktop-*.tgz
+      # npm reads a package's lockfile only from the registry: this makes the dependencies the
+      # pinned ones, as a user's install and the app's own update have them.
+      - name: The pinned dependencies
+        run: cd "$(npm root --global)/@stackblitz/query-desktop" && npm ci --ignore-scripts --omit=dev --no-audit --no-fund
       # Electron needs a display on Linux: xvfb-run gives it one. The run has to
       # say it passed, not only exit 0: one cut short must not count.
       - name: query-desktop --smoke
@@ -181,6 +185,10 @@ jobs:
       - run: tar -xzf desktop-server.tgz && rm desktop-server.tgz
       - run: npm pack --ignore-scripts
       - run: npm install --global --ignore-scripts ./stackblitz-query-desktop-*.tgz
+      # npm reads a package's lockfile only from the registry: this makes the dependencies the
+      # pinned ones, as a user's install and the app's own update have them.
+      - name: The pinned dependencies
+        run: cd "$(npm root --global)/@stackblitz/query-desktop" && npm ci --ignore-scripts --omit=dev --no-audit --no-fund
       # The tests' own tools (vitest). The app they start is the installed package.
       - run: npm ci --ignore-scripts
       # Linux: what a desktop session has and a CI runner lacks, a keyring.

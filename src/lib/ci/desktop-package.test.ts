@@ -11,7 +11,7 @@ const root = json('package.json');
 const desktop = json('desktop/package.json');
 const shrinkwrap = json('desktop/npm-shrinkwrap.json') as { packages: Record<string, { version?: string; resolved?: string; integrity?: string; dev?: boolean }> };
 
-type Step = { run?: string; uses?: string; 'working-directory'?: string };
+type Step = { with?: Record<string, unknown>; run?: string; uses?: string; 'working-directory'?: string };
 type Job = { if?: string; needs?: string | string[]; permissions?: Record<string, string>; environment?: string; steps: Step[] };
 
 describe('the desktop package', () => {
@@ -93,7 +93,8 @@ describe('the desktop package', () => {
     const ran = publish.steps.flatMap((step) => (step.run ?? '').split('\n')).map((line) => line.trim()).filter(Boolean);
     expect(ran).toEqual([
       expect.stringMatching(/^npm install --global npm@\d+\.\d+\.\d+$/),
-      'npm publish "./stackblitz-query-desktop-$VERSION.tgz"',
+      // With the attestation or not at all: every installed app refuses a release without it.
+      'npm publish --provenance "./stackblitz-query-desktop-$VERSION.tgz"',
       expect.stringMatching(/^echo /),
     ]);
 
@@ -107,6 +108,13 @@ describe('the desktop package', () => {
     // What it uploads is what it started: installed without install scripts, as a user's npm does.
     const started = build.steps.find((step) => /--smoke/.test(step.run ?? ''))?.run ?? '';
     expect(started).toContain('npm install --global --ignore-scripts "./stackblitz-query-desktop-$VERSION.tgz"');
+    // With the pinned dependencies: npm ignores a package's lockfile when it installs a file.
+    expect(started).toContain('npm ci --ignore-scripts --omit=dev');
+    // From the commit the run, and so the provenance, is for: a tag can be made or moved by anyone who can push one.
+    const checkout = build.steps.find((step) => step.uses?.startsWith('actions/checkout@'));
+    expect(checkout?.with?.ref).toBe('${{ github.sha }}');
+    // Every action in the two jobs is pinned by commit.
+    for (const step of [...build.steps, ...publish.steps]) if (step.uses) expect(step.uses).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/);
     expect(build.steps.findIndex((step) => /--smoke/.test(step.run ?? ''))).toBeLessThan(build.steps.findIndex((step) => step.uses?.startsWith('actions/upload-artifact@')));
   });
 });

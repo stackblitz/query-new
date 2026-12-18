@@ -317,7 +317,7 @@ describe.sequential('the desktop app, end to end', () => {
     expect(offer.message).toBe('Query 99.0.0 is available');
     expect(offer.detail).toContain(`You have ${VERSION}.`);
     // It either can install it (npm's global install, writable) or says the command that does.
-    expect(offer.buttons.join(',') === 'Update and restart,Later' || /npm i -g @stackblitz\/query-desktop@99\.0\.0|npx @stackblitz\/query-desktop@99\.0\.0/.test(offer.detail), JSON.stringify(offer)).toBe(true);
+    expect(offer.buttons.join(',') === 'Update and restart,Later' || /npm i -g (--ignore-scripts )?@stackblitz\/query-desktop@99\.0\.0|npx @stackblitz\/query-desktop@99\.0\.0/.test(offer.detail), JSON.stringify(offer)).toBe(true);
     expect(await menuLabels(app)).toContain('Update to 99.0.0…');
 
     expect(await app.quit()).toBe(0);

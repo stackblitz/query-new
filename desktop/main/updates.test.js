@@ -12,6 +12,7 @@ import {
   initialState,
   installKind,
   latestVersion,
+  canVerifyReleases,
   manualCommand,
   npmFromEnv,
   resultPrompt,
@@ -103,7 +104,8 @@ describe('installKind', () => {
 describe('manualCommand', () => {
   it('is the way this install was made', () => {
     expect(manualCommand('global', '0.2.0', 'darwin')).toBe('npm i -g @stackblitz/query-desktop@0.2.0');
-    expect(manualCommand('global-read-only', '0.2.0', 'linux')).toBe('sudo npm i -g @stackblitz/query-desktop@0.2.0');
+    // As root, no install script runs.
+    expect(manualCommand('global-read-only', '0.2.0', 'linux')).toBe('sudo npm i -g --ignore-scripts @stackblitz/query-desktop@0.2.0');
     expect(manualCommand('global-read-only', '0.2.0', 'win32')).toBe('npm i -g @stackblitz/query-desktop@0.2.0');
     expect(manualCommand('other', '0.2.0', 'darwin')).toBe('npx @stackblitz/query-desktop@0.2.0');
   });
@@ -124,15 +126,35 @@ describe('checkForUpdate', () => {
     expect(execFileFn).not.toHaveBeenCalled();
   });
 
-  it("can install a newer release into npm's global install", async () => {
-    const state = await checkForUpdate({ ...base, npm, fetch: registry({ version: '0.2.0' }), kindOf: () => 'global' });
+  /** npm as the app asks it: its global folder, and what `audit signatures` takes. @param {string} auditHelp */
+  const npmAnswers = (auditHelp) => vi.fn((_command, args, _options, callback) => callback(null, args.includes('root') ? '/n/lib/node_modules\n' : auditHelp, ''));
+
+  it("can install a newer release into npm's global install, with an npm that says where a release was built", async () => {
+    const execFileFn = npmAnswers('Options:\n[--json] [--include-attestations]\n');
+    const state = await checkForUpdate({ ...base, npm, fetch: registry({ version: '0.2.0' }), execFileFn, kindOf: () => 'global' });
     expect(state).toMatchObject({ status: 'available', latest: '0.2.0', canInstall: true, command: null });
+    expect(execFileFn.mock.calls.map(([command, args]) => [command, ...args])).toEqual([
+      [npm.node, npm.cli, 'root', '--global'],
+      [npm.node, npm.cli, 'audit', 'signatures', '--help'],
+    ]);
+  });
+
+  it("shows the command with an npm that can't (npm 10, which Node 22 ships): quitting for that update could only fail", async () => {
+    const older = npmAnswers('Options:\n[--json] [--package-lock-only]\n');
+    expect(await checkForUpdate({ ...base, npm, fetch: registry({ version: '0.2.0' }), execFileFn: older, kindOf: () => 'global' })).toMatchObject({
+      status: 'available',
+      canInstall: false,
+      command: 'npm i -g @stackblitz/query-desktop@0.2.0',
+    });
+    expect(await canVerifyReleases(npm, { execFileFn: older })).toBe(false);
+    expect(await canVerifyReleases(npm, { execFileFn: vi.fn((_c, _a, _o, callback) => callback(new Error('ENOENT'), '', '')) })).toBe(false);
+    expect(await canVerifyReleases(npm, { execFileFn: vi.fn(() => { throw new Error('spawn EPERM'); }) })).toBe(false);
   });
 
   it('shows the command instead when it cannot: a read-only folder, npx, or a start without the launcher', async () => {
     const fetch = registry({ version: '0.2.0' });
     const execFileFn = vi.fn((_command, _args, _options, callback) => callback(null, '/n/lib/node_modules\n', ''));
-    expect(await checkForUpdate({ ...base, npm, fetch, execFileFn, kindOf: () => 'global-read-only', platform: 'darwin' })).toMatchObject({ canInstall: false, command: 'sudo npm i -g @stackblitz/query-desktop@0.2.0' });
+    expect(await checkForUpdate({ ...base, npm, fetch, execFileFn, kindOf: () => 'global-read-only', platform: 'darwin' })).toMatchObject({ canInstall: false, command: 'sudo npm i -g --ignore-scripts @stackblitz/query-desktop@0.2.0' });
     expect(await checkForUpdate({ ...base, npm, fetch, execFileFn, kindOf: () => 'other' })).toMatchObject({ canInstall: false, command: 'npx @stackblitz/query-desktop@0.2.0' });
     // No launcher, or its Node is gone (npm can't answer): the app can't tell, and the global install is the likely one.
     const global = { canInstall: false, command: 'npm i -g @stackblitz/query-desktop@0.2.0' };

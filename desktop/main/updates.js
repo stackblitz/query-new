@@ -107,6 +107,28 @@ export function globalRoot(npm, { execFileFn = /** @type {ExecFileFn} */ (/** @t
 }
 
 /**
+ * Whether this npm can say where a release was built: `npm audit signatures
+ * --include-attestations`, which the update needs (update-helper.mjs) and
+ * older npm versions lack (npm 10, which Node 22 ships, among them). Asked
+ * when a new version is found, so the app offers the terminal command instead
+ * of quitting for an update that could only fail.
+ * @param {Npm} npm
+ * @param {{ execFileFn?: ExecFileFn; env?: NodeJS.ProcessEnv }} [options]
+ * @returns {Promise<boolean>}
+ */
+export function canVerifyReleases(npm, { execFileFn = /** @type {ExecFileFn} */ (/** @type {unknown} */ (execFile)), env = process.env } = {}) {
+  return new Promise((resolve) => {
+    try {
+      execFileFn(npm.node, [npm.cli, 'audit', 'signatures', '--help'], { env, timeout: NPM_TIMEOUT_MS, windowsHide: true, encoding: 'utf8' }, (error, stdout) => {
+        resolve(!error && String(stdout).includes('--include-attestations'));
+      });
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+/**
  * Whether this app is npm's global install, and whether npm can replace it.
  * Anything else (npx's cache, a checkout) updates the way it was started.
  * @param {{ appDir: string; globalRoot: string | null; canWrite?: (dir: string) => boolean; real?: (p: string) => string }} options
@@ -146,8 +168,8 @@ function realpath(p) {
  */
 export function manualCommand(kind, version, platform = process.platform) {
   if (kind === 'other') return `npx ${PACKAGE_NAME}@${version}`;
-  const command = `npm i -g ${PACKAGE_NAME}@${version}`;
-  return kind === 'global-read-only' && platform !== 'win32' ? `sudo ${command}` : command;
+  // As root, no package's install script runs: the app needs none.
+  return kind === 'global-read-only' && platform !== 'win32' ? `sudo npm i -g --ignore-scripts ${PACKAGE_NAME}@${version}` : `npm i -g ${PACKAGE_NAME}@${version}`;
 }
 
 /**
@@ -179,7 +201,7 @@ export async function checkForUpdate({ current, npm, appDir, fetch, execFileFn, 
     if (compareVersions(latest, current) <= 0) return { ...initialState(current), status: 'current', latest, checkedAt };
     const root = npm ? await globalRoot(npm, { execFileFn }) : null;
     const kind = kindOf ? kindOf(root) : installKind({ appDir, globalRoot: root });
-    const canInstall = kind === 'global' && npm !== null;
+    const canInstall = kind === 'global' && npm !== null && (await canVerifyReleases(npm, { execFileFn }));
     // Without the launcher's npm, or when it names no global folder, the app can't tell how it was installed: the global command is the likely one.
     const command = canInstall ? null : manualCommand(root ? kind : 'global', latest, platform);
     return { status: 'available', current, latest, canInstall, command, message: null, checkedAt };

@@ -87,6 +87,8 @@ dashboard-exports/
 # Desktop app (desktop/): its deps and the server build:server assembles
 /desktop/node_modules
 /desktop/server
+# npm pack output
+/desktop/*.tgz
 
 # Each eval run's output (evals/harness/report.ts, collector.ts). The baselines are in each pack.
 /evals/results/

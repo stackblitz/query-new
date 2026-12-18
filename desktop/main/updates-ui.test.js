@@ -5,7 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const electron = vi.hoisted(() => ({ showMessageBox: vi.fn() }));
 vi.mock('electron', () => ({ dialog: { showMessageBox: electron.showMessageBox } }));
-const child = vi.hoisted(() => ({ spawn: vi.fn(() => ({ unref: vi.fn() })), execFile: vi.fn() }));
+// A helper that starts: its 'spawn' event comes, as a real child's does.
+const child = vi.hoisted(() => ({
+  spawn: vi.fn(() => ({ unref: vi.fn(), once: (/** @type {string} */ event, /** @type {() => void} */ listener) => void (event === 'spawn' && queueMicrotask(listener)) })),
+  execFile: vi.fn(),
+}));
 vi.mock('node:child_process', async (importOriginal) => ({ ...(await importOriginal()), spawn: child.spawn, execFile: child.execFile }));
 
 const { UPDATE_RESULT_FILE, setUpUpdates, takeUpdateResult } = await import('./updates-ui.js');
@@ -42,7 +46,8 @@ function globalInstall() {
   const root = path.join(dir, 'lib', 'node_modules');
   const appDir = path.join(root, '@stackblitz', 'query-desktop');
   mkdirSync(appDir, { recursive: true });
-  child.execFile.mockImplementation((_command, _args, _options, callback) => callback(null, `${root}\n`, ''));
+  // npm's global folder, and an npm that says where a release was built.
+  child.execFile.mockImplementation((_command, args, _options, callback) => callback(null, args.includes('root') ? `${root}\n` : '[--include-attestations]', ''));
   const npm = { node: '/n/bin/node', cli: '/n/lib/node_modules/npm/bin/npm-cli.js' };
   return { appDir, npm, env: { PATH: '/bin', ELECTRON_RUN_AS_NODE: '1', QUERY_DESKTOP_NODE: npm.node, QUERY_DESKTOP_NPM_CLI: npm.cli } };
 }
@@ -123,7 +128,10 @@ describe('setUpUpdates', () => {
       bin: path.join(appDir, 'bin', 'query-desktop.js'),
       logFile: path.join(dir, 'update.log'),
       resultFile: path.join(dir, UPDATE_RESULT_FILE),
+      workDir: path.join(dir, 'tmp'),
     });
+    // In the app's own data folder, which is the user's alone: not the system's temp folder.
+    expect(path.dirname(path.dirname(helper))).toBe(path.join(dir, 'tmp'));
     // Detached, so it outlives the app; as plain Node, not as Electron's.
     expect(options).toMatchObject({ detached: true, stdio: 'ignore' });
     expect(options).not.toHaveProperty('shell');
