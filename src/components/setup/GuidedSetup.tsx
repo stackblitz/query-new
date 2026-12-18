@@ -8,7 +8,7 @@ import { CompanySignInSettings } from '@/components/settings/CompanySignInSettin
 import { ConnectionEditor } from '@/components/settings/ConnectionEditor';
 import { ConnectorSettings } from '@/components/settings/ConnectorSettings';
 import { EngineAlias, EngineSearch } from '@/components/settings/EngineSearch';
-import { LlmSettings, type LlmProvider } from '@/components/settings/LlmSettings';
+import { KeyHelp, LlmSettings, type LlmProvider } from '@/components/settings/LlmSettings';
 import { OrgConfigDrafter } from '@/components/settings/OrgConfigDrafter';
 import { OrgSecretInput } from '@/components/settings/OrgSecretInput';
 import { Badge } from '@/components/ui/badge';
@@ -287,15 +287,27 @@ function LlmStep() {
         <>
           <div className="space-y-2">
             <h3 className="text-sm font-medium">1. Enter the key</h3>
+            <KeyHelp provider={provider} entering />
             <p className="text-xs text-muted-foreground">
               Saved encrypted as the org secret <code>{secret}</code>
               {secrets.includes(secret) ? ', which is already set: save only to replace it.' : '.'}
             </p>
-            <OrgSecretInput name={secret} existingNames={secrets} confirmOverwrite={secrets.includes(secret)} onSaved={() => setSavedKeys((prev) => [...prev, secret])} />
+            <OrgSecretInput key={secret} name={secret} existingNames={secrets} confirmOverwrite={secrets.includes(secret)} onSaved={() => setSavedKeys((prev) => [...prev, secret])} />
           </div>
           <div className="space-y-2">
-            <h3 className="text-sm font-medium">2. Test it, then save the recommended model</h3>
-            <p className="text-xs text-muted-foreground">Test makes one live call with the key. The default model is the recommended one: Save to use it.</p>
+            <h3 className="text-sm font-medium">2. Choose a model, test it and save</h3>
+            <p className="text-xs text-muted-foreground">
+              {provider === 'openai' || provider === 'openrouter' ? (
+                <>
+                  Copy a model ID your account can use from{' '}
+                  <a className="underline" target="_blank" rel="noreferrer" href={provider === 'openai' ? 'https://developers.openai.com/api/docs/models' : 'https://openrouter.ai/models'}>
+                    {provider === 'openai' ? 'OpenAI models' : 'OpenRouter models'}
+                  </a>{' '}
+                  into Default model. {provider === 'openai' && 'For another service, use its own key, Base URL and model ID.'}
+                </>
+              ) : 'Start with the default model.'}{' '}
+              Test makes one live call and may cost money. When it says Connected, choose Save, then Continue.
+            </p>
             <LlmSettings key={`${provider}:${savedKeys.length}`} initialProvider={provider} initialKeyRef={stored ? orgSecretRef(secret) : undefined} />
           </div>
         </>
@@ -320,8 +332,7 @@ function WarehouseStep({ onSaved }: { onSaved: () => void }) {
         {question}
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
           <p className="flex-1">
-            <span className="font-medium">Recommended: connect as a read-only user or role.</span> The setup guide beside the form says where each field
-            comes from and has the grant SQL to copy. Test the connection before you save.
+            <span className="font-medium">Recommended: connect as a read-only user or role.</span> Ask your data team for access to just the tables you need. The SQL in the setup guide is for them. Choose Test connection, then Add database when it passes.
           </p>
           <Button variant="ghost" size="sm" onClick={() => setType(null)}>
             Pick another engine

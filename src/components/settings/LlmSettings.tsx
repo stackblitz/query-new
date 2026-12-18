@@ -127,8 +127,7 @@ const DEFAULT_KEY_REF: Partial<Record<Provider, string>> = {
   openrouter: 'env:OPENROUTER_API_KEY',
 };
 
-// What each provider's key is and where to get one: the key is
-// picked from the org secrets, so this is the only place the page says it.
+// Shared by the key entry step and the provider settings.
 const KEY_HELP: Record<Provider, { text: string; href?: string; link?: string }> = {
   anthropic: {
     text: 'An Anthropic API key (it starts with sk-ant-), from the Anthropic Console → Settings → API keys.',
@@ -153,11 +152,11 @@ const KEY_HELP: Record<Provider, { text: string; href?: string; link?: string }>
   },
 };
 
-function KeyHelp({ provider }: { provider: Provider }) {
+export function KeyHelp({ provider, entering = false }: { provider: Provider; entering?: boolean }) {
   const { text, href, link } = KEY_HELP[provider];
   return (
     <p className="text-xs text-muted-foreground">
-      {text} Save it as an org secret, then pick it here.
+      {text} {entering ? 'Paste it below and choose Save. Never put a key in chat.' : 'Save it as an org secret, then pick it here.'}
       {href && (
         <>
           {' '}
@@ -631,7 +630,7 @@ export function LlmSettings({ initialProvider, initialKeyRef }: { initialProvide
               Manage secrets
             </Link>
           </div>
-          <KeyHelp provider={form.provider} />
+          {initialProvider !== form.provider && <KeyHelp provider={form.provider} />}
           {!secretsAvailable && (
             <p className="text-xs text-muted-foreground">Org secrets are off on this deployment: ENCRYPTION_SECRET isn&apos;t set.</p>
           )}

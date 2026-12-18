@@ -13,12 +13,14 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 const askQuery = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useSidebar', () => ({ useSidebar: () => ({ askQuery }) }));
 vi.mock('@/components/settings/CompanySignInSettings', () => ({ CompanySignInSettings: () => <div>company form</div> }));
-vi.mock('@/components/settings/LlmSettings', () => ({
+vi.mock('@/components/settings/LlmSettings', async (importOriginal) => ({
+  KeyHelp: (await importOriginal<typeof import('@/components/settings/LlmSettings')>()).KeyHelp,
   LlmSettings: (props: { initialProvider?: string; initialKeyRef?: string }) => <div data-testid="llm-settings">{JSON.stringify(props)}</div>,
 }));
 vi.mock('@/components/settings/OrgSecretInput', () => ({
   OrgSecretInput: (props: { name: string; onSaved: () => void }) => (
     <>
+      <input aria-label="Unsaved key" type="password" />
       <div data-testid="secret-input">{props.name}</div>
       <button type="button" onClick={props.onSaved}>
         save key
@@ -133,9 +135,27 @@ describe('GuidedSetup', () => {
     fireEvent.click(screen.getByRole('button', { name: 'I have a key now' }));
     expect(screen.getByTestId('secret-input').textContent).toBe('ANTHROPIC_API_KEY');
     expect(JSON.parse(screen.getByTestId('llm-settings').textContent!)).toEqual({ initialProvider: 'anthropic' });
+    fireEvent.change(screen.getByLabelText('Unsaved key'), { target: { value: 'not-a-real-key' } });
     fireEvent.click(within(choices).getByRole('radio', { name: /Amazon Bedrock/ }));
+    expect((screen.getByLabelText('Unsaved key') as HTMLInputElement).value).toBe('');
     expect(screen.getByTestId('secret-input').textContent).toBe('BEDROCK_API_KEY');
     expect(JSON.parse(screen.getByTestId('llm-settings').textContent!)).toEqual({ initialProvider: 'bedrock' });
+  });
+
+  it.each([
+    [/Anthropic API key/, 'console.anthropic.com', null],
+    [/Amazon Bedrock/, 'docs.aws.amazon.com', null],
+    [/OpenAI-compatible/, 'platform.openai.com', 'OpenAI models'],
+    [/OpenRouter/, 'openrouter.ai', 'OpenRouter models'],
+  ] as const)('LLM: shows where to get the key before entering it for %s', async (name, host, models) => {
+    serve(state(['company']));
+    render(<GuidedSetup requestedStep="llm" extras={[]} />);
+    fireEvent.click(await screen.findByRole('radio', { name }));
+    const help = screen.getByText(/Never put a key in chat/);
+    const link = within(help).getByRole('link') as HTMLAnchorElement;
+    expect(link.origin).toBe('https://' + host);
+    expect(link.rel).toBe('noreferrer');
+    if (models) expect(screen.getByRole('link', { name: models })).toBeTruthy();
   });
 
   it('LLM: a key saved here is stored for its own provider only', async () => {

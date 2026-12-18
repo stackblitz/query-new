@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
-import { ConnectionSetupGuide } from './ConnectionSetupGuide';
+import { ConnectionHelp, ConnectionSetupGuide } from './ConnectionSetupGuide';
 import {
   CONNECTION_ID_PATTERN,
   LEGACY_WAREHOUSE_CONNECTION_ID,
@@ -766,6 +766,7 @@ export function ConnectionEditor({
           <div className="space-y-1.5">
             <Label htmlFor={`${uid}-label`}>Label</Label>
             <Input id={`${uid}-label`} value={label} placeholder="Marketing" autoComplete="off" onChange={(e) => setLabel(e.target.value)} />
+            {!editing && <p className="text-xs text-muted-foreground">Pick a name you’ll recognize, like Sales. The id fills itself in.</p>}
             {fieldIssues('label')}
           </div>
           <div className="space-y-1.5">
@@ -883,6 +884,7 @@ export function ConnectionEditor({
         </div>
       </section>
 
+      {!editing && at('connect') && <ConnectionHelp type={type} />}
       <div className="grid gap-6 @xl:grid-cols-2" hidden={!at('connect')}>
         <section className="grid content-start gap-4 sm:grid-cols-2 @xl:grid-cols-1" aria-label="Connect" hidden={!at('connect')}>
           {!editing && form.pasteHint && (

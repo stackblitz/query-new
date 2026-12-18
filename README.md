@@ -90,6 +90,8 @@ It tells you when a new version is out, and installs it only after checking
 the release was built by this repository. What it installs, what it trusts and
 where your data lives: [desktop/README.md](desktop/README.md).
 
+[Find your AI key, connect your database and check your first answer](docs/GET_STARTED.md) (desktop and Docker).
+
 ### Self-host with Docker Compose
 
 Needs Docker with Compose v2.

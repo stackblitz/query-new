@@ -29,14 +29,17 @@ query-desktop
   [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe),
   which most computers already have. The setup screen says so if yours doesn't.
 - **Linux:** needs a keyring (GNOME Keyring or KWallet) for the app's
-  passwords. The setup screen says so if there is none.
+  passwords. The setup screen says so if there is none. Chromium also needs
+  a working sandbox. If your distribution blocks unprivileged user namespaces
+  for Electron, ask your system administrator about a scoped policy for it.
+  Don't disable the sandbox or grant root privileges to a downloaded helper.
 - **No install scripts are needed.** npm 12 runs none unless you allow them,
   and the app doesn't rely on them.
 
 ## Set up
 
-About five minutes, and nothing to edit by hand: no environment variables, no
-config files.
+[Find the right values for each field](https://github.com/stackblitz/query-new/blob/main/docs/GET_STARTED.md),
+including Supabase and Snowflake. No environment variables or config files to edit.
 
 1. **The setup screen** (first start only) asks for your email and,
    optionally, a company or team name, then checks your computer and starts

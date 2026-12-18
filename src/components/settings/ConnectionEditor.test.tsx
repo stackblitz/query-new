@@ -106,6 +106,10 @@ describe('ConnectionEditor', () => {
   it.each(CONNECTION_TYPES)("renders %s's fields from its form definition alone", async (type) => {
     render(<ConnectionEditor initialType={type} />);
     await screen.findByRole('button', { name: /Test connection/ });
+    const link = screen.getByRole('link', { name: / guide$/ }) as HTMLAnchorElement;
+    expect(link.protocol).toBe('https:');
+    expect(link.rel).toBe('noreferrer');
+    if (type === 'snowflake') expect(screen.getByText(/account identifier, not the web address/)).toBeTruthy();
     const form = CONNECTION_FORMS[type];
     const shown = form.fields.filter((f) => isFieldShown(f, initialFormValues(form)));
     for (const field of shown) expect(screen.getAllByText(field.label, { selector: 'label' }).length, field.key).toBeGreaterThan(0);
@@ -127,6 +131,8 @@ describe('ConnectionEditor', () => {
     fireEvent.change(search, { target: { value: 'Supabase' } });
     fireEvent.click(within(screen.getByRole('list', { name: 'Engines' })).getByRole('button', { name: /PostgreSQL/ }));
     await screen.findByLabelText('Host');
+    expect(screen.getByRole('link', { name: 'Supabase' }).getAttribute('href')).toBe('https://supabase.com/docs/guides/database/connecting-to-postgres');
+    expect(screen.getByText(/Session pooler/).textContent).toContain('not your Supabase login or API key');
   });
 
   it('says when no engine matches the search', async () => {
