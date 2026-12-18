@@ -48,7 +48,7 @@ function steps({ migrateError = /** @type {Error | null} */ (null), firstRun = /
       firstRun: vi.fn(async (/** @type {any} */ options) => {
         calls.push('first run');
         seen.firstRun = options;
-        if (firstRun === 'failed') options.log("[query-desktop] The first setup step wasn't done for you: The server didn't sign smoke@example.com in (HTTP 200).");
+        if (firstRun === 'failed') options.log("[query-desktop] The first setup step wasn't done for you: The server didn't sign smoke@desktop.localhost in (HTTP 200).");
         return { outcome: firstRun, cookies: /** @type {[string, string][]} */ (firstRun === 'failed' ? [] : [['authjs.session-token', 'session-1']]) };
       }),
       setupCheck: vi.fn(async (/** @type {string} */ dir) => {
@@ -108,7 +108,7 @@ describe('runSmoke', () => {
   it('fails, with the reason, when the shell could not sign in and save the first setup step', async () => {
     const dir = tempDir();
     const { calls, deps } = steps({ firstRun: 'failed' });
-    await expect(runSmoke({ dir, serverDir: '/server', ...deps })).rejects.toThrow(/The first setup step ended "failed", not "saved"\.\n.*didn't sign smoke@example\.com in/);
+    await expect(runSmoke({ dir, serverDir: '/server', ...deps })).rejects.toThrow(/The first setup step ended "failed", not "saved"\.\n.*didn't sign smoke@desktop\.localhost in/);
     expect(calls).toEqual(['setup screen', 'postgres', 'migrate', 'server', 'ready', 'first run', 'stop server', 'stop postgres']);
   });
 

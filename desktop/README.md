@@ -5,6 +5,15 @@ Query on your own computer: the same app as the
 it, a short setup screen asks who you are, and the app then walks you through
 connecting an AI provider and your data.
 
+> [!IMPORTANT]
+> **The desktop app is for one person.** Nobody else can sign in to it or open
+> a link it makes, so the collaboration features are not part of it: inviting
+> teammates, sharing chats, dashboards and papers (with teammates or by public
+> link), comments and editing a paper together, and asking from Slack. Their
+> screens are still there, because it is the same app as the server, but on
+> one computer they reach nobody. For a team,
+> [self-host](../docs/SELF_HOST.md): everyone then uses it from a browser.
+
 ## Install
 
 You need [Node.js](https://nodejs.org) 22.12 or later, on macOS, Windows or Linux.
@@ -41,9 +50,11 @@ query-desktop
 [Find the right values for each field](https://github.com/stackblitz/query-new/blob/main/docs/GET_STARTED.md),
 including Supabase and Snowflake. No environment variables or config files to edit.
 
-1. **The setup screen** (first start only) asks for your email and,
-   optionally, a company or team name, then checks your computer and starts
-   the app. The email names you in the app. Nothing is sent to it.
+1. **The setup screen** (first start only) asks for your name, then checks
+   your computer and starts the app. There is no account, email or password.
+   The server knows people by an address, so the app makes a local one from
+   your name (`ada@desktop.localhost`): it is nobody's mailbox, and nothing is
+   ever sent to it.
 2. **The guided setup** opens in the app and asks one question at a time:
 
    | Step | What you need | Where it comes from |
@@ -68,14 +79,16 @@ self-hoster does by hand:
 | --- | --- |
 | Secrets in `selfhost/.env` | Made once, kept in your OS keychain |
 | `docker compose up`: Postgres 16, migrations, the server | An embedded Postgres 16, the same migrations, the same server, started with the app |
-| The one-time setup link in the logs, then Company & sign-in | The setup screen; the app signs you in and saves that first step for you |
+| The one-time setup link in the logs, then Company & sign-in | The setup screen asks your name; the app signs you in and saves that first step for you |
 
 What follows from running on one computer rather than a server:
 
 - **It runs while it is open.** Scheduled queries run only while the app is
   open.
-- **Its links are yours alone.** They point at `http://127.0.0.1:4317`, which
-  only this computer can open. For a team, self-host.
+- **It is for one person.** Its links point at `http://127.0.0.1:4317`, which
+  only this computer can open, and nobody else can sign in. Invitations,
+  sharing, comments and the Slack bot need a server: [self-host](../docs/SELF_HOST.md)
+  for a team. The guided setup says so in place of "Invite your teammates".
 - **A database on `localhost` can't be a data source**, as on every install
   ([docs/SECURITY.md](../docs/SECURITY.md), Connection hosts).
 
@@ -105,7 +118,9 @@ certificate; trust comes from how it is installed.
 **On your computer.**
 
 - The server listens on `127.0.0.1` only. Other computers can't reach it.
-- Only the app can sign in. The server uses its
+- Only the app can sign in, and only as you. The one domain allowed to sign
+  in is the app's own (`desktop.localhost`), so no real email address is ever
+  admitted. The server uses its
   [trusted-header sign-in](../docs/SECURITY.md#sign-in), with the app as the
   proxy: the header's name is 32 random bytes made at every start, and the
   app sends it only itself, when it signs in and on its own window's requests
@@ -140,7 +155,7 @@ One folder holds everything (Help → Show Data Folder):
 | --- | --- |
 | `postgres/` | The database: chats, dashboards, papers, settings |
 | `secrets.bin` | The app's passwords and keys, encrypted with your keychain's key |
-| `config.json` | Your email and company name, the port (`4317`), the window's size |
+| `config.json` | Your name and the local address made from it, the port (`4317`), the window's size |
 | `postgres-before-update/` | The database as it was before the last update ([Going back](#going-back-to-the-previous-version)) |
 | `logs/` | `server.log`, `postgres.log`, `update.log` |
 | `pyodide-packages/` | Python packages, downloaded when first used |
@@ -261,7 +276,7 @@ How a start goes (`main/index.js`):
    version migrated.
 4. The server starts under Electron's own binary as Node, with the
    environment of `main/server-env.js`: the self-host contract, plus a new
-   `AUTH_TRUSTED_HEADER` name and the profile's email as
+   `AUTH_TRUSTED_HEADER` name and the profile's local address as
    `BOOTSTRAP_ADMIN_EMAIL`. Nothing of the shell's own environment reaches it
    but what the OS and the network need. It exits with the shell, however the
    shell ends.

@@ -15,8 +15,8 @@ contextBridge.exposeInMainWorld(
   'queryDesktop',
   Object.freeze({
     setup: Object.freeze({
-      /** @param {{ email: string; company: string }} answers */
-      submit: (answers) => ipcRenderer.invoke(SUBMIT_CHANNEL, { email: String(answers.email), company: String(answers.company) }),
+      /** @param {{ name: string }} answers */
+      submit: (answers) => ipcRenderer.invoke(SUBMIT_CHANNEL, { name: String(answers?.name ?? '') }),
       /** @param {(check: unknown) => void} listener the start's database check */
       onCheck: (listener) => {
         ipcRenderer.on(CHECK_CHANNEL, (_event, check) => listener(check));

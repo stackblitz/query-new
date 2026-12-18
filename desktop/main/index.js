@@ -17,7 +17,7 @@ import { KeychainUnavailableError, loadSecrets } from './secrets.js';
 import { appUrlFor, migrateEnv, newTrustedHeader, serverEnv } from './server-env.js';
 import { startServer, stopServer, waitForHealth } from './server-process.js';
 import { setUpIfNeeded } from './setup-wizard.js';
-import { SMOKE_EMAIL, isSmokeRun, runSmoke, smokeDir } from './smoke.js';
+import { SMOKE_EMAIL, SMOKE_NAME, isSmokeRun, runSmoke, smokeDir } from './smoke.js';
 import { snapshotBeforeUpdate } from './snapshot.js';
 import { setUpUpdates } from './updates-ui.js';
 import { adoptSignIn, clearSessionCookies, createAppWindow, guardNavigation, setUpAppSession } from './window.js';
@@ -195,7 +195,7 @@ async function start() {
 
   // The shell signs in, and does the first setup step with the setup screen's answers
   // (first-run.js). Asked at every start, done once: a stored config is the admin's.
-  const signedIn = await prepareFirstRun({ appUrl: origin, header, email: profile.email, company: profile.company, log: (line) => log.write(`${line}\n`) });
+  const signedIn = await prepareFirstRun({ appUrl: origin, header, email: profile.email, log: (line) => log.write(`${line}\n`) });
 
   // The window opens with that sign-in. Without it (the reason is in the log), or once it
   // runs out, the server's sign-in page signs the window in: the shell is its proxy.
@@ -249,9 +249,9 @@ async function start() {
 /**
  * The smoke test's first step, on real Electron: the setup screen as a first
  * start opens it (never shown here), answered through its own page, so the
- * page, its preload's bridge and main's checks all take part. An address the
- * server would never sign in comes back with what to enter instead; a good
- * one is saved as the profile.
+ * page, its preload's bridge and main's checks all take part. No name comes
+ * back with what to enter; a name is saved as the profile, with the address
+ * made from it, which is the one the rest of the run signs in as.
  * @param {string} dir the smoke's folder
  */
 async function setupScreenAnswers(dir) {
@@ -261,31 +261,30 @@ async function setupScreenAnswers(dir) {
   if (!screenWindow) throw new Error("The setup screen didn't open.");
   const page = screenWindow.webContents;
   if (page.isLoading()) await new Promise((resolve) => page.once('did-finish-load', () => resolve(undefined)));
-  /** @param {string} email */
-  const answer = (email) =>
+  /** @param {string} name */
+  const answer = (name) =>
     page.executeJavaScript(`(() => {
       document.getElementById('start').click();
-      document.getElementById('email').value = ${JSON.stringify(email)};
-      document.getElementById('company').value = 'Smoke test';
+      document.getElementById('name').value = ${JSON.stringify(name)};
       document.getElementById('step-profile').requestSubmit();
     })()`);
   /** @param {number} ms */
   const wait = (ms) => new Promise((resolve) => setTimeout(() => resolve(null), ms));
   try {
-    await answer('ada+smoke@example.com');
+    await answer('   ');
     let refusal = '';
     for (const deadline = Date.now() + 15_000; refusal === '' && Date.now() < deadline; await wait(100)) {
-      refusal = await page.executeJavaScript("document.getElementById('email-error').textContent");
+      refusal = await page.executeJavaScript("document.getElementById('name-error').textContent");
     }
-    if (!refusal.includes('without the + part')) throw new Error(`The setup screen answered a +tag address with ${JSON.stringify(refusal)}.`);
-    await answer(` ${SMOKE_EMAIL.toUpperCase()} `);
+    if (!refusal.includes('Enter your name')) throw new Error(`The setup screen answered no name with ${JSON.stringify(refusal)}.`);
+    await answer(` ${SMOKE_NAME} `);
     const setup = /** @type {Awaited<typeof answered>} */ (await Promise.race([answered, wait(15_000)]));
     if (!setup) throw new Error("The setup screen didn't take an answer within 15 s.");
     const saved = readConfig(userDataDir).config.profile;
-    if (setup.profile.email !== SMOKE_EMAIL || saved?.email !== SMOKE_EMAIL || saved.company !== 'Smoke test') {
-      throw new Error(`The setup screen saved ${JSON.stringify(saved)}, not ${SMOKE_EMAIL} of Smoke test.`);
+    if (setup.profile.email !== SMOKE_EMAIL || saved?.email !== SMOKE_EMAIL || saved.name !== SMOKE_NAME) {
+      throw new Error(`The setup screen saved ${JSON.stringify(saved)}, not ${SMOKE_NAME} as ${SMOKE_EMAIL}.`);
     }
-    return 'refused a +tag address, then took an answer and saved it';
+    return 'asked again for a name, then took one and saved it';
   } finally {
     if (!screenWindow.isDestroyed()) screenWindow.destroy();
   }

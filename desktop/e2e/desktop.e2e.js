@@ -26,8 +26,10 @@ const APP_DIR = process.env.QUERY_DESKTOP_E2E_APP || fileURLToPath(new URL('..',
 const VERSION = JSON.parse(readFileSync(path.join(APP_DIR, 'package.json'), 'utf8')).version;
 const PORT = 4317;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
-const EMAIL = 'ada@example.com';
-const COMPANY = 'Analytical Engines';
+const NAME = 'Ada Lovelace';
+// What the setup screen makes of the name: the address the app signs in as (main/setup-wizard.js).
+const EMAIL = 'ada.lovelace@desktop.localhost';
+const DOMAIN = 'desktop.localhost';
 const LINUX = process.platform === 'linux';
 // A space in the path, as a home folder may have one.
 const ROOT = mkdtempSync(path.join(os.tmpdir(), 'Query E2E '));
@@ -96,11 +98,10 @@ async function setupScreen(app) {
   return page;
 }
 
-/** Answers the setup screen as a person does: Get started, the two fields, Set up Query. @param {Page} page */
+/** Answers the setup screen as a person does: Get started, a name, Set up Query. @param {Page} page */
 async function answerSetup(page) {
   await page.click('#start');
-  await page.fill('#email', ` ${EMAIL.replace('ada', 'Ada')} `);
-  await page.fill('#company', COMPANY);
+  await page.fill('#name', ` ${NAME} `);
   await page.click('#finish');
 }
 
@@ -200,6 +201,9 @@ describe.sequential('the desktop app, end to end', () => {
     // The screen is a web page with a bridge of two functions, and nothing of Node.
     expect(await setup.evaluate('[typeof require, typeof process, Object.keys(window.queryDesktop), Object.keys(window.queryDesktop.setup)].join(" | ")')).toBe('undefined | undefined | setup | submit,onCheck');
     expect(await setup.text('h1')).toBe('Welcome to Query');
+    // It says who it is for before it asks anything, and asks for a name only.
+    expect(await setup.text('#solo-note')).toContain('This app is for one person');
+    expect(await setup.evaluate("[...document.querySelectorAll('#step-profile input')].map((field) => field.id).join()")).toBe('name');
     await answerSetup(setup);
 
     const page = await appWindow(app, { setup });
@@ -216,12 +220,16 @@ describe.sequential('the desktop app, end to end', () => {
 
     // The first step of the guided setup is done, with the screen's answers; the rest is the user's.
     const company = await getJson(page, '/api/admin/company');
-    expect(company.body).toMatchObject({ version: 1, signIn: { displayName: COMPANY, allowedEmailDomains: ['example.com'], providers: [] } });
+    // Only the app's own domain may sign in: no real address is admitted.
+    expect(company.body).toMatchObject({ version: 1, signIn: { allowedEmailDomains: [DOMAIN], providers: [] } });
+    // The guided setup says the install is for one person, where a server offers invitations.
+    const extras = await page.evaluate("fetch('/get-started?step=extras').then((res) => res.text())");
+    expect([extras.includes('This install is for one person'), extras.includes('Invite your teammates')]).toEqual([true, false]);
     const guided = await getJson(page, '/api/admin/setup');
     expect(guided.body.steps.map((/** @type {{ id: string; done: boolean }} */ step) => `${step.id}:${step.done}`).slice(0, 3)).toEqual(['company:true', 'llm:false', 'warehouse:false']);
 
     // What is on disk: answers and a version in the config, secrets that are not readable, files for this user only.
-    expect(config()).toMatchObject({ version: 1, profile: { email: EMAIL, company: COMPANY }, port: PORT, lastVersion: VERSION, guidedSetupOpened: true });
+    expect(config()).toMatchObject({ version: 1, profile: { email: EMAIL, name: NAME }, port: PORT, lastVersion: VERSION, guidedSetupOpened: true });
     const secrets = readFileSync(path.join(DATA, 'secrets.bin'));
     for (const plain of ['authSecret', 'encryptionSecret', 'postgres', EMAIL]) expect(secrets.includes(plain), `secrets.bin holds "${plain}" in the clear`).toBe(false);
     expect(secrets.length).toBeGreaterThan(200);
@@ -286,7 +294,7 @@ describe.sequential('the desktop app, end to end', () => {
     expect((await app.windowUrls()).some(isSetupScreen)).toBe(false);
     expect(await signedInAs(page)).toBe(EMAIL);
     // What was saved on the first start is the admin's now: kept, not saved again.
-    expect((await getJson(page, '/api/admin/company')).body).toMatchObject({ version: 1, signIn: { displayName: COMPANY } });
+    expect((await getJson(page, '/api/admin/company')).body).toMatchObject({ version: 1, signIn: { allowedEmailDomains: [DOMAIN] } });
     // The home page lists what is left of the setup.
     await page.waitFor("document.body.innerText.includes('Finish setup')", { what: 'the home page to list what is left of the setup', timeoutMs: 60_000 });
 
@@ -333,7 +341,7 @@ describe.sequential('the desktop app, end to end', () => {
     expect(await signedInAs(recovered)).toBe(EMAIL);
     if (left !== 'nothing') expect(read(path.join('logs', 'server.log'))).toContain(`What an earlier start left of the database was cleared (${left}).`);
     expect(Number(/** @type {string[]} */ (postmaster())[0])).not.toBe(databasePid);
-    expect((await getJson(recovered, '/api/admin/company')).body).toMatchObject({ signIn: { displayName: COMPANY } });
+    expect((await getJson(recovered, '/api/admin/company')).body).toMatchObject({ version: 1, signIn: { allowedEmailDomains: [DOMAIN] } });
     expect(await next.quit()).toBe(0);
     expect(postmaster()).toBeNull();
   });
@@ -368,7 +376,7 @@ describe.sequential('the desktop app, end to end', () => {
     const app = await start();
     const page = await appWindow(app);
     expect(await signedInAs(page)).toBe(EMAIL);
-    expect((await getJson(page, '/api/admin/company')).body).toMatchObject({ version: 1, signIn: { displayName: COMPANY, allowedEmailDomains: ['example.com'] } });
+    expect((await getJson(page, '/api/admin/company')).body).toMatchObject({ version: 1, signIn: { allowedEmailDomains: [DOMAIN] } });
     expect(await app.quit()).toBe(0);
   });
 
@@ -393,7 +401,7 @@ describe.sequential('the desktop app, end to end', () => {
     const page = await appWindow(app, { setup });
     await page.waitFor("location.pathname === '/get-started'", { what: 'the guided setup' });
     expect(await signedInAs(page)).toBe(EMAIL);
-    expect(config(dir).profile).toEqual({ email: EMAIL, company: COMPANY });
+    expect(config(dir).profile).toEqual({ email: EMAIL, name: NAME });
     expect(await app.quit()).toBe(0);
   });
 

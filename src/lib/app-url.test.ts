@@ -32,6 +32,21 @@ describe('getAppUrl', () => {
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['http://127.0.0.1:4317', true],
+    ['http://localhost:3000', true],
+    ['http://[::1]:3000', true],
+    ['http://query.localhost', true],
+    ['https://query.example.com', false],
+    ['http://192.168.1.20:3000', false],
+    ['https://127.0.0.1.example.com', false],
+    ['not a url', false],
+  ])('knows an install only its own computer can open: %s', async (url, local) => {
+    vi.stubEnv('APP_URL', url);
+    const { isLocalOnly } = await import('./app-url');
+    expect(isLocalOnly()).toBe(local);
+  });
+
   it('stays quiet in development, on port 3000 by default', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect((await appUrl({ APP_URL: undefined, QN_DEFAULT_APP_URL: undefined, NODE_ENV: 'development', PORT: undefined }))()).toBe('http://localhost:3000');

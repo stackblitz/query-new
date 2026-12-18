@@ -2,7 +2,7 @@
   "name": "@stackblitz/query-desktop",
   "productName": "Query",
   "version": "0.1.0",
-  "description": "Query as a desktop app: the self-host server and its Postgres in a window, with nothing to configure by hand.",
+  "description": "Query as a desktop app for one person: the self-host server and its Postgres in a window, with nothing to configure by hand.",
   "license": "MIT",
   "repository": {
     "type": "git",

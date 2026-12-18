@@ -131,7 +131,7 @@ jobs:
       - name: query-desktop --smoke
         run: |
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a query-desktop --smoke 2>&1 | tee smoke.log; else query-desktop --smoke 2>&1 | tee smoke.log; fi
-          grep -F "The setup screen refused a +tag address, then took an answer" smoke.log
+          grep -F "The setup screen asked again for a name, then took one" smoke.log
           grep -F "A window opened signed in" smoke.log
           grep -F "[query-desktop] Passed" smoke.log
       # ~/Applications/Query.app: the copy of Electron the launcher makes, names

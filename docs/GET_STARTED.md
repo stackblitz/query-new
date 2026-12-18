@@ -4,7 +4,7 @@ You need two things: **an AI key** to understand the question and **read-only ac
 
 ## 1. Sign in
 
-- **Desktop:** enter your usual email without a +tag. It names you on this computer. No password, verification email or separate account is needed. The company name is just a label.
+- **Desktop:** enter your name. No account, email or password is needed. The desktop app is for one person: to work with teammates, your team self-hosts with Docker and everyone uses a browser.
 - **Docker:** the first owner opens the [one-time setup link](SELF_HOST.md#first-owner). Keep it private. Under **Company & sign-in**, enter your company name and the part after the @ in your work email as the allowed domain. Set up your sign-in method and save.
 
 ## 2. Connect one AI provider

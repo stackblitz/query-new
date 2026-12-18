@@ -22,3 +22,18 @@ export function getAppUrl(): string {
   }
   return `http://localhost:${process.env.PORT?.trim() || 3000}`;
 }
+
+/**
+ * Whether this install's links open on its own computer only: its base URL is
+ * a loopback address, as the desktop app's always is and a server's is until
+ * APP_URL is set. Nobody else can sign in to it or open a link it makes, so
+ * the guided setup doesn't offer to invite anyone.
+ */
+export function isLocalOnly(): boolean {
+  try {
+    const { hostname } = new URL(getAppUrl());
+    return hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '[::1]' || /^127\.\d+\.\d+\.\d+$/.test(hostname);
+  } catch {
+    return false;
+  }
+}

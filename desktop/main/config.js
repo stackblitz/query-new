@@ -15,8 +15,8 @@ export const CONFIG_FILE = 'config.json';
 export const CONFIG_VERSION = 1;
 
 /**
- * @typedef {{ email: string; company?: string }} Profile who the app signs in as, and the
- *   company or team name the setup screen was given (first-run.js saves it once)
+ * @typedef {{ email: string; name?: string }} Profile who the app signs in as: the name the
+ *   setup screen was given, and the local address made from it (setup-wizard.js)
  * @typedef {{ x?: number; y?: number; width: number; height: number; maximized: boolean }} WindowState
  * @typedef {object} Config
  * @property {1} version
@@ -31,7 +31,7 @@ export const CONFIG_VERSION = 1;
  */
 
 const EMAIL = /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/;
-const MAX_COMPANY = 200;
+const MAX_NAME = 100;
 
 /** @returns {Config} */
 export function defaultConfig() {
@@ -62,10 +62,10 @@ export function parseConfig(raw, file) {
   let profile = null;
   if (config.profile !== undefined && config.profile !== null) {
     if (!isObject(config.profile)) throw invalid('"profile" must be an object');
-    const { email, company } = /** @type {Record<string, unknown>} */ (config.profile);
+    const { email, name } = /** @type {Record<string, unknown>} */ (config.profile);
     if (typeof email !== 'string' || !EMAIL.test(email)) throw invalid('"profile.email" must be an email address');
-    if (company !== undefined && (typeof company !== 'string' || company.length > MAX_COMPANY)) throw invalid('"profile.company" must be a name');
-    profile = { email, ...(typeof company === 'string' && company.trim() !== '' && { company: company.trim() }) };
+    if (name !== undefined && (typeof name !== 'string' || name.length > MAX_NAME)) throw invalid('"profile.name" must be a name');
+    profile = { email, ...(typeof name === 'string' && name.trim() !== '' && { name: name.trim() }) };
   }
 
   let port;

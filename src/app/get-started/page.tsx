@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { AppShell } from '@/components/layout/AppShell';
 import { GuidedSetup, type SetupExtra } from '@/components/setup/GuidedSetup';
 import { Button } from '@/components/ui/button';
+import { isLocalOnly } from '@/lib/app-url';
 import { getRequestBranding } from '@/lib/org-config/request-branding';
 import { requireAdminPage } from '../settings/admin/access';
 import { settingsHref } from '../settings/tabs';
@@ -14,7 +15,9 @@ export const dynamic = 'force-dynamic';
  * step (the landing page's Finish setup list links each one); without it the
  * flow resumes at the first step still open. The optional extras link to the
  * settings pages that do them: inviting teammates, and the MCP server for
- * Claude and other AI apps.
+ * Claude and other AI apps. An install only its own computer can open (the
+ * desktop app, or a server without a public APP_URL) says it is for one
+ * person instead of offering invitations nobody could use.
  */
 export default async function GetStartedPage({ searchParams }: { searchParams: Promise<{ step?: string }> }) {
   await requireAdminPage('/get-started');
@@ -24,16 +27,23 @@ export default async function GetStartedPage({ searchParams }: { searchParams: P
   } = await getRequestBranding();
 
   const extras: SetupExtra[] = [
-    {
-      id: 'invite',
-      title: 'Invite your teammates',
-      why: 'Conversations, dashboards and papers can be shared with everyone on the team.',
-      content: (
-        <Button variant="outline" asChild>
-          <Link href="/settings/admin/users">Invite a teammate</Link>
-        </Button>
-      ),
-    },
+    isLocalOnly()
+      ? {
+          id: 'solo',
+          title: 'This install is for one person',
+          why: `It runs on this computer only, so nobody else can sign in or open a link it makes. Invitations, sharing and comments need ${productName} on a server your team can reach.`,
+          content: <p className="text-sm text-muted-foreground">To work with teammates, ask whoever looks after your team&apos;s tools to self-host it. Everyone then uses it from a browser.</p>,
+        }
+      : {
+          id: 'invite',
+          title: 'Invite your teammates',
+          why: 'Conversations, dashboards and papers can be shared with everyone on the team.',
+          content: (
+            <Button variant="outline" asChild>
+              <Link href="/settings/admin/users">Invite a teammate</Link>
+            </Button>
+          ),
+        },
     {
       id: 'mcp',
       title: 'Connect Claude and other AI apps',

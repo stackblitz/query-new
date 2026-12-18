@@ -22,7 +22,9 @@ import { startServer, stopServer, waitForHealth } from './server-process.js';
  * real start never comes here: index.js takes this path only for the flag.
  */
 export const SMOKE_FLAG = '--smoke';
-export const SMOKE_EMAIL = 'smoke@example.com';
+export const SMOKE_NAME = 'Smoke';
+// What the setup screen makes of that name (setup-wizard.js localEmail): the run signs in as it.
+export const SMOKE_EMAIL = 'smoke@desktop.localhost';
 
 /** @param {string[]} argv */
 export function isSmokeRun(argv) {
@@ -116,7 +118,7 @@ export async function runSmoke({
 
     /** @type {string[]} */
     const lines = [];
-    const { outcome, cookies } = await firstRun({ appUrl: origin, header, email: SMOKE_EMAIL, company: 'Smoke test', log: (line) => lines.push(line) });
+    const { outcome, cookies } = await firstRun({ appUrl: origin, header, email: SMOKE_EMAIL, log: (line) => lines.push(line) });
     if (outcome !== 'saved') throw new Error(`The first setup step ended "${outcome}", not "saved".${lines.length > 0 ? `\n${lines.join('\n')}` : ''}`);
     say('Signed in as the shell, and saved Company & sign-in.');
 

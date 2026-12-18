@@ -30,13 +30,17 @@ describe("the setup screen's preload", () => {
     expect(required.mock.calls).toEqual([['electron']]);
   });
 
-  it("sends the answers to main as two strings, whatever the page passed, and returns main's answer", async () => {
+  it("sends the name to main as one string, whatever the page passed, and returns main's answer", async () => {
     const { exposed, ipcRenderer } = load();
-    const result = await exposed.queryDesktop.setup.submit({ email: 'ada@example.com', company: 'Analytical Engines', channel: 'other', __proto__: { admin: true } });
+    const result = await exposed.queryDesktop.setup.submit({ name: 'Ada Lovelace', email: 'ada@example.com', channel: 'other', __proto__: { admin: true } });
     expect(result).toEqual({ ok: true, checks: [] });
-    expect(ipcRenderer.invoke).toHaveBeenCalledWith(SUBMIT_CHANNEL, { email: 'ada@example.com', company: 'Analytical Engines' });
-    await exposed.queryDesktop.setup.submit({ email: 42, company: undefined });
-    expect(ipcRenderer.invoke).toHaveBeenLastCalledWith(SUBMIT_CHANNEL, { email: '42', company: 'undefined' });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith(SUBMIT_CHANNEL, { name: 'Ada Lovelace' });
+    await exposed.queryDesktop.setup.submit({ name: 42 });
+    expect(ipcRenderer.invoke).toHaveBeenLastCalledWith(SUBMIT_CHANNEL, { name: '42' });
+    for (const none of [{}, { name: undefined }, { name: null }, undefined]) {
+      await exposed.queryDesktop.setup.submit(none);
+      expect(ipcRenderer.invoke).toHaveBeenLastCalledWith(SUBMIT_CHANNEL, { name: '' });
+    }
   });
 
   it("passes main's checks on to the page, without the event that carried them", () => {

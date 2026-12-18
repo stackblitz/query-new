@@ -22,13 +22,17 @@
         <p class="lead">Ask your data questions in plain English, and get answers, charts and dashboards you can check.</p>
         <p>You can start now and finish connecting services later:</p>
         <ol class="steps">
-          <li>Enter your email. No new account or password needed.</li>
+          <li>Enter your name. No account, email or password needed.</li>
           <li>
             Connect an AI provider, such as Anthropic or OpenAI. You'll need an API key, and Query shows you where to get
             one.
           </li>
           <li>Connect the data you want to ask about: Supabase, Snowflake, BigQuery, PostgreSQL and more.</li>
         </ol>
+        <p class="note" id="solo-note">
+          This app is for one person. Inviting teammates, sharing and comments need Query on a server your team runs,
+          which everyone uses from a browser.
+        </p>
         <p class="note">
           What Query saves stays on this computer. Your questions go to the AI provider you choose, and your queries to
           your own database.
@@ -42,15 +46,11 @@
       <form id="step-profile" class="step" novalidate hidden>
         <p class="progress">Step 1 of 2</p>
         <h1>About you</h1>
-        <p class="lead">Query signs you in as you on this computer, so there is no password to remember.</p>
-        <label for="email">Your email</label>
-        <input id="email" name="email" type="email" autocomplete="email" maxlength="254" aria-describedby="email-hint email-error" required />
-        <p class="hint" id="email-hint">Use your usual email without a +tag. It identifies you on this computer. No verification email will arrive.</p>
-        <p class="error" id="email-error" hidden></p>
-        <label for="company">Company or team name <span class="hint">Optional</span></label>
-        <input id="company" name="company" type="text" autocomplete="organization" maxlength="200" aria-describedby="company-hint company-error" />
-        <p class="hint" id="company-hint">Shown in the app. You can change it later in Settings.</p>
-        <p class="error" id="company-error" hidden></p>
+        <p class="lead">Query is yours alone on this computer, so there is no account to create and no password to remember.</p>
+        <label for="name">Your name</label>
+        <input id="name" name="name" type="text" autocomplete="name" maxlength="100" aria-describedby="name-hint name-error" required />
+        <p class="hint" id="name-hint">It names you in the app, and stays on this computer.</p>
+        <p class="error" id="name-error" hidden></p>
         <div class="actions">
           <button type="button" class="secondary" id="back">Back</button>
           <button type="submit" id="finish">Set up Query</button>

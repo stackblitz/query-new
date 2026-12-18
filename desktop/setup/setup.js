@@ -5,12 +5,12 @@
 'use strict';
 
 /**
- * @typedef {'form' | 'email' | 'company'} Field
+ * @typedef {'form' | 'name'} Field
  * @typedef {{ id: string; label: string; status: 'ok' | 'failed' | 'running'; fix?: string }} ReadyCheck
  * @typedef {{ ok: boolean; checks: ReadyCheck[] } | { ok: false; errors: Partial<Record<Field, string>> }} SubmitResult
  * @typedef {{
  *   setup: {
- *     submit(answers: { email: string; company: string }): Promise<SubmitResult>;
+ *     submit(answers: { name: string }): Promise<SubmitResult>;
  *     onCheck(listener: (check: ReadyCheck) => void): void;
  *   };
  * }} SetupBridge
@@ -22,13 +22,12 @@ const bridge = /** @type {any} */ (window).queryDesktop;
 /** @param {string} id */
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const STEPS = { welcome: byId('step-welcome'), profile: byId('step-profile'), ready: byId('step-ready') };
-const emailInput = /** @type {HTMLInputElement} */ (byId('email'));
-const companyInput = /** @type {HTMLInputElement} */ (byId('company'));
+const nameInput = /** @type {HTMLInputElement} */ (byId('name'));
 
 /** @type {Field[]} */
-const FIELDS = ['form', 'email', 'company'];
+const FIELDS = ['form', 'name'];
 /** @type {Partial<Record<Field, HTMLInputElement>>} */
-const INPUTS = { email: emailInput, company: companyInput };
+const INPUTS = { name: nameInput };
 
 /** @param {Partial<Record<Field, string>>} errors */
 function showErrors(errors) {
@@ -48,7 +47,7 @@ function show(id) {
 
 byId('start').addEventListener('click', () => {
   show('profile');
-  emailInput.focus();
+  nameInput.focus();
 });
 byId('back').addEventListener('click', () => show('welcome'));
 byId('ready-back').addEventListener('click', () => show('profile'));
@@ -99,7 +98,7 @@ async function finish() {
   /** @type {SubmitResult} */
   let result;
   try {
-    result = await bridge.setup.submit({ email: emailInput.value, company: companyInput.value });
+    result = await bridge.setup.submit({ name: nameInput.value });
   } catch {
     showErrors({ form: "Your answers couldn't be saved. Try again." });
     readyState('failed');

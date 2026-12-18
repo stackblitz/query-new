@@ -83,23 +83,12 @@ describe('signInAsShell', () => {
 });
 
 describe('saveCompanyIfUnset', () => {
-  it("saves the profile's domain and company, with no sign-in methods, on a new install", async () => {
-    const server = fakeServer({ owner: 'ada@gmail.com' });
-    const session = await signInAsShell({ appUrl, header, email: 'ada@gmail.com', fetch: server.fetch });
-    expect(await saveCompanyIfUnset({ session, email: 'ada@gmail.com', company: ' Analytical Engines ' })).toBe('saved');
-    expect(server.state.saved).toEqual({
-      expectedVersion: null,
-      signIn: { displayName: 'Analytical Engines', allowedEmailDomains: ['gmail.com'], providers: [] },
-      allowConsumerDomain: true,
-    });
-  });
-
-  it('leaves the name out when none was given', async () => {
-    const server = fakeServer();
-    const session = await signInAsShell({ appUrl, header, email: 'ada@example.com', fetch: server.fetch });
-    await saveCompanyIfUnset({ session, email: 'ada@example.com', company: '  ' });
-    expect(server.state.saved).toMatchObject({ signIn: { allowedEmailDomains: ['example.com'], providers: [] } });
-    expect(server.state.saved.signIn).not.toHaveProperty('displayName');
+  it("saves the domain of the profile's address, and nothing else, on a new install", async () => {
+    const server = fakeServer({ owner: 'ada@desktop.localhost' });
+    const session = await signInAsShell({ appUrl, header, email: 'ada@desktop.localhost', fetch: server.fetch });
+    expect(await saveCompanyIfUnset({ session, email: 'ada@desktop.localhost' })).toBe('saved');
+    // No company name (the guided setup asks what the business is), no sign-in method, no real domain.
+    expect(server.state.saved).toEqual({ expectedVersion: null, signIn: { allowedEmailDomains: ['desktop.localhost'], providers: [] } });
   });
 
   it("never saves over a stored config: it is the admin's", async () => {

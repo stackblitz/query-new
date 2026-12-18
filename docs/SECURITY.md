@@ -677,7 +677,9 @@ is ignored; do not force-add reports.
   proxy's namespace (e.g. `ingress-nginx`, plus node-local traffic for
   kubelet probes) does this, given a CNI that enforces NetworkPolicy.
 - **The desktop app** (`desktop/`) signs its one user in this way, with
-  itself as the proxy. The server listens on `127.0.0.1` only, but nothing
+  itself as the proxy. It asks for a name, not an email: the address it signs
+  in as is made from the name under `desktop.localhost`, the only domain it
+  allows, so no real address is ever admitted. The server listens on `127.0.0.1` only, but nothing
   keeps other programs on the computer from that port, so the header's name
   is the secret: 32 random bytes made at every start, given to the server as
   `AUTH_TRUSTED_HEADER`, and sent only by the app itself: when it signs in,

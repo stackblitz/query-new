@@ -57,61 +57,60 @@ const electron = vi.hoisted(() => {
 });
 vi.mock('electron', () => ({ app: {}, BrowserWindow: electron.BrowserWindow, ipcMain: electron.ipcMain, session: { fromPartition: electron.fromPartition } }));
 
-const { CHECK_CHANNEL, SUBMIT_CHANNEL, isEmailAddress, setUpIfNeeded, signInProblem, validateSetupAnswers } = await import('./setup-wizard.js');
+const { CHECK_CHANNEL, LOCAL_DOMAIN, SUBMIT_CHANNEL, localEmail, setUpIfNeeded, validateSetupAnswers } = await import('./setup-wizard.js');
 const { defaultConfig, readConfig } = await import('./config.js');
 
 const read = (/** @type {string} */ relative) => readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
 
-describe('isEmailAddress', () => {
-  it('takes what the server takes for an address', () => {
-    for (const email of ['ada@example.com', 'ada.lovelace+notes@mail.example.co.uk', 'ada@münchen.example']) expect(isEmailAddress(email), email).toBe(true);
+// The server's own checks (src/lib/auth/validation.ts and the org config's allowedEmailDomains), as the app must pass them.
+const serverTakes = (/** @type {string} */ email) => {
+  const [local, domain, ...rest] = email.split('@');
+  return rest.length === 0 && local.length > 0 && !/[\s<>()[\]\\,;:"+]/.test(local) && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain) && /^[\x21-\x7e]+$/.test(email);
+};
+
+describe('localEmail', () => {
+  it("makes an address of the name's letters and digits, under a domain that is nobody's", () => {
+    expect(LOCAL_DOMAIN).toBe('desktop.localhost');
+    expect(localEmail('Ada')).toBe('ada@desktop.localhost');
+    expect(localEmail('Ada Lovelace')).toBe('ada.lovelace@desktop.localhost');
+    expect(localEmail("  Mary-Ann  O'Brien 3rd ")).toBe('mary.ann.o.brien.3rd@desktop.localhost');
+    // Accents go, the letters stay.
+    expect(localEmail('Zoë Müller-Çelik')).toBe('zoe.muller.celik@desktop.localhost');
   });
 
-  it('refuses what the server would refuse', () => {
-    for (const email of ['', 'ada', 'ada@', '@example.com', 'ada@localhost', 'ada@@example.com', 'ada lovelace@example.com', 'ada,bob@example.com', 'ada@exa mple.com']) {
-      expect(isEmailAddress(email), email).toBe(false);
+  it('is "me" for a name with no letter or digit it can carry', () => {
+    for (const name of ['李雷', 'Αλέξανδρος', '🙂', '...', '+']) expect(localEmail(name), name).toBe('me@desktop.localhost');
+  });
+
+  it('is always an address the server signs in: plain ASCII, no +tag, one @, a short local part', () => {
+    const names = ['Ada', 'ada+query@example.com', 'a@b', 'x'.repeat(100), `${'x'.repeat(63)} y`, 'Ada\tLovelace', '<script>', 'a,b;c:d', '用户 Ada', 'ÀÉÎõü'];
+    for (const name of names) {
+      const email = localEmail(name);
+      expect(serverTakes(email), `${name} -> ${email}`).toBe(true);
+      expect(email.split('@')[0].length, email).toBeLessThanOrEqual(64);
+      expect(email.split('@')[0]).not.toMatch(/^\.|\.$|\.\./);
     }
   });
 });
 
-describe('signInProblem', () => {
-  it('is nothing for an address the app can sign in with', () => {
-    for (const email of ['ada@example.com', 'ada.lovelace@mail.example.co.uk', "o'brien_1-2@xn--mnchen-3ya.example"]) expect(signInProblem(email), email).toBeNull();
-  });
-
-  it("says what to enter instead of a +tag, which the server signs in by no method", () => {
-    expect(signInProblem('ada+query@example.com')).toBe('Enter your address without the + part: ada@example.com, not ada+query@example.com.');
-    // Only the local part: the server's rule.
-    expect(signInProblem('ada@a+b.example')).toBeNull();
-  });
-
-  it("refuses letters a request header doesn't carry the same way from the window as from the shell", () => {
-    for (const email of ['ada@münchen.example', 'zoë@example.com', '用户@example.com']) expect(signInProblem(email), email).toContain('without accented or non-Latin letters');
-  });
-});
-
 describe('validateSetupAnswers', () => {
-  it('takes an email, lower-cased and trimmed, and an optional company', () => {
-    expect(validateSetupAnswers({ email: '  Ada@Example.com ', company: ' Analytical Engines ' })).toEqual({
-      ok: true,
-      profile: { email: 'ada@example.com', company: 'Analytical Engines' },
-    });
-    expect(validateSetupAnswers({ email: 'ada@example.com', company: '  ' })).toEqual({ ok: true, profile: { email: 'ada@example.com' } });
-    expect(validateSetupAnswers({ email: 'ada@example.com' })).toEqual({ ok: true, profile: { email: 'ada@example.com' } });
+  it('takes a name, as one line, and makes the address the app signs in as', () => {
+    expect(validateSetupAnswers({ name: '  Ada   Lovelace ' })).toEqual({ ok: true, profile: { email: 'ada.lovelace@desktop.localhost', name: 'Ada Lovelace' } });
+    expect(validateSetupAnswers({ name: 'Ada\n\u200bLovelace\u0007' })).toEqual({ ok: true, profile: { email: 'ada.lovelace@desktop.localhost', name: 'Ada Lovelace' } });
+    expect(validateSetupAnswers({ name: '李雷' })).toEqual({ ok: true, profile: { email: 'me@desktop.localhost', name: '李雷' } });
+    // Anything else the page sends is not looked at.
+    expect(validateSetupAnswers({ name: 'Ada', email: 'mallory@example.com', company: 'x' })).toEqual({ ok: true, profile: { email: 'ada@desktop.localhost', name: 'Ada' } });
   });
 
   it('says what to fix, on its field', () => {
-    expect(validateSetupAnswers({})).toEqual({ ok: false, errors: { email: 'Enter your email address.' } });
-    expect(validateSetupAnswers({ email: 'ada' })).toEqual({ ok: false, errors: { email: 'Enter an email address like ada@example.com.' } });
-    expect(validateSetupAnswers({ email: `${'a'.repeat(250)}@example.com` })).toMatchObject({ ok: false, errors: { email: expect.any(String) } });
-    expect(validateSetupAnswers({ email: 'ada@example.com', company: 'x'.repeat(201) })).toEqual({ ok: false, errors: { company: 'Use a shorter name (200 characters at most).' } });
-    // An address the server would never sign in must not get past this screen: there is no way back to it.
-    expect(validateSetupAnswers({ email: 'Ada+Query@example.com' })).toEqual({ ok: false, errors: { email: 'Enter your address without the + part: ada@example.com, not ada+query@example.com.' } });
-    expect(validateSetupAnswers({ email: 'zoë@example.com' })).toMatchObject({ ok: false, errors: { email: expect.stringContaining("can't sign in with this address yet") } });
+    expect(validateSetupAnswers({})).toEqual({ ok: false, errors: { name: 'Enter your name.' } });
+    expect(validateSetupAnswers({ name: ' \t\u200b ' })).toEqual({ ok: false, errors: { name: 'Enter your name.' } });
+    expect(validateSetupAnswers({ name: 'x'.repeat(101) })).toEqual({ ok: false, errors: { name: 'Use a shorter name (100 characters at most).' } });
+    expect(validateSetupAnswers({ name: 'x'.repeat(100) }).ok).toBe(true);
   });
 
   it("trusts nothing about the page's answer", () => {
-    for (const raw of [null, 'ada@example.com', 7, [], { email: { toString: () => 'ada@example.com' } }, { email: ['ada@example.com'] }]) {
+    for (const raw of [null, 'Ada', 7, [], { name: { toString: () => 'Ada' } }, { name: ['Ada'] }, { name: 7 }]) {
       expect(validateSetupAnswers(raw).ok, JSON.stringify(raw)).toBe(false);
     }
   });
@@ -152,7 +151,8 @@ describe('the setup screen', () => {
     const submit = (answers, event = page) => electron.ipc[SUBMIT_CHANNEL](event, answers);
     return { answered, window, submit, readyChecks };
   }
-  const good = { email: 'Ada@Example.com', company: 'Analytical Engines' };
+  const good = { name: ' Ada Lovelace ' };
+  const profile = { email: 'ada.lovelace@desktop.localhost', name: 'Ada Lovelace' };
 
   it('is a sandboxed window on a session of its own that keeps nothing and may do nothing', () => {
     const { window } = open();
@@ -201,7 +201,7 @@ describe('the setup screen', () => {
 
   it('sends an answer it refuses back with what to fix, before it checks or saves anything', async () => {
     const { submit, readyChecks } = open();
-    expect(await submit({ email: 'ada+query@example.com' })).toEqual({ ok: false, errors: { email: expect.stringContaining('without the + part') } });
+    expect(await submit({ name: '  ', email: 'ada@example.com' })).toEqual({ ok: false, errors: { name: 'Enter your name.' } });
     expect(readyChecks).not.toHaveBeenCalled();
     expect(readConfig(userDataDir).existed).toBe(false);
   });
@@ -216,9 +216,9 @@ describe('the setup screen', () => {
     readyChecks.mockResolvedValue(passing);
     expect(await submit(good)).toEqual({ ok: true, checks: passing });
     const setup = await answered;
-    expect(setup).toMatchObject({ profile: { email: 'ada@example.com', company: 'Analytical Engines' }, firstRun: true });
-    expect(setup?.config.profile).toEqual({ email: 'ada@example.com', company: 'Analytical Engines' });
-    expect(readConfig(userDataDir).config.profile).toEqual({ email: 'ada@example.com', company: 'Analytical Engines' });
+    expect(setup).toMatchObject({ profile, firstRun: true });
+    expect(setup?.config.profile).toEqual(profile);
+    expect(readConfig(userDataDir).config.profile).toEqual(profile);
   });
 
   it('answers a second click the same way, and does the work once', async () => {
@@ -233,9 +233,9 @@ describe('the setup screen', () => {
     expect(await first).toEqual({ ok: true, checks: passing });
     await answered;
     // Once done: the same answer, no second save, no second check.
-    expect(await submit({ email: 'someone-else@example.com' })).toEqual({ ok: true, checks: passing });
+    expect(await submit({ name: 'Someone Else' })).toEqual({ ok: true, checks: passing });
     expect(readyChecks).toHaveBeenCalledTimes(1);
-    expect(readConfig(userDataDir).config.profile?.email).toBe('ada@example.com');
+    expect(readConfig(userDataDir).config.profile).toEqual(profile);
   });
 
   it("says so on the form when the answers can't be saved, and stays open", async () => {
@@ -294,7 +294,9 @@ describe('the setup page', () => {
   it("has every element its script looks up, and an error line for every field main can refuse", () => {
     const script = read('../setup/setup.js');
     for (const [, id] of script.matchAll(/byId\('([a-z-]+)'\)/g)) expect(html, id).toContain(`id="${id}"`);
-    for (const field of ['form', 'email', 'company']) expect(html).toContain(`id="${field}-error"`);
+    for (const field of ['form', 'name']) expect(html).toContain(`id="${field}-error"`);
+    // Nobody is asked for an address, or for a company: one person, one field.
+    expect(html).not.toMatch(/type="email"|id="company"/);
   });
 
   it("uses main's channels in its preload, which can't import them", () => {

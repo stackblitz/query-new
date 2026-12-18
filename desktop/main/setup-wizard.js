@@ -9,7 +9,7 @@ import { readConfig, updateConfig } from './config.js';
 /**
  * The first-run setup screen: before there is a database or a server, a
  * local page (setup/, not the web app) says what Query is and what setting
- * it up takes, asks who is using this computer, and shows the ready checks
+ * it up takes, asks the name of whoever is using this computer, and shows the ready checks
  * (ready-checks.js) while the app starts. It is the desktop app's stand-in
  * for the self-host bundle's .env file and setup link: everything after it
  * (the AI provider, the data to ask about) is the web app's own guided
@@ -32,67 +32,52 @@ export const CHECK_CHANNEL = 'query-desktop:setup:check';
 const PAGE = fileURLToPath(new URL('../setup/index.html', import.meta.url));
 const PRELOAD = fileURLToPath(new URL('../preload/setup.cjs', import.meta.url));
 const PARTITION = 'query-desktop-setup';
-const MAX_EMAIL = 254;
-const MAX_COMPANY = 200;
+const MAX_NAME = 100;
+
+/** The domain of the address the app signs in as. Reserved (RFC 6761): it is nobody's mailbox, and no mail can go to it. */
+export const LOCAL_DOMAIN = 'desktop.localhost';
 
 /**
- * The server's check (isEmailAddress, src/lib/auth/validation.ts), stricter
- * than config.js's: an address the server refuses would sign nobody in, at
- * every launch, with no way back to this screen.
- * @param {string} email
+ * The address the app signs in as, made from the name. The server knows people
+ * by email address; a desktop install has one person and sends no mail, so
+ * nobody is asked for theirs. The name's letters and digits, without accents,
+ * as plain ASCII: the address travels in a request header (request-policy.js),
+ * and the server takes no "+tag". A name with none of those is "me".
+ * @param {string} name
  */
-export function isEmailAddress(email) {
-  const parts = email.split('@');
-  if (parts.length !== 2) return false;
-  const [local, domain] = parts;
-  return local.length > 0 && !/[\s<>()[\]\\,;:"]/.test(local) && /^[\p{L}\p{M}\p{N}-]+(\.[\p{L}\p{M}\p{N}-]+)+$/u.test(domain);
-}
-
-/**
- * Why the app couldn't sign in with an address the check above takes, or null:
- * - The server signs in no "+tag" address, by any method (isPlusAddressed,
- *   src/lib/auth/validation.ts).
- * - The address travels in a request header (request-policy.js), where the
- *   window and the server only agree on ASCII.
- * @param {string} email
- * @returns {string | null}
- */
-export function signInProblem(email) {
-  if (email.split('@')[0].includes('+')) return 'Enter your address without the + part: ada@example.com, not ada+query@example.com.';
-  if (!/^[\x21-\x7e]+$/.test(email)) return "Query can't sign in with this address yet: use one without accented or non-Latin letters.";
-  return null;
+export function localEmail(name) {
+  const local = name
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '.')
+    .replace(/^\.+|\.+$/g, '')
+    .slice(0, 64)
+    .replace(/\.+$/, '');
+  return `${local || 'me'}@${LOCAL_DOMAIN}`;
 }
 
 /** @param {unknown} error */
 const messageOf = (error) => (error instanceof Error ? error.message : String(error));
 
 /**
- * @typedef {'form' | 'email' | 'company'} Field
+ * @typedef {'form' | 'name'} Field
  * @typedef {{ ok: true; profile: Profile } | { ok: false; errors: Partial<Record<Field, string>> }} SetupAnswers
  */
 
 /**
- * What the page sent, checked: an email address, and optionally a company or
- * team name.
+ * What the page sent, checked: a name. The profile is the name and the
+ * address made from it.
  * @param {unknown} raw
  * @returns {SetupAnswers}
  */
 export function validateSetupAnswers(raw) {
   const answers = typeof raw === 'object' && raw !== null ? /** @type {Record<string, unknown>} */ (raw) : {};
-  /** @type {Partial<Record<Field, string>>} */
-  const errors = {};
-  // Lower case, as the server stores addresses: one spelling in the config, the header and the database.
-  const email = typeof answers.email === 'string' ? answers.email.trim().toLowerCase() : '';
-  if (email === '') errors.email = 'Enter your email address.';
-  else if (email.length > MAX_EMAIL || !isEmailAddress(email)) errors.email = 'Enter an email address like ada@example.com.';
-  else {
-    const problem = signInProblem(email);
-    if (problem) errors.email = problem;
-  }
-  const company = typeof answers.company === 'string' ? answers.company.trim() : '';
-  if (company.length > MAX_COMPANY) errors.company = `Use a shorter name (${MAX_COMPANY} characters at most).`;
-  if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, profile: { email, ...(company !== '' && { company }) } };
+  // One line of text: no control or invisible characters, spaces as typed once.
+  const name = typeof answers.name === 'string' ? answers.name.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim() : '';
+  if (name === '') return { ok: false, errors: { name: 'Enter your name.' } };
+  if (name.length > MAX_NAME) return { ok: false, errors: { name: `Use a shorter name (${MAX_NAME} characters at most).` } };
+  return { ok: true, profile: { email: localEmail(name), name } };
 }
 
 /**

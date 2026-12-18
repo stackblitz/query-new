@@ -71,8 +71,10 @@ up several, with fallbacks between models (`llm` in
 
 ### Desktop app
 
-For one person on one computer. Needs [Node.js](https://nodejs.org) 22.12 or
-later, on macOS, Windows or Linux.
+For solo work: one person on one computer. Collaboration (inviting teammates,
+sharing, comments, Slack) is not part of it and needs the self-host bundle
+below. Needs [Node.js](https://nodejs.org) 22.12 or later, on macOS, Windows
+or Linux.
 
 ```bash
 npm install -g @stackblitz/query-desktop

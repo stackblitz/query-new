@@ -21,7 +21,7 @@ const input = (id: string) => byId(id) as HTMLInputElement;
 const shown = () => ['step-welcome', 'step-profile', 'step-ready'].filter((id) => !byId(id).hidden);
 const rows = () => [...byId('ready-checks').querySelectorAll('li')].map((li) => `${li.className}: ${li.textContent}`);
 
-let submit: ReturnType<typeof vi.fn<(answers: { email: string; company: string }) => Promise<Result>>>;
+let submit: ReturnType<typeof vi.fn<(answers: { name: string }) => Promise<Result>>>;
 let report: (check: Check) => void;
 
 beforeEach(() => {
@@ -32,10 +32,9 @@ beforeEach(() => {
 });
 
 /** Fills the form and submits it, as the button does. */
-async function answer(email: string, company = '') {
+async function answer(name: string) {
   byId('start').click();
-  input('email').value = email;
-  input('company').value = company;
+  input('name').value = name;
   byId('step-profile').dispatchEvent(new Event('submit', { cancelable: true }));
   await vi.waitFor(() => expect(submit).toHaveBeenCalled());
   // Let the page take main's answer.
@@ -45,25 +44,29 @@ async function answer(email: string, company = '') {
 describe("the desktop app's setup screen", () => {
   it('opens on what Query is, then asks who is using this computer, and goes back', () => {
     expect(shown()).toEqual(['step-welcome']);
+    // Before anything is entered: who the app is for, and what it leaves to a server.
+    expect(byId('solo-note').textContent).toMatch(/for one person\. Inviting teammates, sharing and comments need Query on a server/);
     byId('start').click();
     expect(shown()).toEqual(['step-profile']);
-    expect(document.activeElement).toBe(input('email'));
+    expect(document.activeElement).toBe(input('name'));
+    // One person, one field: no address, no company.
+    expect(document.querySelectorAll('#step-profile input')).toHaveLength(1);
     byId('back').click();
     expect(shown()).toEqual(['step-welcome']);
   });
 
   it('sends main what was typed, and nothing before the form is submitted', async () => {
     expect(submit).not.toHaveBeenCalled();
-    await answer(' Ada@Example.com ', ' Analytical Engines ');
-    // As typed: main trims and lower-cases. (An email field drops the spaces around its own value.)
-    expect(submit).toHaveBeenCalledExactlyOnceWith({ email: 'Ada@Example.com', company: ' Analytical Engines ' });
+    await answer(' Ada  Lovelace ');
+    // As typed, and only the name: main tidies it and makes the address the app signs in as.
+    expect(submit).toHaveBeenCalledExactlyOnceWith({ name: ' Ada  Lovelace ' });
   });
 
   it('shows the checks while it waits, then says the app is opening', async () => {
     let finish: (result: Result) => void = () => {};
     submit.mockImplementation(() => new Promise((resolve) => void (finish = resolve)));
     byId('start').click();
-    input('email').value = 'ada@example.com';
+    input('name').value = 'Ada';
     byId('step-profile').dispatchEvent(new Event('submit', { cancelable: true }));
     expect(shown()).toEqual(['step-ready']);
     expect(byId('ready-title').textContent).toBe('Getting ready');
@@ -77,26 +80,25 @@ describe("the desktop app's setup screen", () => {
   });
 
   it('puts an answer main refuses back on its field, with what to enter', async () => {
-    submit.mockResolvedValue({ ok: false, errors: { email: 'Enter your address without the + part: ada@example.com, not ada+query@example.com.' } });
-    await answer('ada+query@example.com');
+    submit.mockResolvedValue({ ok: false, errors: { name: 'Enter your name.' } });
+    await answer('   ');
     expect(shown()).toEqual(['step-profile']);
-    expect(byId('email-error').hidden).toBe(false);
-    expect(byId('email-error').textContent).toContain('without the + part');
-    expect(input('email').getAttribute('aria-invalid')).toBe('true');
-    expect(input('company').getAttribute('aria-invalid')).toBe('false');
-    expect(document.activeElement).toBe(input('email'));
+    expect(byId('name-error').hidden).toBe(false);
+    expect(byId('name-error').textContent).toBe('Enter your name.');
+    expect(input('name').getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(input('name'));
     expect(byId('form-error').hidden).toBe(true);
     // The next try clears it.
     submit.mockResolvedValue({ ok: true, checks: [KEYCHAIN] });
-    await answer('ada@example.com');
-    expect(byId('email-error').hidden).toBe(true);
-    expect(input('email').getAttribute('aria-invalid')).toBe('false');
+    await answer('Ada');
+    expect(byId('name-error').hidden).toBe(true);
+    expect(input('name').getAttribute('aria-invalid')).toBe('false');
     expect(shown()).toEqual(['step-ready']);
   });
 
   it('says what needs fixing when a check fails, and checks again or goes back', async () => {
     submit.mockResolvedValue({ ok: false, checks: [KEYCHAIN, PORT_BUSY] });
-    await answer('ada@example.com');
+    await answer('Ada');
     expect(shown()).toEqual(['step-ready']);
     expect(byId('ready-title').textContent).toBe('Something needs fixing');
     expect(rows()).toEqual([`ok: ${KEYCHAIN.label}`, `failed: ${PORT_BUSY.label}${PORT_BUSY.fix}`]);
@@ -106,7 +108,7 @@ describe("the desktop app's setup screen", () => {
 
     byId('ready-back').click();
     expect(shown()).toEqual(['step-profile']);
-    expect(input('email').value).toBe('ada@example.com');
+    expect(input('name').value).toBe('Ada');
 
     // Fixed: the same answers, sent again.
     submit.mockResolvedValue({ ok: true, checks: [KEYCHAIN, { ...PORT_BUSY, status: 'ok', fix: undefined }] });
@@ -120,7 +122,7 @@ describe("the desktop app's setup screen", () => {
   });
 
   it("follows the start's own check, the database, and says so when it fails", async () => {
-    await answer('ada@example.com');
+    await answer('Ada');
     report(DATABASE);
     expect(rows()).toEqual([`ok: ${KEYCHAIN.label}`, `running: ${DATABASE.label}`]);
     // The same row, updated in place.
@@ -134,7 +136,7 @@ describe("the desktop app's setup screen", () => {
 
   it("says the answers couldn't be saved when main doesn't answer, and offers to try again", async () => {
     submit.mockRejectedValue(new Error('No handler registered'));
-    await answer('ada@example.com');
+    await answer('Ada');
     expect(shown()).toEqual(['step-ready']);
     expect(byId('form-error').hidden).toBe(false);
     expect(byId('form-error').textContent).toBe("Your answers couldn't be saved. Try again.");
@@ -144,7 +146,7 @@ describe("the desktop app's setup screen", () => {
 
   it("shows a refusal that names no field on the ready step, where the form's error line is", async () => {
     submit.mockResolvedValue({ ok: false, errors: { form: "Your answers couldn't be saved: EACCES" } });
-    await answer('ada@example.com');
+    await answer('Ada');
     expect(shown()).toEqual(['step-ready']);
     expect(byId('form-error').textContent).toBe("Your answers couldn't be saved: EACCES");
     expect(byId('ready-actions').hidden).toBe(false);
@@ -152,7 +154,7 @@ describe("the desktop app's setup screen", () => {
 
   it('shows text as text: a check or an error is never read as markup', async () => {
     submit.mockResolvedValue({ ok: false, checks: [{ id: 'port', label: '<img src=x onerror=alert(1)>', status: 'failed', fix: '<b>bold</b>' }] });
-    await answer('ada@example.com');
+    await answer('Ada');
     expect(byId('ready-checks').querySelector('img, b')).toBeNull();
     expect(byId('ready-checks').textContent).toContain('<img src=x onerror=alert(1)>');
   });

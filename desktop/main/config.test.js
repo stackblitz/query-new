@@ -18,10 +18,10 @@ describe('readConfig', () => {
   });
 
   it('reads a written config back', () => {
-    updateConfig(dir, { profile: { email: 'ada@example.com', company: ' Analytical Engines ' }, lastVersion: '0.1.0', guidedSetupOpened: true });
+    updateConfig(dir, { profile: { email: 'ada@desktop.localhost', name: ' Ada Lovelace ' }, lastVersion: '0.1.0', guidedSetupOpened: true });
     expect(readConfig(dir).config).toEqual({
       version: 1,
-      profile: { email: 'ada@example.com', company: 'Analytical Engines' },
+      profile: { email: 'ada@desktop.localhost', name: 'Ada Lovelace' },
       port: 4317,
       window: null,
       lastVersion: '0.1.0',
@@ -44,12 +44,12 @@ describe('parseConfig', () => {
 
   it('names the key of a bad value', () => {
     expect(() => parseConfig({ version: 1, profile: { email: 'not an email' } }, 'c')).toThrow('"profile.email" must be an email address');
-    expect(() => parseConfig({ version: 1, profile: { email: 'a@b.co', company: 7 } }, 'c')).toThrow('"profile.company" must be a name');
+    expect(() => parseConfig({ version: 1, profile: { email: 'a@b.co', name: 7 } }, 'c')).toThrow('"profile.name" must be a name');
     expect(() => parseConfig({ version: 1, port: 80 }, 'c')).toThrow('"port":');
   });
 
-  it('drops a blank company and conveniences it cannot read, keeping the rest', () => {
-    const config = parseConfig({ version: 1, profile: { email: 'a@b.co', company: '  ' }, window: { width: 'wide' }, updates: { dismissedVersion: 3 }, guidedSetupOpened: 'yes', lastVersion: '' }, 'c');
+  it('drops a blank name, what it does not know and conveniences it cannot read, keeping the rest', () => {
+    const config = parseConfig({ version: 1, profile: { email: 'a@b.co', name: '  ', company: 'Analytical Engines' }, window: { width: 'wide' }, updates: { dismissedVersion: 3 }, guidedSetupOpened: 'yes', lastVersion: '' }, 'c');
     expect(config).toEqual({ version: 1, profile: { email: 'a@b.co' }, port: 4317, window: null });
   });
 
@@ -99,13 +99,13 @@ describe('parseConfig, with a file someone edited', () => {
     expect(() => parseConfig({ ...base, profile: 'ada@example.com' }, 'config.json')).toThrow('"profile" must be an object');
     expect(() => parseConfig({ ...base, profile: [] }, 'config.json')).toThrow('"profile" must be an object');
     expect(() => parseConfig({ ...base, profile: { email: 'ada' } }, 'config.json')).toThrow('"profile.email" must be an email address');
-    expect(() => parseConfig({ ...base, profile: { email: 'ada@example.com', company: 7 } }, 'config.json')).toThrow('"profile.company" must be a name');
+    expect(() => parseConfig({ ...base, profile: { email: 'ada@example.com', name: 'x'.repeat(101) } }, 'config.json')).toThrow('"profile.name" must be a name');
     expect(() => parseConfig([], 'config.json')).toThrow('it must hold a JSON object');
     expect(() => parseConfig({ ...base, version: 0 }, 'config.json')).toThrow('"version" must be 1');
   });
 
   it('drops what is only a convenience when it makes no sense, rather than refuse to start', () => {
-    const parsed = parseConfig({ ...base, window: 'big', updates: 'never', lastVersion: '', guidedSetupOpened: 'yes', profile: { email: 'ada@example.com', company: '  ' } }, 'config.json');
+    const parsed = parseConfig({ ...base, window: 'big', updates: 'never', lastVersion: '', guidedSetupOpened: 'yes', profile: { email: 'ada@example.com', name: '  ' } }, 'config.json');
     expect(parsed).toEqual({ version: 1, profile: { email: 'ada@example.com' }, port: 4317, window: null });
     expect(parseConfig({ ...base, window: { width: 900, height: 600, x: 'left', y: 4 } }, 'config.json').window).toEqual({ width: 900, height: 600, maximized: false });
     expect(parseConfig({ ...base, window: { width: '900', height: 600 } }, 'config.json').window).toBeNull();
