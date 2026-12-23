@@ -34,8 +34,12 @@ function isValidField(field: string, min: number, max: number): boolean {
       const [a, b] = ends.map(Number);
       if (isNaN(a) || isNaN(b) || a < min || b > max || a > b) return false;
     } else {
-      const n = parseInt(part, 10);
-      if (isNaN(n) || n < min || n > max) return false;
+      // Plain digits only: matchesCronField reads the value with parseInt, so
+      // `1#2` (second Monday) would run every Monday, `5L` (last Friday) every
+      // Friday and `15W` (weekday nearest the 15th) on the 15th, weekends included.
+      if (!/^\d+$/.test(part)) return false;
+      const n = Number(part);
+      if (n < min || n > max) return false;
     }
   }
   return true;
