@@ -52,6 +52,17 @@ describe('isValidCron', () => {
     expect(isValidCron(expr)).toBe(false);
   });
 
+  it.each(['0 9 * * 1#2', '0 9 * * 5L', '0 9 15W * *', '0 9 * * 1,5L', '5x * * * *', '0 9.5 * * *'])(
+    'rejects %s, whose plain value is not a whole number',
+    (expr) => {
+      expect(isValidCron(expr)).toBe(false);
+    },
+  );
+
+  it.each(['05 09 * * *', '0 9 1,15 * *', '0 9 * * 0,7'])('accepts %s, whose plain values are whole numbers', (expr) => {
+    expect(isValidCron(expr)).toBe(true);
+  });
+
   it('accepts a stepped range inside the field bounds', () => {
     expect(isValidCron('0-30/15 * 2-20/2 * *')).toBe(true);
   });
@@ -331,6 +342,12 @@ describe('computeNextRun lone start with a step', () => {
     // Accepted before isValidCron checked the step: hourly at :05.
     expect(nextRuns(expr, 'UTC', new Date('2026-11-08T00:00:00Z'), 2)).toEqual([
       '2026-11-08T00:05:00.000Z', '2026-11-08T01:05:00.000Z',
+    ]);
+  });
+
+  it('keeps running a stored 0 9 * * 1#2, which is now refused, every Monday', () => {
+    expect(nextRuns('0 9 * * 1#2', 'UTC', new Date('2026-11-08T00:00:00Z'), 2)).toEqual([
+      '2026-11-09T09:00:00.000Z', '2026-11-16T09:00:00.000Z',
     ]);
   });
 });
