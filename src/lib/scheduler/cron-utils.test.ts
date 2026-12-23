@@ -344,11 +344,16 @@ describe('computeNextRun lone start with a step', () => {
       '2026-11-08T00:05:00.000Z', '2026-11-08T01:05:00.000Z',
     ]);
   });
+});
 
-  it('keeps running a stored 0 9 * * 1#2, which is now refused, every Monday', () => {
-    expect(nextRuns('0 9 * * 1#2', 'UTC', new Date('2026-11-08T00:00:00Z'), 2)).toEqual([
-      '2026-11-09T09:00:00.000Z', '2026-11-16T09:00:00.000Z',
-    ]);
+describe('computeNextRun stored rows isValidCron now refuses', () => {
+  // Stored rows run as before, reading the value with parseInt.
+  it.each([
+    ['0 9 * * 1#2', ['2026-11-09T09:00:00.000Z', '2026-11-16T09:00:00.000Z']], // every Monday
+    ['0 9 * * 5L', ['2026-11-13T09:00:00.000Z', '2026-11-20T09:00:00.000Z']], // every Friday
+    ['0 9 15W * *', ['2026-11-15T09:00:00.000Z', '2026-12-15T09:00:00.000Z']], // the 15th, a Sunday in November
+  ])('keeps running a stored %s, whose plain value is now refused, as before', (expr, runs) => {
+    expect(nextRuns(expr, 'UTC', new Date('2026-11-08T00:00:00Z'), 2)).toEqual(runs);
   });
 });
 
