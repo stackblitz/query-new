@@ -26,6 +26,8 @@ export interface ToolCall {
   name: string;
   input: unknown;
   result?: unknown;
+  /** True when the tool returned an error (`tool_result` had `toolIsError: true`). */
+  isError?: boolean;
 }
 
 /** One Anthropic API call the run made, from `claude_calls` (raw usage counts, not summed). */

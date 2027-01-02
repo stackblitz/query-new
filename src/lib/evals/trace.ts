@@ -11,6 +11,7 @@ interface EventData {
   toolName?: string;
   toolInput?: unknown;
   toolResult?: unknown;
+  toolIsError?: boolean;
   callId?: string;
   chart?: unknown;
   block?: unknown;
