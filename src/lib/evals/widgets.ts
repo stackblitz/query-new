@@ -10,6 +10,11 @@ function asRecord(v: unknown): Record<string, unknown> | undefined {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined;
 }
 
+function isFailedCall(call: EvalTrace['toolCalls'][number]): boolean {
+  if (call.isError !== undefined) return call.isError;
+  return typeof call.result === 'string' && call.result.startsWith('Error:');
+}
+
 function widgetIdOf(call: EvalTrace['toolCalls'][number], input: Record<string, unknown>): string | undefined {
   if (typeof input.widget_id === 'string') return input.widget_id;
   let result = call.result;
@@ -26,7 +31,9 @@ function widgetIdOf(call: EvalTrace['toolCalls'][number], input: Record<string, 
 
 /**
  * The widgets a run saved, one entry per widget in the state the dashboard ends
- * up with, in the order they were first written. An update_dashboard_widget
+ * up with, in the order they were first written. Failed tool calls are skipped,
+ * and a successful remove_dashboard_widget drops the widget it targets so
+ * removed or unsaved widgets are not graded. An update_dashboard_widget
  * call sends only the fields it changes, so it is merged into the widget it
  * targets (matched by widget_id) instead of listed on its own: listed per call,
  * one widget patched three times read to the judge as three untitled, typeless
@@ -43,7 +50,21 @@ export function extractWidgetWrites(trace: EvalTrace): WidgetWrite[] {
   const byId = new Map<string, WidgetWrite>();
   const paramsById = new Map<string, unknown>();
   for (const call of trace.toolCalls) {
-    if (!WIDGET_TOOLS.has(call.name)) continue;
+    if (call.name === 'remove_dashboard_widget') {
+      if (isFailedCall(call)) continue;
+      const input = asRecord(call.input) ?? {};
+      const id = widgetIdOf(call, input);
+      if (!id) continue;
+      const existing = byId.get(id);
+      if (existing) {
+        const idx = out.indexOf(existing);
+        if (idx !== -1) out.splice(idx, 1);
+        byId.delete(id);
+        paramsById.delete(id);
+      }
+      continue;
+    }
+    if (!WIDGET_TOOLS.has(call.name) || isFailedCall(call)) continue;
     const input = asRecord(call.input) ?? {};
     const id = widgetIdOf(call, input);
     const fields = {
@@ -118,7 +139,7 @@ export function gradeWidgets(exp: WidgetExpectations, widgets: WidgetWrite[]): G
   checks.push({
     name: 'wrote a widget',
     passed: widgets.length > 0,
-    detail: widgets.length > 0 ? undefined : 'no add_dashboard_widget / update_dashboard_widget call',
+    detail: widgets.length > 0 ? undefined : 'no saved dashboard widget',
   });
 
   for (const p of exp.sqlMustMatch ?? []) {

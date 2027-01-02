@@ -6,7 +6,12 @@ export interface ToolEventData {
   toolName?: string;
   toolInput?: unknown;
   toolResult?: unknown;
+  toolIsError?: boolean;
   callId?: string;
+}
+
+function isResolved(call: ToolCall): boolean {
+  return call.result !== undefined || call.isError !== undefined;
 }
 
 /**
@@ -30,14 +35,17 @@ export class ToolCallPairer {
 
   result(data: ToolEventData): void {
     const target = data.callId
-      ? this.calls.find((c) => c.id === data.callId && c.result === undefined)
+      ? this.calls.find((c) => c.id === data.callId && !isResolved(c))
       : this.latestUnresolvedByName(data.toolName && canonicalToolName(data.toolName));
-    if (target) target.result = data.toolResult;
+    if (target) {
+      target.result = data.toolResult;
+      if (data.toolIsError) target.isError = true;
+    }
   }
 
   private latestUnresolvedByName(name?: string): ToolCall | undefined {
     for (let i = this.calls.length - 1; i >= 0; i--) {
-      if (this.calls[i].name === name && this.calls[i].result === undefined) return this.calls[i];
+      if (this.calls[i].name === name && !isResolved(this.calls[i])) return this.calls[i];
     }
     return undefined;
   }

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { ToolCallPairer } from './tool-pairing';
 import { describeWidgetWrites, extractWidgetWrites, gradeWidgets } from './widgets';
 import type { EvalTrace, ToolCall } from './types';
 
@@ -272,5 +273,100 @@ describe('extractWidgetWrites merges updates into the widget they target', () =>
     expect(text).toMatch(/^#1 add_dashboard_widget type=chart title="Monthly ARR by Plan \(incl\. reloads\)" \(then updated 2x; final state shown\)/);
     expect(text).not.toMatch(/#2/);
     expect(text).not.toContain('2025-10-01');
+  });
+});
+
+describe('extractWidgetWrites excludes removed and failed widget calls', () => {
+  it('drops a widget when remove_dashboard_widget succeeds and preserves other widgets in order', () => {
+    const widgets = extractWidgetWrites(
+      trace([
+        { name: 'add_dashboard_widget', input: { type: 'kpi', title: 'First', query: ARR_SQL }, result: { widget_id: 'w1' } },
+        { name: 'add_dashboard_widget', input: { type: 'chart', title: 'Second', query: ARR_SQL }, result: { widget_id: 'w2' } },
+        { name: 'add_dashboard_widget', input: { type: 'table', title: 'Third', query: ARR_SQL }, result: { widget_id: 'w3' } },
+        { name: 'remove_dashboard_widget', input: { widget_id: 'w2' }, result: { success: true } },
+      ]),
+    );
+    expect(widgets.map((w) => [w.widgetId, w.title])).toEqual([
+      ['w1', 'First'],
+      ['w3', 'Third'],
+    ]);
+  });
+
+  it('drops a pre-existing widget that was updated and then removed', () => {
+    const widgets = extractWidgetWrites(
+      trace([
+        { name: 'update_dashboard_widget', input: { widget_id: 'w-existing', title: 'Patched', query: ARR_SQL }, result: { success: true } },
+        { name: 'remove_dashboard_widget', input: { widget_id: 'w-existing' }, result: { success: true } },
+      ]),
+    );
+    expect(widgets).toEqual([]);
+  });
+
+  it('keeps a widget when remove_dashboard_widget fails and ignores removing an unknown widget_id', () => {
+    const widgets = extractWidgetWrites(
+      trace([
+        { name: 'add_dashboard_widget', input: { type: 'kpi', title: 'ARR', query: ARR_SQL }, result: { widget_id: 'w1' } },
+        { name: 'remove_dashboard_widget', input: { widget_id: 'w1' }, result: 'Error: Widget w1 not found', isError: true },
+        { name: 'remove_dashboard_widget', input: { widget_id: 'w-other' }, result: { success: true } },
+      ]),
+    );
+    expect(widgets).toHaveLength(1);
+    expect(widgets[0].widgetId).toBe('w1');
+  });
+
+  it('skips a refused add_dashboard_widget call so it is neither graded nor masks a later wrong widget', () => {
+    const wrongSql = 'SELECT SUM(revenue) FROM FCT_REVENUE_FORECAST';
+    const pairer = new ToolCallPairer();
+    pairer.use({ toolName: 'add_dashboard_widget', toolInput: { type: 'chart', title: 'Good', query: ARR_SQL }, callId: 'c1' });
+    pairer.result({ toolName: 'add_dashboard_widget', toolResult: "Error: The widget wasn't saved: SQL failed", toolIsError: true, callId: 'c1' });
+    pairer.use({ toolName: 'add_dashboard_widget', toolInput: { type: 'chart', title: 'Wrong', query: wrongSql }, callId: 'c2' });
+    pairer.result({ toolName: 'add_dashboard_widget', toolResult: { widget_id: 'w2' }, toolIsError: false, callId: 'c2' });
+
+    const widgets = extractWidgetWrites(trace(pairer.calls));
+    expect(widgets).toHaveLength(1);
+    expect(widgets[0]).toMatchObject({ widgetId: 'w2', title: 'Wrong', query: wrongSql });
+
+    const g = gradeWidgets({ sqlMustMatch: [/CUBE_ACCOUNTS_DAILY/i], sqlMustNotMatch: [/FCT_REVENUE_FORECAST/i] }, widgets);
+    expect(g.checks.map((c) => [c.name, c.passed])).toEqual([
+      ['wrote a widget', true],
+      ['widget SQL matches /CUBE_ACCOUNTS_DAILY/i', false],
+      ['widget SQL avoids /FCT_REVENUE_FORECAST/i', false],
+    ]);
+  });
+
+  it('skips an error-string add result even when isError is omitted on legacy traces', () => {
+    const widgets = extractWidgetWrites(
+      trace([
+        { name: 'add_dashboard_widget', input: { type: 'kpi', title: 'Refused', query: ARR_SQL }, result: "Error: The widget wasn't saved" },
+      ]),
+    );
+    expect(widgets).toEqual([]);
+  });
+
+  it('skips a failed update_dashboard_widget call without altering the saved widget or adding a phantom entry', () => {
+    const widgets = extractWidgetWrites(
+      trace([
+        { name: 'add_dashboard_widget', input: { type: 'kpi', title: 'ARR', query: ARR_SQL }, result: { widget_id: 'w1' } },
+        { name: 'update_dashboard_widget', input: { widget_id: 'w1', title: 'Broken', query: 'SELECT 1' }, result: 'Error: connection mismatch', isError: true },
+        { name: 'update_dashboard_widget', input: { widget_id: 'w-missing', title: 'Ghost', query: ARR_SQL }, result: 'Error: Widget w-missing not found', isError: true },
+      ]),
+    );
+    expect(widgets).toHaveLength(1);
+    expect(widgets[0]).toMatchObject({ widgetId: 'w1', title: 'ARR', query: ARR_SQL });
+    expect(widgets[0].updates).toBeUndefined();
+  });
+
+  it('fails wrote a widget when every added widget was removed or refused', () => {
+    const removed = extractWidgetWrites(
+      trace([
+        { name: 'add_dashboard_widget', input: { type: 'kpi', title: 'ARR', query: ARR_SQL }, result: { widget_id: 'w1' } },
+        { name: 'validate_dashboard_widgets', input: { dashboard_id: 'd1' }, result: { summary: { ok: 1 } } },
+        { name: 'remove_dashboard_widget', input: { widget_id: 'w1' }, result: { success: true } },
+      ]),
+    );
+    expect(removed).toEqual([]);
+    const g = gradeWidgets({ sqlMustMatch: [/CUBE_ACCOUNTS_DAILY/i] }, removed);
+    expect(g.score).toBe(0);
+    expect(g.checks[0]).toEqual({ name: 'wrote a widget', passed: false, detail: 'no saved dashboard widget' });
   });
 });

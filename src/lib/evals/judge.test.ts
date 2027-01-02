@@ -53,4 +53,33 @@ describe('buildJudgePrompt', () => {
     expect(p).toContain('MODE: this question was put to the dashboard builder');
     expect(p).not.toContain(check);
   });
+
+  it('omits removed and refused dashboard widgets from the judge prompt', () => {
+    const dash: GradableCase = { ...base, mode: 'dashboard' };
+    const removedTrace: EvalTrace = {
+      ...trace,
+      toolCalls: [
+        { name: 'add_dashboard_widget', input: { type: 'kpi', title: 'Removed KPI', query: 'SELECT 1' }, result: { widget_id: 'w1' } },
+        { name: 'remove_dashboard_widget', input: { widget_id: 'w1' }, result: { success: true } },
+        { name: 'add_dashboard_widget', input: { type: 'kpi', title: 'Refused KPI', query: 'SELECT 2' }, result: "Error: The widget wasn't saved", isError: true },
+      ],
+    };
+    const emptyPrompt = buildJudgePrompt(dash, removedTrace, null);
+    expect(emptyPrompt).not.toContain('DASHBOARD WIDGETS THE AGENT SAVED');
+    expect(emptyPrompt).not.toContain('Removed KPI');
+    expect(emptyPrompt).not.toContain('Refused KPI');
+
+    const keptTrace: EvalTrace = {
+      ...trace,
+      toolCalls: [
+        ...removedTrace.toolCalls,
+        { name: 'add_dashboard_widget', input: { type: 'kpi', title: 'Saved KPI', query: 'SELECT 3' }, result: { widget_id: 'w2' } },
+      ],
+    };
+    const keptPrompt = buildJudgePrompt(dash, keptTrace, null);
+    expect(keptPrompt).toContain('DASHBOARD WIDGETS THE AGENT SAVED');
+    expect(keptPrompt).toContain('Saved KPI');
+    expect(keptPrompt).not.toContain('Removed KPI');
+    expect(keptPrompt).not.toContain('Refused KPI');
+  });
 });

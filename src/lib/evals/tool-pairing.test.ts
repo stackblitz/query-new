@@ -47,4 +47,26 @@ describe('ToolCallPairer', () => {
     p.result({ toolName: 't', toolResult: 'second', callId: 'a' });
     expect(p.calls[0].result).toBe('first');
   });
+
+  it('carries toolIsError onto the paired call and leaves it unset on success', () => {
+    const p = new ToolCallPairer();
+    p.use({ toolName: 'add_dashboard_widget', toolInput: { title: 'Bad' }, callId: 'a' });
+    p.use({ toolName: 'add_dashboard_widget', toolInput: { title: 'Good' }, callId: 'b' });
+    p.use({ toolName: 'remove_dashboard_widget', toolInput: { widget_id: 'w1' } });
+    p.result({ toolName: 'add_dashboard_widget', toolResult: "Error: The widget wasn't saved", toolIsError: true, callId: 'a' });
+    p.result({ toolName: 'add_dashboard_widget', toolResult: { widget_id: 'w1' }, toolIsError: false, callId: 'b' });
+    p.result({ toolName: 'remove_dashboard_widget', toolResult: 'Error: Widget w1 not found', toolIsError: true });
+    expect(p.calls[0].isError).toBe(true);
+    expect(p.calls[1].isError).toBeUndefined();
+    expect(p.calls[2].isError).toBe(true);
+  });
+
+  it('treats an errored call with undefined toolResult as resolved so later results do not overwrite it', () => {
+    const p = new ToolCallPairer();
+    p.use({ toolName: 't', callId: 'a' });
+    p.result({ toolName: 't', toolIsError: true, callId: 'a' });
+    p.result({ toolName: 't', toolResult: 'late', toolIsError: false, callId: 'a' });
+    expect(p.calls[0].isError).toBe(true);
+    expect(p.calls[0].result).toBeUndefined();
+  });
 });
